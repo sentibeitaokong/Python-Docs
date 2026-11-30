@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 装饰器 (Decorators)
 
-装饰器是“接收函数、返回新函数”的高阶函数，`@` 只是它的语法糖。它让你在不改动原函数代码的前提下，加上计时、日志、缓存、权限等横切逻辑。
+装饰器是“**接收函数、返回新函数**”的高阶函数，`@` 只是它的语法糖。它让你在不改动原函数代码的前提下，加上计时、日志、缓存、权限等横切逻辑。
 
 > [!TIP] 相关阅读
 > 装饰器依赖闭包保存原函数和配置，先看 [作用域与闭包](/pythonBasics/functions/closures)；被装饰函数的参数写法见 [函数基础与参数模型](/pythonBasics/functions/functionBasics)；类方法上的装饰器涉及 [类与实例](/pythonBasics/oop/classesAndInstances)；属性装饰器见 [属性与描述符](/pythonBasics/oop/propertiesAndDescriptors)。
@@ -64,7 +64,7 @@ print(add.__doc__)            # 返回两数之和。
 去掉 `@functools.wraps(func)`，`add.__name__` 会变成 `wrapper`，`__doc__` 会变成 `None`。`wraps` 复制 `__module__`、`__name__`、`__qualname__`、`__doc__`、`__dict__`，并设置 `__wrapped__` 指回原函数；`inspect.signature()` 会顺着 `__wrapped__` 找到真实签名。
 
 > [!WARNING]
-> 忘记 `wraps` 不只是“名字不好看”。依赖签名或注解的框架（FastAPI、pytest fixture、`functools.singledispatch`）会因此拿不到真实参数，报错往往离装饰器很远。
+> 忘记 `wraps` 不只是“**名字不好看**”。依赖签名或注解的框架（FastAPI、pytest fixture、`functools.singledispatch`）会因此拿不到真实参数，报错往往离装饰器很远。
 
 ## 3. 带参数的装饰器
 
@@ -217,6 +217,30 @@ print(delete({'roles': {'admin'}}, 7))  # 删除 7
 
 参数校验也是同样的位置：在调用原函数前检查 `args` / `kwargs`，不合法就抛 `ValueError` 或 `TypeError`。校验逻辑要尽量简单，复杂的业务校验更适合放在函数体内或单独的校验层。
 
+**单分派泛型**：`functools.singledispatch` 按第一个参数的类型选择实现，比一长串 `isinstance` 分支更清晰，也方便后续扩展：
+
+```python
+from functools import singledispatch
+
+@singledispatch
+def render(value):
+    return str(value)
+
+@render.register
+def _(value: list):
+    return ', '.join(map(str, value))
+
+@render.register
+def _(value: dict):
+    return ', '.join(f'{k}={v}' for k, v in value.items())
+
+print(render(42))         # 42
+print(render([1, 2, 3]))  # 1, 2, 3
+print(render({'a': 1}))   # a=1
+```
+
+注册时可以用类型注解，也可以显式写 `@render.register(list)`；子类会按 MRO 找到最匹配的实现，未注册的类型回退到默认实现。
+
 ## 6. 签名与内置装饰器
 
 `functools.wraps` 保留了 `__wrapped__`，所以 `inspect.signature(add)` 仍然显示 `(a, b)`，而不是 `(*args, **kwargs)`。这对自动生成文档、依赖注入、参数校验都至关重要；如果确实要修改签名，可以用 `functools.wraps` 之后再显式设置 `__signature__`。
@@ -249,7 +273,7 @@ def _(value: list):
 print(render(3), render([1, 2]), render('x'))  # 整数 3 [1, 2] x
 ```
 
-## 7. 异步装饰器与常见陷阱
+## 7. 异步装饰器
 
 装饰 `async def` 函数时，包装函数也必须是 `async def` 并且 `await` 原函数。如果 wrapper 是普通函数，它返回的是协程对象，调用方拿到后还得再 await，语义就乱了。
 
@@ -265,36 +289,98 @@ def async_timer(func):
     return wrapper
 ```
 
-**忘记 `wraps`**：元数据和签名丢失，调试和框架集成都受影响。**参数化装饰器少写一层**：`@retry` 与 `@retry()` 选错，错误会延迟到调用时才暴露。**在装饰器里吞异常**：下面这种写法让调用方无法区分“失败”和“合法返回 None”，排障时非常痛苦。
+> [!NOTE]
+> 多个装饰器叠加时，顺序会改变语义。例如 `@lru_cache` 放在 `@retry` 外面，缓存命中时不会重试；放在里面，每次重试都会经过缓存。写之前先想清楚“**谁包谁**”。
+
+## 8. 常见问题 (FAQ) 与 避坑指南
+
+### 8.1 `@deco` 到底等价于什么？
+
+等价于 `func = deco(func)`，在函数定义时立即执行一次，用返回的可调用对象替换原名字。之后每次调用执行的是 wrapper。
 
 ```python
-def safe(func):
+@deco
+def func(): ...
+
+# 等价于
+def func(): ...
+func = deco(func)
+```
+
+### 8.2 为什么每个装饰器都要加 `functools.wraps`？
+
+不加的话 wrapper 会覆盖原函数的 `__name__`、`__doc__`、`__module__` 和签名信息，影响日志、调试、文档和依赖签名的框架。`wraps` 还会设置 `__wrapped__`，让 `inspect.signature` 穿透到原函数。
+
+```python
+import functools
+
+
+def deco(func):
     @functools.wraps(func)
-    def wrapper(*a, **kw):
-        try:
-            return func(*a, **kw)
-        except Exception:
-            return None  # 静默失败，调用方无从判断
+    def wrapper(*args, **kwargs):
+        return func(*args, **kwargs)
+
     return wrapper
 ```
 
-**装饰器在导入时执行**：模块级装饰器的函数体（不是 wrapper）在导入时就运行，别在里面读文件、连数据库、发网络请求。需要初始化时，把动作推迟到 wrapper 的第一次调用，或用显式的 `setup()`。
+### 8.3 带参数的装饰器为什么要写三层？
 
-> [!NOTE]
-> 多个装饰器叠加时，顺序会改变语义。例如 `@lru_cache` 放在 `@retry` 外面，缓存命中时不会重试；放在里面，每次重试都会经过缓存。写之前先想清楚“谁包谁”。
+最外层接收装饰器参数，返回真正的装饰器；中间层接收被装饰函数，返回 wrapper；最内层是实际执行逻辑。少一层就会把参数误当成函数。
 
-## 8. 小结
+```python
+import functools
 
-[width(22,78)]
 
-| 关键点   | 说明                                                             |
-| :------- | :--------------------------------------------------------------- |
-| 本质     | 接收函数、返回函数的高阶函数；`@deco` 等价于 `f = deco(f)`。     |
-| 元数据   | 一律加 `@functools.wraps(func)`，保留名字、文档和签名。          |
-| 带参数   | 三层结构：配置层 → 装饰器层 → wrapper 层。                       |
-| 叠加顺序 | 从下往上应用，从上往下执行。                                     |
-| 实战     | 计时用 `try/finally`，缓存用 `lru_cache`，权限和校验在调用前做。 |
-| 异步     | 装饰 `async def` 时 wrapper 也要 `async` 并 `await`。            |
-| 常见错误 | 忘 `wraps`、少一层、吞异常、导入时做重活。                       |
+def repeat(times):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            for _ in range(times):
+                result = func(*args, **kwargs)
+            return result
 
-**一句话理解**：装饰器就是把原函数塞进闭包再返回一个同签名的新函数，`@` 只是让这件事看起来像声明；真正要小心的是元数据、层次和异常传播。
+        return wrapper
+
+    return decorator
+
+
+@repeat(3)
+def hello():
+    print('hi')
+```
+
+### 8.4 多个装饰器叠加时顺序是怎样的？
+
+装饰器从下往上应用，调用时从上往下执行。`@a @b def f` 等价于 `f = a(b(f))`，调用 `f()` 先进入 `a` 的 wrapper。
+
+```python
+@a
+@b
+def func(): ...
+
+# 等价于 func = a(b(func))
+```
+
+### 8.5 怎么装饰 `async def` 函数？
+
+wrapper 也必须是 `async def`，并在内部 `await func(...)`；用同步 wrapper 包异步函数会得到一个协程对象而不是执行结果。
+
+```python
+import functools
+
+
+def deco(func):
+    @functools.wraps(func)
+    async def wrapper(*args, **kwargs):
+        return await func(*args, **kwargs)
+
+    return wrapper
+```
+
+### 8.6 还有哪些容易踩的坑？
+
+- **忘加 `functools.wraps`**：元数据和签名会丢失。
+- **带参数少写一层**：把配置和函数混在一起，调用时报 `TypeError`。
+- **wrapper 里吞异常**：除非明确要兜底，否则让异常继续传播。
+- **导入时做重活**：装饰器在模块导入时执行，网络请求、读文件会拖慢启动。
+- **有状态装饰器**：共享可变状态要加锁或改用类，注意并发安全。

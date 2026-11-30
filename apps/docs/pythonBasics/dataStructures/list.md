@@ -255,77 +255,94 @@ CPython 的 `list` 不是链表，而是一块**连续的 `PyObject*` 指针数�
 - **频繁成员判断**不要用列表，用 `set`。
 - **大量数值计算**用 `array` 或 NumPy，它们保存的是原始数值而不是对象指针。
 
-## 6. 常见陷阱
+### 5.1 有序插入与 bisect
 
-### 6.1 遍历时删除元素
+维护一个始终有序的列表时，不要每次 `append` 再 `sort()`。`bisect` 用二分查找在 `O(log n)` 内定位插入点，`insort` 再搬移元素完成插入：
+
+```python
+import bisect
+
+scores = [60, 75, 90]
+print(bisect.bisect_left(scores, 80))  # 2，插在 90 前面
+
+bisect.insort(scores, 80)
+print(scores)  # [60, 75, 80, 90]
+
+# 相等元素插在哪一侧由 left/right 决定
+print(bisect.bisect_left([1, 2, 2, 3], 2))   # 1
+print(bisect.bisect_right([1, 2, 2, 3], 2))  # 3
+```
+
+`insort` 的搬移仍是 `O(n)`；高频插入的大数据集应改用 `heapq`、`sortedcontainers` 或平衡树。`bisect` 最合适的场景是“**先查位置，再自己决定怎么处理**”，例如排名、分页边界和区间查找。
+
+## 6. 常见问题 (FAQ) 与 避坑指南
+
+### 6.1 为什么 `[[0] * 3] * 3` 改一个元素，三行全变？
+
+外层 `* 3` 复制的是内层列表的引用，三行指向同一个列表。用推导式创建：`[[0] * 3 for _ in range(3)]`。
+
+```python
+grid = [[0] * 3] * 3
+grid[0][0] = 1
+print(grid)  # [[1, 0, 0], [1, 0, 0], [1, 0, 0]]
+
+grid = [[0] * 3 for _ in range(3)]
+grid[0][0] = 1
+print(grid)  # [[1, 0, 0], [0, 0, 0], [0, 0, 0]]
+```
+
+### 6.2 遍历列表时 `remove()` 为什么会漏元素？
+
+删除元素后后面的元素前移，而迭代器的下标继续递增，于是跳过一个。遍历副本 `for x in data[:]`，或直接构造新列表 `data = [x for x in data if keep(x)]`。
 
 ```python
 nums = [1, 2, 2, 3]
-for x in nums:
-    if x == 2:
-        nums.remove(x)  # 删除后索引前移，会漏掉元素
-print(nums)  # [1, 2, 3]
-
-# 正确：推导式生成新列表
 nums = [x for x in nums if x != 2]
+print(nums)  # [1, 3]
 ```
 
-### 6.2 把列表当默认参数
+### 6.3 `sort()` 为什么返回 `None`？
 
-```python
-def add_item(item, bucket=[]):  # 默认值只在函数定义时创建一次
-    bucket.append(item)
-    return bucket
-
-
-print(add_item(1))  # [1]
-print(add_item(2))  # [1, 2]，共享同一个列表
-```
-
-正确写法是用 `None` 占位，在函数体内新建：
-
-```python
-def add_item(item, bucket=None):
-    if bucket is None:
-        bucket = []
-    bucket.append(item)
-    return bucket
-```
-
-### 6.3 `sort()` 返回 `None`
+`list.sort()` 是原地排序，返回值就是 `None`；需要新列表用 `sorted(data)`，不要写 `data = data.sort()`。
 
 ```python
 nums = [3, 1, 2]
-result = nums.sort()
-print(result)  # None
-print(nums)  # [1, 2, 3]，原列表已被排序
+print(nums.sort())   # None
+print(sorted(nums))  # [1, 2, 3]
 ```
 
-### 6.4 列表乘法共享引用
+### 6.4 `a += [1]` 和 `a = a + [1]` 有什么区别？
 
-见上文 2.1 节。一句话：外层 `*` 只复制引用，内层可变对象仍共享。
-
-### 6.5 用 `==` 比较列表
-
-`==` 逐元素比较值，`is` 比较是否为同一个对象。两个内容相同的列表 `==` 为 `True`，但 `is` 通常为 `False`：
+前者调用 `__iadd__`，在列表上原地扩展，所有指向该列表的名字都会看到变化；后者创建新列表再重新绑定，其他引用不受影响。
 
 ```python
-a = [1, 2]
-b = [1, 2]
-print(a == b)  # True
-print(a is b)  # False
+a = [1]
+b = a
+a += [2]
+print(a, b, a is b)  # [1, 2] [1, 2] True
+
+a = [1]
+b = a
+a = a + [2]
+print(a, b, a is b)  # [1, 2] [1] False
 ```
 
-## 7. 小结
+### 6.5 列表为什么头部插入很慢？
 
-[width(15,85)]
+列表是连续的引用数组，头部插入、删除要把后面的元素整体后移，复杂度为 `O(n)`。频繁在两端操作改用 `collections.deque`。
 
-| 关键点     | 说明                                                                             |
-| :--------- | :------------------------------------------------------------------------------- |
-| 定位       | 有序、可变、异构的连续引用数组。                                                 |
-| 适合场景   | 按下标访问、尾部增删、排序、需要保留插入顺序的一批数据。                         |
-| 不适合场景 | 频繁头部增删（用 `deque`）、频繁成员判断（用 `set`）、超大数值计算（用 NumPy）。 |
-| 必记陷阱   | 乘法浅拷贝、遍历时删除、`sort()` 返回 `None`、可变默认参数。                     |
-| 与元组区别 | 列表可变、开销略大；元组不可变、可哈希、可作为字典键。                           |
+```python
+from collections import deque
 
-**一句话理解**：列表是 Python 的“动态数组”，按下标访问和尾部追加是它的主场；需要去重、快速查找或键值映射时，换 [集合](/pythonBasics/dataStructures/set) 或 [字典](/pythonBasics/dataStructures/dict)。
+q = deque([2, 3])
+q.appendleft(1)
+print(q)  # deque([1, 2, 3])
+```
+
+### 6.6 还有哪些容易踩的坑？
+
+- **乘法创建嵌套结构**：`[[]] * n` 共享同一个内部列表，用推导式。
+- **遍历时增删**：先复制或构造新列表，别在 `for` 里直接改长度。
+- **可变默认参数**：`def f(items=[])` 的列表跨调用共享，用 `None` 占位。
+- **`sort()` 与 `sorted()` 混用**：原地操作用前者，要新列表用后者。
+- **浅拷贝不等于深拷贝**：`copy()` 只复制第一层，嵌套对象仍然共享。

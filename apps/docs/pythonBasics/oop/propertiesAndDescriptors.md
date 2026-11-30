@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 属性管理与描述符 (Properties and Descriptors)
 
-`@property` 把一个方法伪装成属性，让赋值、读取、删除都能经过自定义逻辑；描述符则是更底层的机制，`property`、函数、`classmethod` 全都建立在它之上。理解描述符，才能解释“为什么这个属性有时被实例字典遮住，有时又不会”。
+`@property` 把一个方法伪装成属性，让赋值、读取、删除都能经过自定义逻辑；描述符则是更底层的机制，`property`、函数、`classmethod` 全都建立在它之上。理解描述符，才能解释“**为什么这个属性有时被实例字典遮住，有时又不会**”。
 
 > [!TIP] 相关阅读
 > 类属性与实例属性的基础见 [类与实例](/pythonBasics/oop/classesAndInstances)；`__getattr__` 等钩子见 [魔术方法](/pythonBasics/oop/magicMethods)；`@classmethod` 与装饰器的通用写法见 [装饰器](/pythonBasics/functions/decorators)。
@@ -236,40 +236,104 @@ print(p.z)  # 0
 
 `__setattr__` 拦截**所有**赋值，包括 `self.x = ...`。实现里必须调用 `super().__setattr__(name, value)` 或 `object.__setattr__(self, name, value)`，否则赋值会再次进入自己，直到 `RecursionError`。
 
-## 7. 常见模式与陷阱
+## 7. 常见模式
 
 ### 7.1 懒加载属性
 
 懒加载属性的做法是用 `_pixels = None` 记录缓存，getter 第一次访问时计算并写回。简单场景直接用 `cached_property` 更短；需要手动失效、刷新缓存时，手写 property 更灵活。只读属性、类型校验、ORM 字段都是同一套思路：把存储细节藏在 `_name` 或描述符里，对外只暴露受控接口。ORM 的 `Field` 描述符通常在 `__set_name__` 里记录列名，在 `__get__`/`__set__` 里做类型转换。
 
-### 7.2 property 与实例属性同名
+## 8. 常见问题 (FAQ) 与 避坑指南
 
-> [!WARNING]
-> getter 里写 `return self.value` 会访问同一个 property，造成无限递归；真实字段必须换成 `_value`。setter 里写 `self.value = value` 同样会递归。
+### 8.1 property 和普通属性有什么区别？
 
-### 7.3 `__init__` 里触发 setter
+property 是定义在类上的数据描述符，读、写、删都会走它注册的 getter/setter/deleter；普通类属性没有这层拦截。只有 getter 的 property 仍然拦截赋值，写入会抛 `AttributeError`。
 
-如果 `__init__` 先给 `email` 赋值，而 setter 里用到了尚未赋值的 `name`，第一次赋值就会 `AttributeError`。把有依赖的字段放到前面，或者让 setter 不依赖未初始化状态。
+```python
+class User:
+    def __init__(self, name):
+        self._name = name
 
-### 7.4 描述符放到实例上不生效
+    @property
+    def name(self):
+        return self._name
 
-描述符只有在**类**上才会被属性查找机制调用。`c.x = Positive()` 只是给实例塞了一个普通属性，不会拦截后续读写。
 
-### 7.5 绕过 property 的写法
+u = User('Ada')
+print(u.name)  # Ada
+# u.name = 'Bob'  # AttributeError，只读 property
+```
 
-直接操作 `self.__dict__[name] = value` 会跳过 `__setattr__`，也跳过 property 的 setter。除非在写框架底层，否则不要这样做。
+### 8.2 为什么“**只读 property**”比实例字典优先级还高？
 
-## 8. 小结
+property 实现了 `__set__`，属于数据描述符；属性查找时数据描述符优先于实例 `__dict__`。所以给实例塞一个同名的键也遮不住 property。
 
-[width(20,80)]
+```python
+class A:
+    @property
+    def x(self):
+        return 'property'
 
-| 关键点      | 说明                                                             |
-| :---------- | :--------------------------------------------------------------- |
-| `@property` | 把方法变成受控属性，getter/setter/deleter 分别处理读、写、删     |
-| 计算属性    | 每次访问重新计算；结果稳定且昂贵时用 `cached_property`           |
-| 绑定差异    | `classmethod` 收 `cls`，`staticmethod` 不收，property 收 `self`  |
-| 描述符      | 定义了 `__get__`/`__set__`/`__delete__` 的类属性，可复用校验逻辑 |
-| 查找优先级  | 数据描述符 > 实例字典 > 非数据描述符/类属性 > `__getattr__`      |
-| 钩子边界    | `__getattr__` 只处理找不到；`__getattribute__` 拦截所有读取      |
 
-**一句话理解**：property 是“单字段的受控入口”，描述符是“把同一套入口批量复用到多个字段”；记住数据描述符高于实例字典，就能解释绝大多数属性怪现象。
+a = A()
+a.__dict__['x'] = 'instance'
+print(a.x)  # property，数据描述符优先
+```
+
+### 8.3 `cached_property` 什么时候失效？
+
+第一次访问后把结果写进实例 `__dict__`，之后直接读取；外部数据变化时不会自动失效，需要删除该属性或重新创建实例。并发场景还要考虑重复计算。
+
+```python
+from functools import cached_property
+
+
+class Config:
+    @cached_property
+    def data(self):
+        print('只计算一次')
+        return {'debug': True}
+
+
+print(Config().data)  # 只计算一次 {'debug': True}
+```
+
+### 8.4 描述符为什么放在实例上不生效？
+
+描述符协议只在类属性查找时触发；`self.x = SomeDescriptor()` 只是普通实例属性，`__get__`/`__set__` 不会被调用。
+
+```python
+class Desc:
+    def __get__(self, obj, owner):
+        return 'descriptor'
+
+
+class A:
+    x = Desc()
+
+
+a = A()
+print(a.x)        # descriptor
+a.y = Desc()
+print(type(a.y))  # <class 'Desc'>，不会触发 __get__
+```
+
+### 8.5 `__getattr__`、`__getattribute__`、`__setattr__` 的边界是什么？
+
+`__getattr__` 只处理常规查找失败；`__getattribute__` 拦截所有读取；`__setattr__` 拦截所有赋值。绝大多数需求用 `__getattr__` 和 property 就够，重写 `__getattribute__` 风险最高。
+
+```python
+class Proxy:
+    def __init__(self, target):
+        object.__setattr__(self, '_target', target)
+
+    def __getattr__(self, name):
+        return getattr(self._target, name)
+```
+
+### 8.6 还有哪些容易踩的坑？
+
+- **只读 property 也能拦截赋值**：需要允许设置就显式写 setter。
+- **`__init__` 里触发 setter**：setter 依赖的其他属性可能还没初始化，先赋值再启用校验。
+- **描述符放类上**：放实例上不会生效。
+- **`cached_property` 不感知变化**：数据源可变时手动失效或改用普通 property。
+- **`__getattr__` 内递归**：内部访问用 `super().__getattribute__`，并记得对未知名字抛 `AttributeError`。

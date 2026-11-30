@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 集合 (Set)
 
-集合是 Python 中**元素唯一、无序**的容器，底层同样是哈希表。它最擅长两件事：判断“某个元素在不在”，以及做交、并、差这类集合运算。
+集合是 Python 中**元素唯一、无序**的容器，底层同样是哈希表。它最擅长两件事：判断“**某个元素在不在**”，以及做交、并、差这类集合运算。
 
 > [!TIP] 相关阅读
 > 集合与 [字典](/pythonBasics/dataStructures/dict) 共享哈希表实现，但只存键不存值；需要保留顺序和下标时用 [列表](/pythonBasics/dataStructures/list)，需要不可变且可哈希的集合时用 `frozenset` 或 [元组](/pythonBasics/dataStructures/tuple)。批量生成集合见 [推导式](/pythonBasics/dataStructures/comprehensions)。
@@ -31,7 +31,7 @@ print('python' in tags)   # True，平均 O(1)
 ```
 
 > [!NOTE]
-> “无序”不等于“每次都不一样”。同一个进程里，集合没被修改时迭代顺序是稳定的；但顺序由哈希值决定，字符串集合在不同进程间通常会变。
+> “**无序**”不等于“**每次都不一样**”。同一个进程里，集合没被修改时迭代顺序是稳定的；但顺序由哈希值决定，字符串集合在不同进程间通常会变。
 
 ## 2. 创建集合
 
@@ -101,7 +101,7 @@ s.clear()
 print(s)                # set()
 ```
 
-`remove` 和 `discard` 只在“元素不存在”时不同：前者抛 `KeyError`，后者什么都不做。元素应当存在、缺失说明逻辑有问题时用 `remove`；清理外部数据时用 `discard`。
+`remove` 和 `discard` 只在“**元素不存在**”时不同：前者抛 `KeyError`，后者什么都不做。元素应当存在、缺失说明逻辑有问题时用 `remove`；清理外部数据时用 `discard`。
 
 > [!WARNING]
 > `add` 一次只能加一个元素。`s.add([4, 5])` 会抛 `TypeError: unhashable type: 'list'`，因为它试图把整个列表当成一个元素；加多个元素用 `s.update([4, 5])`。
@@ -257,44 +257,60 @@ print(sorted(reachable(graph, 'A')))  # ['A', 'B', 'C', 'D', 'E']
 
 集合省的是查找时间，费的是内存：每个元素除了对象本身，还要存哈希值和哈希表的空槽，负载因子低于 1。因此只需要顺序遍历的数据用列表更省，频繁判断存在、频繁去重的数据才用集合。
 
-## 7. 常见陷阱
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-**`{}` 是空字典**：空集合只能写 `set()`。
+### 7.1 怎么创建空集合，`{}` 为什么不行？
 
-```python
-print(type({}), type(set()))  # <class 'dict'> <class 'set'>
-```
-
-**`remove` 与 `discard`**：`remove(3)` 在 3 不存在时抛 `KeyError`；`discard(3)` 静默忽略，集合不变。
-
-**集合里不能放可变对象**：
+`{}` 是空字典，空集合只能 `set()`；非空集合可以用 `{1, 2}` 字面量。`frozenset()` 创建不可变版本。
 
 ```python
-try:
-    {1, 2}.add({'a': 1})
-except TypeError as e:
-    print(e)  # unhashable type: 'dict'
+print(type({}))     # <class 'dict'>
+print(type(set()))  # <class 'set'>
 ```
 
-需要放“一组值”时用元组或 `frozenset`，如 `{(1, 2), (3, 4)}`；元组本身也必须元素全可哈希。
+### 7.2 集合为什么不保证顺序？
 
-**不要依赖遍历顺序**：`set([3, 1, 2])` 的打印顺序不保证。整数集合看起来常按大小排列，只是小整数的哈希值等于自身；字符串集合还会因哈希随机化在不同进程间变化。需要确定顺序就 `sorted(s)`，需要保序去重用 `dict.fromkeys()`。
+集合按哈希值组织存储，迭代顺序取决于哈希和容量，不反映插入顺序，也不保证跨进程、跨版本稳定。需要有序去重用 `dict.fromkeys(items)`，需要排序输出用 `sorted(s)`。
 
-**遍历时修改集合**：会抛 `RuntimeError: Set changed size during iteration`。先复制 `for x in list(s):`，或收集完再统一 `update` / `difference_update`。
+```python
+print(sorted({3, 1, 2}))                  # [1, 2, 3]
+print(list(dict.fromkeys([3, 1, 3, 2])))  # [3, 1, 2]，保留首次出现顺序
+```
 
-## 8. 小结
+### 7.3 `remove` 和 `discard` 有什么区别？
 
-[width(24,76)]
+`remove` 元素不存在时抛 `KeyError`，`discard` 静默忽略。不确定元素是否存在时用 `discard`，希望快速失败时用 `remove`。
 
-| 关键点   | 说明                                                              |
-| :------- | :---------------------------------------------------------------- |
-| 定位     | 无序、唯一、基于哈希表的容器，平均 $O(1)$ 判断成员是否存在。      |
-| 创建     | 空集合只能 `set()`；`{}` 是空字典；`frozenset()` 创建不可变版本。 |
-| 增删     | `add` 加一个，`update` 加一批；`remove` 抛错，`discard` 静默。    |
-| 运算     | `\|`、`&`、`-`、`^` 要求两边是集合，方法可接受任意可迭代对象。    |
-| 关系     | `<=` / `<` / `>=` / `>` 是子集与超集，不是字典序。                |
-| 常用场景 | 去重、快速成员判断、交并差、图遍历的 `visited`。                  |
-| 顺序     | 不保证；有序去重用 `dict.fromkeys()`，确定顺序用 `sorted()`。     |
-| 常见陷阱 | `{}` 是字典、`remove` 抛错、集合里不能放 list、遍历时修改。       |
+```python
+s = {1, 2}
+s.discard(3)   # 不报错
+# s.remove(3)  # KeyError
+```
 
-**一句话理解**：集合是“只关心有没有”的哈希容器，去重和成员判断是它的主场；需要保留顺序时用 [列表](/pythonBasics/dataStructures/list)，需要键值映射时用 [字典](/pythonBasics/dataStructures/dict)，需要不可变集合时用 `frozenset`。
+### 7.4 集合运算 `-`、`&` 和对应方法有什么区别？
+
+运算符要求两边都是集合；`difference()`、`intersection()` 等方法接受任意可迭代对象，还支持一次传入多个。和列表混用时用方法。
+
+```python
+s = {1, 2}
+print(s.union([3]))  # {1, 2, 3}
+# s | [3]            # TypeError: unsupported operand type(s)
+```
+
+### 7.5 集合元素有什么要求？
+
+元素必须可哈希，列表、字典、集合本身都不能放进去；需要放一组可变数据时先转成元组或 `frozenset`。
+
+```python
+print({(1, 2), frozenset({3})})  # 元素可哈希
+
+# {[1, 2]}  # TypeError: unhashable type: 'list'
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **`{}` 是空字典**：空集合写 `set()`。
+- **元素必须可哈希**：别把列表塞进集合。
+- **遍历时增删**：先复制 `set(s)` 再遍历修改。
+- **不要依赖顺序**：需要顺序就显式排序或用 `dict.fromkeys`。
+- **`remove` 会抛错**：不确定存在与否用 `discard`。

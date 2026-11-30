@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 迭代器与可迭代对象 (Iterators and Iterables)
 
-`for` 循环能遍历列表、字典、文件、生成器，靠的是一套统一协议：可迭代对象负责“能产出迭代器”，迭代器负责“逐个给出下一个值”。把这两件事分清，很多“为什么只能遍历一次”的问题就自然消失了。
+`for` 循环能遍历列表、字典、文件、生成器，靠的是一套统一协议：可迭代对象负责“**能产出迭代器**”，迭代器负责“**逐个给出下一个值**”。把这两件事分清，很多“**为什么只能遍历一次**”的问题就自然消失了。
 
 > [!TIP] 相关阅读
 > 用 `yield` 创建迭代器的最简方式见 [生成器](/pythonBasics/functions/generators)；推导式与生成器表达式的写法见 [推导式](/pythonBasics/dataStructures/comprehensions)；容器本身的遍历特性见 [列表](/pythonBasics/dataStructures/list) 与 [字典](/pythonBasics/dataStructures/dict)；`for` 的语法基础见 [运算符与流程控制](/pythonBasics/basic/operatorsAndControlFlow)。
@@ -56,7 +56,7 @@ print(next(it, '结束'))  # 结束
 ```
 
 > [!NOTE]
-> `for` 循环会正常结束于 `StopIteration`，但如果你在生成器内部手动 `next()` 并把 `StopIteration` 漏出去，Python 3.7+ 会把它转换成 `RuntimeError`，见第 7 节。
+> `for` 循环会正常结束于 `StopIteration`，但如果你在生成器内部手动 `next()` 并把 `StopIteration` 漏出去，Python 3.7+ 会把它转换成 `RuntimeError`，见 8.5 节。
 
 ## 3. 自定义可迭代与迭代器
 
@@ -101,7 +101,7 @@ print(list(it))  # [1, 2, 3]
 print(list(it))  # []
 ```
 
-列表可以反复遍历，是因为 `list.__iter__` 每次都返回一个新的 `list_iterator`，而不是列表自己记录了一个“读到哪”的位置。把迭代器误当成列表反复使用，是数据处理脚本里最常见的 bug 之一。
+列表可以反复遍历，是因为 `list.__iter__` 每次都返回一个新的 `list_iterator`，而不是列表自己记录了一个“**读到哪**”的位置。把迭代器误当成列表反复使用，是数据处理脚本里最常见的 bug 之一。
 
 只实现 `__getitem__` 的对象也能被 `for` 遍历，这叫序列协议：`for` 会从下标 0 开始依次取值，直到 `IndexError`。
 
@@ -196,7 +196,7 @@ print(list(it.combinations('ABC', 2)))
 > [!WARNING]
 > `groupby` 只合并**相邻**的同 key 元素。输入没有按 key 排序时，同一个 key 会出现多个组；而且每个 `group` 迭代器在下一次外层循环推进后失效，需要保存时立刻转成 `list`。
 
-## 7. 生成器表达式与常见陷阱
+## 7. 生成器表达式
 
 生成器表达式是创建迭代器最简的方式，写法像列表推导式，但用圆括号，返回的是生成器（生成器本身就是迭代器）。生成器函数则在函数体里用 `yield`，适合逻辑更复杂的场景。
 
@@ -211,50 +211,73 @@ def read_lines(path):
             yield line.rstrip('\n')
 ```
 
-**把迭代器当列表反复使用。** 见第 4 节，第二次遍历为空。确实需要多轮遍历时，先 `list()` 物化，或者把“创建迭代器”封装成每次调用的函数。
+## 8. 常见问题 (FAQ) 与 避坑指南
 
-**`zip` 长度不等时截断。** 默认行为是静默丢弃多余元素；需要严格校验时用 `strict=True`，需要补齐时用 `zip_longest`。
+### 8.1 可迭代对象和迭代器有什么区别？
 
-**遍历时修改容器。** 删除元素会让后面的元素前移，导致漏遍历：
+可迭代对象实现 `__iter__`，每次调用返回一个新的迭代器；迭代器实现 `__next__`，记录遍历位置，耗尽后抛 `StopIteration`。列表是可迭代对象，`iter(list)` 每次给一个新的迭代器。
+
+```python
+nums = [1, 2]
+print(iter(nums) is iter(nums))  # False，每次一个新迭代器
+
+it = iter(nums)
+print(iter(it) is it)  # True，迭代器返回自己
+```
+
+### 8.2 为什么迭代器只能遍历一次？
+
+迭代器有内部状态，`__next__` 每次前进并消耗元素，耗尽后不会重置。需要多轮遍历时先物化成列表，或每次重新调用 `iter()`。
+
+```python
+it = iter([1, 2])
+print(list(it))  # [1, 2]
+print(list(it))  # []
+```
+
+### 8.3 `zip` 长度不一致会怎样？
+
+默认按最短的截断，多出来的元素被忽略；需要保留最长用 `itertools.zip_longest`，并指定 `fillvalue`。
+
+```python
+from itertools import zip_longest
+
+print(list(zip([1, 2], ['a'])))  # [(1, 'a')]
+print(list(zip_longest([1, 2], ['a'], fillvalue='-')))
+# [(1, 'a'), (2, '-')]
+```
+
+### 8.4 在 `for` 循环里删除列表元素为什么乱？
+
+`for` 使用列表的迭代器，按内部下标推进；删除元素后后面元素前移，下标的对应关系错位。遍历副本或构造新列表。
 
 ```python
 nums = [1, 2, 2, 3]
-for x in nums:
+for x in nums[:]:
     if x == 2:
         nums.remove(x)
-print(nums)  # [1, 2, 3]
+print(nums)  # [1, 3]
 ```
 
-正确做法是遍历副本 `for x in nums[:]`，或者用推导式生成新列表，再整体替换。
+### 8.5 生成器里抛 `StopIteration` 会怎样？
 
-**`StopIteration` 泄漏。** 在生成器内部手动调用 `next()`，要把 `StopIteration` 转换成 `return` 或捕获；直接让它冒出生成器，会被 PEP 479 转成 `RuntimeError`。
+PEP 479 会把它转换成 `RuntimeError`，因为生成器用 `StopIteration` 表示正常结束。需要返回值就用 `return value`，不要手动 `raise StopIteration`。
 
 ```python
 def bad():
-    it = iter([1])
-    while True:
-        yield next(it)  # 第二次 next 抛 StopIteration
+    yield next(iter([]))
+
 
 try:
-    print(list(bad()))
+    list(bad())
 except RuntimeError as exc:
-    print('RuntimeError:', exc)  # generator raised StopIteration
+    print(exc)  # generator raised StopIteration
 ```
 
-另外，迭代器没有 `len()`；需要计数时用 `sum(1 for _ in it)`，但这会消耗迭代器，之后不能再用。
+### 8.6 还有哪些容易踩的坑？
 
-## 8. 小结
-
-[width(22,78)]
-
-| 关键点      | 说明                                                             |
-| :---------- | :--------------------------------------------------------------- |
-| 可迭代对象  | 实现 `__iter__`，每次返回一个新的迭代器。                        |
-| 迭代器      | 实现 `__next__`，耗尽时抛 `StopIteration`，通常一次性。          |
-| `for` 展开  | `iter()` 拿迭代器，反复 `next()`，捕获 `StopIteration` 结束。    |
-| 复用        | 列表可反复遍历；迭代器耗尽即空，需要多轮时先物化。               |
-| 惰性工具    | `enumerate`、`zip`、`map`、`filter`、`reversed` 返回迭代器。     |
-| `itertools` | `islice` 截断无限流，`chain` 串联，`groupby` 要求先按 key 排序。 |
-| 常见陷阱    | 迭代器复用、`zip` 截断、遍历中修改容器、`StopIteration` 泄漏。   |
-
-**一句话理解**：可迭代对象是“能发牌的人”，迭代器是“手里那副牌”；牌发完就没了，想再玩一局必须重新要一副。
+- **迭代器复用**：耗尽即空，要多次遍历先转列表。
+- **`zip` 静默截断**：长度不一致时用 `zip_longest` 或先校验。
+- **遍历中修改容器**：先复制或构造新容器。
+- **惰性工具返回迭代器**：`map`、`filter`、`zip`、`enumerate` 都是一次性的。
+- **`StopIteration` 泄漏**：生成器内用 `return` 表示结束。

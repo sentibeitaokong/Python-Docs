@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 抽象基类与协议 (ABCs and Protocols)
 
-抽象基类（ABC）用**名义类型**强制子类实现一组接口；`typing.Protocol` 用**结构类型**描述“长得像什么就能当什么”。再加上什么都不要求的鸭子类型，三者是 Python 表达接口契约的三种强度。
+抽象基类（ABC）用**名义类型**强制子类实现一组接口；`typing.Protocol` 用**结构类型**描述“**长得像什么就能当什么**”。再加上什么都不要求的鸭子类型，三者是 Python 表达接口契约的三种强度。
 
 > [!TIP] 相关阅读
 > 继承与 MRO 见 [继承与多态](/pythonBasics/oop/inheritance)；迭代器和容器协议见 [魔术方法](/pythonBasics/oop/magicMethods)；`for` 循环背后的迭代器协议见 [迭代器](/pythonBasics/functions/iterators)。
@@ -51,7 +51,7 @@ print(round(Circle(1).area(), 2))  # 3.14
 
 ### 2.1 抽象方法可以有实现
 
-`@abstractmethod` 只规定“子类必须覆盖”，不禁止基类写函数体。基类可以在抽象方法里给出默认实现，子类覆盖后用 `super().describe()` 复用，同时仍然被要求提供自己的版本。这比纯接口更灵活：既强制了契约，又避免了每个子类重复样板代码。
+`@abstractmethod` 只规定“**子类必须覆盖**”，不禁止基类写函数体。基类可以在抽象方法里给出默认实现，子类覆盖后用 `super().describe()` 复用，同时仍然被要求提供自己的版本。这比纯接口更灵活：既强制了契约，又避免了每个子类重复样板代码。
 
 ### 2.2 抽象属性与抽象类方法
 
@@ -152,7 +152,7 @@ print(list(reversed(d)))  # ['Q', 'K', 'A']
 print(d.index('Q'))       # 2
 ```
 
-继承 `Sequence` 也意味着承诺“有序、可重复、按位置访问”的语义。语义不符时，不要为了几个 mixin 方法硬继承。
+继承 `Sequence` 也意味着承诺“**有序、可重复、按位置访问**”的语义。语义不符时，不要为了几个 mixin 方法硬继承。
 
 ## 4. 虚拟子类与结构化 isinstance
 
@@ -203,7 +203,7 @@ class File:
 print(issubclass(File, Closeable))  # True
 ```
 
-返回值应当是 `True`、`False` 或 `NotImplemented`。返回 `NotImplemented` 表示“我判断不了，继续交给其他检查”，不要为了省事直接返回 `False`。
+返回值应当是 `True`、`False` 或 `NotImplemented`。返回 `NotImplemented` 表示“**我判断不了，继续交给其他检查**”，不要为了省事直接返回 `False`。
 
 ## 5. typing.Protocol
 
@@ -264,37 +264,103 @@ print(issubclass(File, SupportsClose))    # True，仅限方法成员
 
 ABC 和 Protocol 不互斥：协议可以继承 ABC，也可以在运行时配合 `register()` 使用。
 
-## 7. 常见陷阱
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-- **ABC 里没有抽象方法**：忘记 `@abstractmethod` 时基类可以直接实例化，错误被推迟到调用具体方法。
-- **把 ABC 写成纯接口**：ABC 完全可以有具体方法，模板方法就需要；拒绝任何默认实现会让子类重复样板代码。
-- **`runtime_checkable` 当成完整校验**：它只查名字，签名错误、不可调用属性都能混过去。
-- **过度抽象**：只有一个实现时先写具体类，等第二个实现出现、契约稳定后再抽 ABC 或 Protocol。
-- **虚拟子类不会继承方法**：`register()` 只改变 `isinstance` 的结果，`Sequence.register(MyRange)` 不会给 `MyRange` 添加 `index`。
+### 7.1 ABC 和 Protocol 有什么区别？
+
+ABC 是名义子类型：必须显式继承（或 `register`），否则 `isinstance` 不认；Protocol 是结构子类型：只要成员匹配就算，适合静态检查和第三方类型的适配。
 
 ```python
 from abc import ABC, abstractmethod
+from typing import Protocol
 
 
-class NotReallyAbstract(ABC):
-    def run(self):  # 忘了 @abstractmethod
-        return '默认实现'
+class Runner(ABC):
+    @abstractmethod
+    def run(self): ...
 
 
-print(NotReallyAbstract().run())  # 能实例化，抽象约束没有生效
+class HasRun(Protocol):
+    def run(self) -> None: ...
 ```
 
-## 8. 小结
+### 7.2 抽象类能实例化吗？
 
-[width(20,80)]
+不能。含有 `@abstractmethod` 的类在实例化时检查，未实现全部抽象方法的子类同样不能实例化；抽象方法可以有实现，子类通过 `super()` 复用。
 
-| 关键点          | 说明                                                       |
-| :-------------- | :--------------------------------------------------------- |
-| ABC             | 用继承强制实现接口；`@abstractmethod` 在实例化时检查       |
-| 抽象方法        | 可以有函数体，供子类用 `super()` 复用                      |
-| 模板方法        | 基类固定流程，子类只实现抽象钩子                           |
-| collections.abc | 提供常用容器接口，继承后可获得一批 mixin 方法              |
-| 虚拟子类        | `register()` 只影响 `isinstance`，不改变 MRO、不继承方法   |
-| Protocol        | 结构化接口，适合静态检查；`runtime_checkable` 只查成员名字 |
+```python
+class Base(ABC):
+    @abstractmethod
+    def run(self): ...
 
-**一句话理解**：ABC 说“你必须继承我”，Protocol 说“你长得像我就行”，鸭子类型说“你能跑就行”；约束越强，运行时的保障越多，耦合也越重。
+
+# Base()  # TypeError: Can't instantiate abstract class Base
+```
+
+### 7.3 `register()` 注册的虚拟子类会继承方法吗？
+
+不会。注册只影响 `isinstance`/`issubclass` 的判断，不改变 MRO，也不会把 ABC 的 mixin 方法加到虚拟子类上。需要方法就真正继承。
+
+```python
+from collections.abc import Sequence
+
+
+class MyRange:
+    pass
+
+
+Sequence.register(MyRange)
+print(isinstance(MyRange(), Sequence))  # True
+# print(MyRange().index)  # AttributeError，没有继承到方法
+```
+
+### 7.4 `runtime_checkable` 的 Protocol 检查有多严格？
+
+只检查成员名字是否存在，不校验类型、签名或语义；而且对数据成员的检查只适用于实例，不能用于 `issubclass`。运行时严格校验仍需手写或依赖 ABC。
+
+```python
+from typing import Protocol, runtime_checkable
+
+
+@runtime_checkable
+class HasName(Protocol):
+    name: str
+
+
+class User:
+    def __init__(self):
+        self.name = 'Ada'
+
+
+print(isinstance(User(), HasName))  # True，只检查属性名
+```
+
+### 7.5 为什么建议继承 `collections.abc` 的接口？
+
+继承 `Sequence`、`Mapping` 等接口后，除了强制实现核心方法，还能获得一批基于协议的 mixin 方法（如 `__contains__`、`keys`），减少重复代码。
+
+```python
+from collections.abc import Sequence
+
+
+class MySeq(Sequence):
+    def __init__(self, data):
+        self.data = list(data)
+
+    def __getitem__(self, i):
+        return self.data[i]
+
+    def __len__(self):
+        return len(self.data)
+
+
+print(3 in MySeq([1, 2, 3]))  # True，__contains__ 由 mixin 提供
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **抽象方法没实现**：子类实例化时报 `TypeError`，用 `inspect.isabstract` 提前检查。
+- **抽象属性写法错误**：`@property` 和 `@abstractmethod` 的叠加顺序要正确。
+- **把 `register` 当继承**：虚拟子类拿不到方法，只影响类型判断。
+- **只靠 `runtime_checkable` 做校验**：它只查名字，不查行为。
+- **Protocol 成员定义不全**：结构匹配要覆盖实际使用到的全部成员。

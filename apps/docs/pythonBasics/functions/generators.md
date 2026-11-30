@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 生成器 (Generators)
 
-生成器是“能暂停和恢复的函数”：调用时什么都不执行，`next()` 一次才跑到下一个 `yield`。它用极低的内存成本表达惰性序列、无限流和多级数据处理管道。
+生成器是“**能暂停和恢复的函数**”：调用时什么都不执行，`next()` 一次才跑到下一个 `yield`。它用极低的内存成本表达惰性序列、无限流和多级数据处理管道。
 
 > [!TIP] 相关阅读
 > 迭代器协议与 `StopIteration` 见 [迭代器与可迭代对象](/pythonBasics/functions/iterators)；`yield` 让函数记住状态的机制见 [作用域与闭包](/pythonBasics/functions/closures)；基于生成器实现的资源管理见 [上下文管理器](/pythonBasics/functions/contextManagers)；生成器表达式与推导式的对比见 [推导式](/pythonBasics/dataStructures/comprehensions)。
@@ -28,7 +28,7 @@ print(next(gen))     # 1
 # 第三次 next：打印“结束”，然后抛 StopIteration
 ```
 
-`yield` 既是“产出一个值”，也是“把控制权交回调用方”。函数的所有局部变量在暂停期间都保留着，恢复后接着用；这就是生成器能表达状态机的原因。生成器表达式 `(x * x for x in range(5))` 是创建生成器的最短写法，返回的同样是只能消费一次的生成器对象。
+`yield` 既是“**产出一个值**”，也是“**把控制权交回调用方**”。函数的所有局部变量在暂停期间都保留着，恢复后接着用；这就是生成器能表达状态机的原因。生成器表达式 `(x * x for x in range(5))` 是创建生成器的最短写法，返回的同样是只能消费一次的生成器对象。
 
 ## 2. 惰性求值与内存优势
 
@@ -196,7 +196,7 @@ pipeline = running_total(keep_even(read_numbers(lines)))
 print(list(pipeline))  # [2, 6, 12]
 ```
 
-管道是“拉”模型：最下游的 `next()` 触发上游逐级推进。它的优点是内存平稳、阶段可复用；代价是异常会在消费时才暴露，栈追踪里会看到多层生成器，定位问题时需要顺着管道往上游找。
+管道是“**拉**”模型：最下游的 `next()` 触发上游逐级推进。它的优点是内存平稳、阶段可复用；代价是异常会在消费时才暴露，栈追踪里会看到多层生成器，定位问题时需要顺着管道往上游找。
 
 ## 6. contextmanager 与异步生成器
 
@@ -237,59 +237,89 @@ asyncio.run(main())
 
 异步生成器不能放进普通的 `for`，也不能直接 `list()`；需要收集时用 `[value async for value in agen]`。
 
-## 7. 常见陷阱
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-**生成器只能消费一次。** 遍历完或 `list()` 之后，生成器已关闭，再遍历得到空结果。需要多轮时，重新调用生成器函数，或者先把结果物化成列表。
+### 7.1 调用生成器函数为什么一行都没执行？
 
-**副作用发生在消费时。** 生成器函数调用时什么都不做；下面这段代码在 `list()` 之前不会往 `seen` 里追加任何东西。
-
-```python
-seen = []
-
-def track(items):
-    for item in items:
-        seen.append(item)  # 只有被消费时才执行
-        yield item
-
-gen = track([1, 2, 3])
-print(seen)   # []
-print(list(gen), seen)  # [1, 2, 3] [1, 2, 3]
-```
-
-**忘记关闭资源。** 生成器被提前丢弃时，`finally` 不一定会立刻执行。打开文件、锁、连接这类资源，应该把 `with` 写在生成器内部，或者用 `try/finally` 兜底：
+函数体含 `yield` 时，调用只创建生成器对象，函数体要等第一次 `next()` 才开始执行，并停在第一个 `yield`。这也是它适合惰性计算和大数据流的原因。
 
 ```python
-def read_lines(path):
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            yield line.rstrip('\n')
+def countdown(n):
+    print('开始')
+    while n:
+        yield n
+        n -= 1
+
+
+gen = countdown(2)  # 什么都不打印
+print(next(gen))    # 先打印“开始”，再输出 2
 ```
 
-**生成器表达式延迟绑定外部变量。** 生成器表达式捕获的是变量，不是创建时的值；变量后来变了，消费时看到的是新值：
+### 7.2 `send()` 第一次为什么必须传 `None`？
+
+生成器还没运行到第一个 `yield`，没有可以接收值的挂起点；先 `next(gen)` 或 `gen.send(None)` 启动到第一个 `yield`，之后才能发送值。
 
 ```python
-x = 10
-gen = (x for _ in range(3))
-x = 20
-print(list(gen))  # [20, 20, 20]
+def echo():
+    while True:
+        value = yield
+        print('收到', value)
+
+
+gen = echo()
+next(gen)          # 启动到第一个 yield
+gen.send('hello')  # 收到 hello
 ```
 
-需要固定当前值时，先把它绑定到不会再变的局部变量，或者改用带默认参数的生成器函数。
+### 7.3 生成器 `return` 的值去哪了？
 
-**`StopIteration` 泄漏。** 在生成器内部手动 `next()` 时，要把 `StopIteration` 转成 `return` 或捕获；直接泄漏会被 PEP 479 转成 `RuntimeError`，细节见 [迭代器与可迭代对象](/pythonBasics/functions/iterators)。
+作为 `StopIteration.value` 抛出；用 `yield from` 委托时可以拿到子生成器的返回值，普通 `for` 循环拿不到。
 
-## 8. 小结
+```python
+def gen():
+    yield 1
+    return 'done'
 
-[width(22,78)]
 
-| 关键点       | 说明                                                           |
-| :----------- | :------------------------------------------------------------- |
-| 创建         | 函数体含 `yield`；调用返回生成器，函数体暂不执行。             |
-| 驱动         | `next()` / `send()` 推进，`throw()` 注入异常，`close()` 清理。 |
-| 状态         | CREATED → RUNNING → SUSPENDED → CLOSED，同一时刻只停在一个点。 |
-| `yield from` | 委托子生成器，透传 send/throw，并接收其 `return` 值。          |
-| 返回值       | 生成器的 `return value` 放在 `StopIteration.value` 里。        |
-| 惰性         | 内存平稳，适合大文件和无限流；小数据多次遍历未必更快。         |
-| 常见陷阱     | 只能消费一次、副作用延迟、资源未关、表达式延迟绑定。           |
+g = gen()
+print(next(g))  # 1
+try:
+    next(g)
+except StopIteration as exc:
+    print(exc.value)  # done
+```
 
-**一句话理解**：生成器是一台可以随时暂停的取值机器，`yield` 交出当前值并记住现场，下次 `next()` 从原地继续；它的力量和它的坑都来自“只在被消费时才执行”。
+### 7.4 生成器为什么只能遍历一次？
+
+它保存的是执行现场而不是数据，消耗完就结束；需要重复使用就重新创建生成器或物化成列表。
+
+```python
+gen = (x for x in range(3))
+print(list(gen))  # [0, 1, 2]
+print(list(gen))  # []
+```
+
+### 7.5 生成器里的 `finally` 一定执行吗？
+
+正常耗尽、`close()`、异常注入时会执行；依赖垃圾回收被动关闭不保证时机，需要确定性清理就用 `with` 或显式 `close()`。
+
+```python
+def gen():
+    try:
+        yield 1
+    finally:
+        print('清理')
+
+
+g = gen()
+next(g)
+g.close()  # 清理
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **惰性副作用**：生成器不消费就不执行，调试时先 `list()` 看一眼。
+- **只能消费一次**：多次遍历前物化或重新创建。
+- **表达式延迟绑定**：生成器表达式捕获的循环变量在消费时才取值，用默认参数固定。
+- **资源释放**：文件、连接等资源用 `with` 包住，别依赖 GC。
+- **递归生成器**：用 `yield from` 委托，避免手动递归 `next()`。

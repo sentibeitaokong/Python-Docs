@@ -217,12 +217,12 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
       // 数组顺序就是显示顺序；link 带前导斜杠、不带 .md。
       sidebar: [
         {
-          text: '开始',
+          text: '简介',
           collapsed: false,
-          items: [{ text: 'Python 3 知识体系', link: '/intro' }],
+          items: [{ text: '知识体系', link: '/intro' }],
         },
         {
-          text: 'Python 基础语法',
+          text: '基础语法',
           collapsed: false,
           items: [
             {

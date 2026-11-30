@@ -7,7 +7,7 @@ outline: [2, 3]
 字典是 Python 的**键值映射**容器，底层是哈希表：用键直接定位值，平均查找 $O(1)$。Python 3.7 起保证遍历顺序与插入顺序一致。
 
 > [!TIP] 相关阅读
-> 键必须可哈希，这一点和 [元组](/pythonBasics/dataStructures/tuple) 关系密切；只需要“存在性”而不需要映射时用 [集合](/pythonBasics/dataStructures/set)。批量构造或反转字典见 [推导式](/pythonBasics/dataStructures/comprehensions)，顺序访问对比见 [列表](/pythonBasics/dataStructures/list)。
+> 键必须可哈希，这一点和 [元组](/pythonBasics/dataStructures/tuple) 关系密切；只需要“**存在性**”而不需要映射时用 [集合](/pythonBasics/dataStructures/set)。批量构造或反转字典见 [推导式](/pythonBasics/dataStructures/comprehensions)，顺序访问对比见 [列表](/pythonBasics/dataStructures/list)。
 
 ## 1. 核心特性
 
@@ -30,7 +30,7 @@ print(user['name'])   # Amy
 print('age' in user)  # True，in 只检查键
 ```
 
-“插入有序”不等于“自动排序”，按键或值排序要显式调用 `sorted()`。
+“**插入有序**”不等于“**自动排序**”，按键或值排序要显式调用 `sorted()`。
 
 ## 2. 创建字典
 
@@ -113,7 +113,7 @@ print(d.popitem())  # ('tags', ['python'])，删除最后插入的
 
 ### 3.1 get 与 KeyError 的取舍
 
-`d[k]` 在键缺失时立即抛 `KeyError`，适合“这个键必须存在”；`get` 把缺失当成正常分支，返回 `None` 或默认值。
+`d[k]` 在键缺失时立即抛 `KeyError`，适合“**这个键必须存在**”；`get` 把缺失当成正常分支，返回 `None` 或默认值。
 
 ```python
 config = {'timeout': None}
@@ -122,7 +122,7 @@ print(config.get('timeout'))  # None
 print('timeout' in config)    # True，说明键存在、值是 None
 ```
 
-`get(k)` 无法区分“缺失”和“值就是 `None`”。需要区分时用 `in`，或把 `get` 的默认值设为独有的哨兵对象再比较 `is`。
+`get(k)` 无法区分“**缺失**”和“**值就是 `None`**”。需要区分时用 `in`，或把 `get` 的默认值设为独有的哨兵对象再比较 `is`。
 
 `setdefault(k, default)` 的 `default` 每次调用都会先求值，即使键已存在；构造默认值很贵时先判断 `k in d`。`update` 与 `|=` 都接受键值对序列，但 `|` 要求两边都是字典，传列表会抛 `TypeError`。
 
@@ -236,7 +236,7 @@ print(config.get('db', {}).get('host'))      # localhost
 print(config.get('redis', {}).get('host'))   # None
 ```
 
-`config.get('db', {})` 只保护“键不存在”，保护不了“键存在但值是 `None`”：`{'db': None}.get('db', {}).get('host')` 会抛 `AttributeError`。需要通用方案时写一个逐层检查 `isinstance(data, dict)` 的 `deep_get` 函数，或约定缺失层不出现 `None`。
+`config.get('db', {})` 只保护“**键不存在**”，保护不了“**键存在但值是 `None`**”：`{'db': None}.get('db', {}).get('host')` 会抛 `AttributeError`。需要通用方案时写一个逐层检查 `isinstance(data, dict)` 的 `deep_get` 函数，或约定缺失层不出现 `None`。
 
 写入嵌套结构时，用 `setdefault` 逐层建容器：
 
@@ -260,39 +260,84 @@ print(config['port'], config['host'])  # 8000 localhost
 config['host'] = 'example.com'         # 写入第一层
 ```
 
-适合“默认配置 + 环境变量 + 命令行参数”的分层覆盖，不必真的复制合并。`dict(config)` 会拍平，`config.new_child({...})` 可临时叠加一层。
+适合“**默认配置 + 环境变量 + 命令行参数**”的分层覆盖，不必真的复制合并。`dict(config)` 会拍平，`config.new_child({...})` 可临时叠加一层。
 
-## 7. 常见陷阱
+### 6.4 `__missing__`：自定义缺键行为
 
-**浮点数当键**：精度误差会让“算出来的值”和“字面量”不相等。
+`defaultdict` 只能在缺键时插入默认值；如果缺键时要查表、计算但不一定写入，可以继承 `dict` 并实现 `__missing__`。它只在 `d[key]` 找不到键时被调用，`get()` 和 `in` 不会触发：
 
 ```python
-d = {0.1 + 0.2: 'value'}
-print(0.1 + 0.2)  # 0.30000000000000004
+class LowerDict(dict):
+    def __missing__(self, key):
+        return f'<missing: {key}>'
+
+
+d = LowerDict({'a': 1})
+print(d['a'])  # 1
+print(d['b'])  # <missing: b>，不会写入字典
+print(d)       # {'a': 1}
 ```
 
-此时 `d[0.3]` 会抛 `KeyError`。金额、精确小数用 `Decimal` 或字符串当键，不要用 `float`。
+返回值直接作为 `d[key]` 的结果；如果希望缓存计算结果，在钩子里先赋值 `self[key] = value` 再返回。不要在 `__missing__` 里用 `self[key]` 读取同一个缺失键，否则会无限递归。
 
-**跨类型键合并**：`1`、`1.0`、`True` 相等且哈希相同，是同一个键，所以 `{1: 'int', 1.0: 'float', True: 'bool'}` 的结果是 `{1: 'bool'}`。`-0.0` 与 `0.0` 同理。`float('nan')` 不等于任何值，包括自己；同一个 `nan` 对象因身份相同能查到，换一个 `nan` 就查不到，不要拿 NaN 当键。
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-**遍历中增删**：见 4.1，遍历 `list(d)` 的快照或生成新字典。
+### 7.1 为什么列表不能当字典键？
 
-**KeyError 与 get**：`d[k]` 让缺失尽早暴露；`get` 适合缺失可接受的分支，但会掩盖“值是 None”的情况。见 3.1。
+键必须可哈希，而列表可变、哈希值不稳定；元组、字符串、数字、`frozenset` 等不可变且可哈希的对象才能做键。
 
-**fromkeys 共享可变默认值**：见 2.1。默认值可变时改用字典推导式。
+```python
+d = {(1, 2): 'ok'}
+print(d[(1, 2)])  # ok
 
-## 8. 小结
+# d[[1, 2]] = 'bad'  # TypeError: unhashable type: 'list'
+```
 
-[width(15,85)]
+### 7.2 `d[key]` 和 `d.get(key)` 怎么选？
 
-| 关键点     | 说明                                                                       |
-| :--------- | :------------------------------------------------------------------------- |
-| 定位       | 基于哈希表的键值映射，平均 $O(1)$ 查找，3.7+ 保持插入顺序。                |
-| 键的要求   | 必须可哈希；`1`、`1.0`、`True` 是同一个键，浮点数和 NaN 慎用。             |
-| 创建       | 字面量、`dict()`、`zip`、推导式；`fromkeys` 的可变默认值会共享。           |
-| 访问与修改 | `d[k]` 快速失败，`get` 容错；`update` / `\|=` 批量更新，`popitem` 删最后。 |
-| 遍历       | `keys` / `values` / `items` 是动态视图；遍历时不能增删键。                 |
-| 常用模式   | 计数用 `Counter`，分组用 `defaultdict`，分层配置用 `ChainMap`。            |
-| 常见陷阱   | 浮点键、遍历中修改、`get` 掩盖缺失、共享可变默认值。                       |
+`d[key]` 缺键时抛 `KeyError`，适合“**这个键必须存在**”的场景；`get` 返回 `None` 或指定默认值，适合容错读取。但 `get` 会把真正的缺键掩盖成 `None`，要区分“**没有键**”和“**值是 None**”时用 `key in d` 或哨兵对象。
 
-**一句话理解**：字典是“用可哈希的键换 $O(1)$ 查找”的映射表；需要顺序和下标时用 [列表](/pythonBasics/dataStructures/list)，只关心成员是否存在时用 [集合](/pythonBasics/dataStructures/set)，批量生成映射时用 [推导式](/pythonBasics/dataStructures/comprehensions)。
+```python
+d = {'a': 1}
+print(d.get('b'))     # None
+print(d.get('b', 0))  # 0
+# d['b']              # KeyError
+```
+
+### 7.3 遍历字典时删键为什么会报 `RuntimeError`？
+
+字典视图是动态的，遍历期间改变大小会让迭代器失效。先取快照 `for k in list(d):`，或构造新字典。
+
+```python
+d = {'a': 1, 'b': 2}
+for k in list(d):
+    if k == 'a':
+        del d[k]
+print(d)  # {'b': 2}
+```
+
+### 7.4 `1`、`1.0`、`True` 为什么是同一个键？
+
+它们在 Python 中相等且哈希值相同，字典按相等性判重，后写入的值覆盖前一个。混用布尔和数字做键时尤其要注意。
+
+```python
+print({1: 'int', 1.0: 'float', True: 'bool'})  # {1: 'bool'}
+```
+
+### 7.5 字典有序吗？能按 key 排序吗？
+
+3.7 起字典保持插入顺序，但这不是排序；需要按 key 排序用 `dict(sorted(d.items()))`，需要稳定顺序的集合去重用 `dict.fromkeys()`。
+
+```python
+d = {'b': 2, 'a': 1}
+print(list(d))                  # ['b', 'a']，插入顺序
+print(dict(sorted(d.items())))  # {'a': 1, 'b': 2}
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **`fromkeys` 共享可变值**：`dict.fromkeys(keys, [])` 的所有键共享同一个列表，用推导式。
+- **遍历中增删**：先 `list(d)` 或 `list(d.items())` 取快照。
+- **浮点键和 `NaN`**：精度问题会让键“**找不到**”，不同 `NaN` 对象又永远不相等，金额用整数分或 `Decimal`。
+- **`get` 掩盖缺键**：需要区分缺失和 `None` 时用哨兵默认值。
+- **用字典当集合**：只关心键存在时直接用 `set`，语义更清楚也更省内存。

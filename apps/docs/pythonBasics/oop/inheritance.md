@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 继承与多态 (Inheritance and Polymorphism)
 
-继承让子类复用父类的行为，只改写有差异的部分；多态让调用方只依赖共同接口，不关心具体类型。两者配合时，真正决定行为的是 **MRO** 和 **super()**，而不是“父类”这个模糊说法。
+继承让子类复用父类的行为，只改写有差异的部分；多态让调用方只依赖共同接口，不关心具体类型。两者配合时，真正决定行为的是 **MRO** 和 **super()**，而不是“**父类**”这个模糊说法。
 
 > [!TIP] 相关阅读
 > 类的创建与 `self` 见 [类与实例](/pythonBasics/oop/classesAndInstances)；抽象接口与结构化类型见 [抽象基类与协议](/pythonBasics/oop/abcAndProtocols)；运算符重写见 [魔术方法](/pythonBasics/oop/magicMethods)。
@@ -68,7 +68,7 @@ print(D().who())  # B
 
 ## 3. super() 的正确用法
 
-`super()` 返回一个代理，属性查找从**当前类在 MRO 中的下一个类**开始，不是简单地“找父类”。
+`super()` 返回一个代理，属性查找从**当前类在 MRO 中的下一个类**开始，不是简单地“**找父类**”。
 
 ```python
 class Animal:
@@ -177,7 +177,7 @@ class D(B, C):
 print(D().ping())  # ['D', 'B', 'C', 'A']
 ```
 
-这条链上 `A.ping` 只执行一次。如果每个类都写 `A.ping(self)`，在菱形结构里 `A` 会被调用两次，状态可能被重复修改。`super()` 的意义不是“调用父类”，而是“继续走 MRO”。
+这条链上 `A.ping` 只执行一次。如果每个类都写 `A.ping(self)`，在菱形结构里 `A` 会被调用两次，状态可能被重复修改。`super()` 的意义不是“**调用父类**”，而是“**继续走 MRO**”。
 
 ### 5.3 `__init_subclass__` 与类注册表
 
@@ -207,7 +207,7 @@ print(list(Plugin.registry))  # ['JsonPlugin', 'CsvPlugin']
 
 ## 6. 组合优于继承
 
-继承表达 **is-a**（是一种），组合表达 **has-a**（拥有一个）。多数“想复用代码”的场景其实是 has-a：
+继承表达 **is-a**（是一种），组合表达 **has-a**（拥有一个）。多数“**想复用代码**”的场景其实是 has-a：
 
 ```python
 class Engine:
@@ -235,66 +235,106 @@ print(Car().start())  # 汽车：引擎启动
 | 变化方式 | 父类稳定，子类只改少量行为 | 部件可替换、可独立测试       |
 | 代价     | 父类改动影响所有子类       | 需要多写转发代码             |
 
-经典反例是 `class Stack(list)`：继承把 `append`、`insert`、`sort` 全部暴露给使用者，栈“只能从一端进出”的约束形同虚设。用组合包一个内部列表，只暴露 `push`、`pop`、`peek`，语义才受控。
+经典反例是 `class Stack(list)`：继承把 `append`、`insert`、`sort` 全部暴露给使用者，栈“**只能从一端进出**”的约束形同虚设。用组合包一个内部列表，只暴露 `push`、`pop`、`peek`，语义才受控。
 
-判断标准很简单：如果你说不清“子类是一种父类”，或者子类只需要父类的一两个方法，就用组合。
+判断标准很简单：如果你说不清“**子类是一种父类**”，或者子类只需要父类的一两个方法，就用组合。
 
-## 7. 常见陷阱
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-### 7.1 菱形继承
+### 7.1 MRO 是怎么算的，为什么多继承顺序会报错？
 
-多个父类共享同一个祖先时，不用 `super()` 而直接写 `A.method(self)`，祖先方法会被重复执行。统一走协作式 `super()` 链，是避免这类问题的基本要求。
-
-### 7.2 忘记调用父类初始化
-
-子类一旦定义 `__init__`，就覆盖了父类的版本。如果父类还负责设置 `energy`、`created_at` 之类的状态，漏掉 `super().__init__(...)` 后这些属性根本不存在，错误会延迟到第一次使用时才以 `AttributeError` 出现。除非你明确要完全接管，否则第一件事就是调用父类初始化。
-
-### 7.3 用继承表达 is-a 失误
-
-`Stack(list)`、`class User(dict)` 都属于“为了复用几个方法，继承了不合适的接口”。继承会把父类的全部公开行为带给子类，包括你不希望使用者调用的部分。
-
-### 7.4 重写破坏里氏替换
-
-子类对象应该能在不破坏程序正确性的前提下替换父类对象，这叫里氏替换原则（LSP）。数学上“正方形是矩形”，但行为契约未必成立：
+Python 用 C3 线性化，保证每个类在 MRO 中排在它的父类之前，并保持父类列表的顺序。无法同时满足这些约束时，类定义阶段就抛 `TypeError`；用 `Cls.mro()` 查看实际顺序。
 
 ```python
-class Rectangle:
-    def __init__(self, width, height):
-        self.width, self.height = width, height
-
-    def set_width(self, width): self.width = width
-    def set_height(self, height): self.height = height
-    def area(self): return self.width * self.height
+class A: pass
+class B(A): pass
+class C(A): pass
+class D(B, C): pass
 
 
-class Square(Rectangle):
-    def set_width(self, width): self.width = self.height = width
-    def set_height(self, height): self.width = self.height = height
-
-
-def grow(rect: Rectangle):
-    rect.set_width(4)
-    rect.set_height(5)
-    return rect.area()
-
-
-print(grow(Rectangle(1, 1)))  # 20
-print(grow(Square(1)))        # 25，违反调用方预期
+print([cls.__name__ for cls in D.mro()])
+# ['D', 'B', 'C', 'A', 'object']
 ```
 
-调用方按“宽高可以独立设置”的契约使用 `Rectangle`，`Square` 破坏了这个前提。这类场景应该让两者都实现一个 `Shape` 接口，或者用组合，而不是让 `Square` 继承 `Rectangle`。
+### 7.2 `super()` 就是调用父类吗？
 
-## 8. 小结
+不完全是。`super()` 沿 MRO 找“**下一个**”实现，在多继承里可能不是直接父类。协作式多继承要求每一层都调用 `super()` 并把 `**kwargs` 继续传下去。
 
-[width(18,82)]
+```python
+class Base:
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
 
-| 关键点  | 说明                                                         |
-| :------ | :----------------------------------------------------------- |
-| 继承    | 复用父类行为，子类只改写差异；优先扩展，不要整体替换         |
-| MRO     | C3 线性化决定属性查找顺序，冲突的继承顺序在定义类时就报错    |
-| super() | 沿 MRO 找下一个实现，多继承协作的关键，不等于“父类”          |
-| 多态    | 调用方依赖接口；鸭子类型、ABC、Protocol 是三种不同强度的约束 |
-| mixin   | 小块可复用能力，保持无状态或协作式初始化                     |
-| 组合    | 说不清 is-a 时优先组合；继承会暴露父类的全部接口             |
 
-**一句话理解**：继承是“沿 MRO 往下找”，多态是“只管接口不管类型”；拿不准就组合，别为了少写几行代码把不合适的接口继承进来。
+class Child(Base):
+    def __init__(self, name, **kwargs):
+        self.name = name
+        super().__init__(**kwargs)
+```
+
+### 7.3 什么时候该用 mixin？
+
+mixin 用来提供一小块可复用能力，通常无状态或只依赖协作式初始化；它不该承担完整的 is-a 关系，也不该假设自己排在 MRO 的哪个位置。
+
+```python
+class JsonMixin:
+    def to_json(self):
+        import json
+
+        return json.dumps(self.__dict__)
+
+
+class User(JsonMixin):
+    def __init__(self, name):
+        self.name = name
+
+
+print(User('Ada').to_json())  # {"name": "Ada"}
+```
+
+### 7.4 继承和组合怎么选？
+
+子类确实是父类的一种特化、并且愿意完整继承父类接口时用继承；只是“**拥有**”另一个对象的能力时用组合。拿不准时优先组合，耦合更低。
+
+```python
+class Engine:
+    def start(self):
+        return '引擎启动'
+
+
+class Car:
+    def __init__(self):
+        self.engine = Engine()  # 组合：has-a
+```
+
+### 7.5 鸭子类型、ABC 和 Protocol 怎么选？
+
+鸭子类型最灵活但无静态保障；ABC 通过继承强制接口，适合框架内部；Protocol 是结构化接口，适合给第三方对象做类型标注。约束越强，运行时保障越多，耦合也越重。
+
+```python
+from typing import Protocol
+
+
+class Quacker(Protocol):
+    def quack(self) -> str: ...
+
+
+class Duck:
+    def quack(self) -> str:
+        return '嘎'
+
+
+def noise(x: Quacker) -> str:
+    return x.quack()
+
+
+print(noise(Duck()))  # 嘎
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **忘调 `super().__init__()`**：父类初始化被跳过，状态不完整。
+- **菱形继承不协作**：每一层都调用 `super()`，参数用 `**kwargs` 透传。
+- **用继承表达 has-a**：把“**拥有**”写成“**是一种**”，接口会变得臃肿。
+- **重写破坏里氏替换**：子类不应改变父类的契约、抛出新异常或收窄参数。
+- **重写 `__eq__` 忘 `__hash__`**：对象会失去可哈希性，影响字典和集合。

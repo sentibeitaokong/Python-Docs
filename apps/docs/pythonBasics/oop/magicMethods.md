@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 魔术方法 (Magic Methods)
 
-魔术方法是 Python 数据模型的**协议钩子**：`len(obj)`、`obj + other`、`with obj` 这些语法在背后查找并调用对应的双下划线方法。它们不是随便直接调用的“魔法函数”，而是让自定义对象接入内置语法的约定。
+魔术方法是 Python 数据模型的**协议钩子**：`len(obj)`、`obj + other`、`with obj` 这些语法在背后查找并调用对应的双下划线方法。它们不是随便直接调用的“**魔法函数**”，而是让自定义对象接入内置语法的约定。
 
 > [!TIP] 相关阅读
 > 类与实例的基础见 [类与实例](/pythonBasics/oop/classesAndInstances)；继承和方法查找见 [继承与多态](/pythonBasics/oop/inheritance)；迭代器协议见 [迭代器](/pythonBasics/functions/iterators)；`with` 的完整用法见 [上下文管理器](/pythonBasics/functions/contextManagers)。
@@ -191,11 +191,11 @@ class Vector:
 
 [width(29,71)]
 
-| 返回值                 | 含义                                                              |
-| :--------------------- | :---------------------------------------------------------------- |
-| `NotImplemented`       | 值，不是异常；告诉 Python“我不处理这个类型”，请尝试对方的反射方法 |
-| `NotImplementedError`  | 异常；表示“子类必须实现”，通常用于抽象方法的占位                  |
-| `raise TypeError(...)` | 直接放弃运算符协商，立刻报错                                      |
+| 返回值                 | 含义                                                                  |
+| :--------------------- | :-------------------------------------------------------------------- |
+| `NotImplemented`       | 值，不是异常；告诉 Python“**我不处理这个类型**”，请尝试对方的反射方法 |
+| `NotImplementedError`  | 异常；表示“**子类必须实现**”，通常用于抽象方法的占位                  |
+| `raise TypeError(...)` | 直接放弃运算符协商，立刻报错                                          |
 
 ## 5. 可调用、布尔与格式化
 
@@ -273,28 +273,85 @@ print(obj.data)  # 加载数据，然后 [1, 2, 3]
 
 `__getattr__` 里访问 `self.xxx` 要小心：如果 `xxx` 也不存在，会再次触发自己，形成无限递归。需要绕过时用 `object.__getattribute__(self, name)` 或直接读 `self.__dict__`。
 
-## 7. 常见陷阱
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-- **`__eq__` 忘记 `__hash__`**：实例变得不可哈希，放进 `set` 或做字典键时直接 `TypeError`。
-- **`__getattr__` 无限递归**：在钩子里用 `getattr(self, name)` 取同一个名字，会不断回到自己。
-- **算术钩子抛 `NotImplementedError`**：应该 `return NotImplemented`（值，不带括号），让 Python 尝试对方的反射方法。
-- **`__bool__` 返回非布尔值**：`return 1` 会抛 `TypeError`，要写 `return bool(...)`。
+### 7.1 `__str__` 和 `__repr__` 有什么区别？
+
+`__repr__` 面向开发者，应该是能重建对象的表达式，用于调试和日志；`__str__` 面向用户，用于 `print`。只实现一个时优先 `__repr__`，因为 `str()` 找不到 `__str__` 会回退到 `__repr__`。
 
 ```python
-class Bad:
-    def __getattr__(self, name):
-        return getattr(self, name)  # RecursionError
+class User:
+    def __init__(self, name):
+        self.name = name
+
+    def __repr__(self):
+        return f'User({self.name!r})'
+
+
+print(repr(User('Ada')))  # User('Ada')
+print(str(User('Ada')))   # User('Ada')，回退到 __repr__
 ```
 
-## 8. 小结
+### 7.2 为什么实现了 `__eq__` 之后对象不可哈希了？
 
-[width(20,80)]
+定义 `__eq__` 会隐式把 `__hash__` 设为 `None`，除非同时实现 `__hash__`。相等的对象必须有相同的哈希值，可变对象一般不应该可哈希。
 
-| 关键点     | 说明                                                                |
-| :--------- | :------------------------------------------------------------------ |
-| 字符串表示 | `__repr__` 给开发者，`__str__` 给用户；只写一个时优先 `__repr__`    |
-| 容器       | `__len__`、`__getitem__`、`__iter__` 等让对象获得序列和迭代行为     |
-| 比较与哈希 | `a == b` 必须推出 `hash(a) == hash(b)`；可变对象不要实现 `__hash__` |
-| 属性访问   | `__getattr__` 只在找不到时触发；`__getattribute__` 拦截所有读取     |
+```python
+class A:
+    def __eq__(self, other):
+        return True
 
-**一句话理解**：魔术方法让自定义对象接入 `len()`、`+`、`with` 这些既有语法；遵守协议契约，比多写几个钩子更重要。
+
+print(A.__hash__)  # None
+# hash(A())        # TypeError: unhashable type: 'A'
+```
+
+### 7.3 `NotImplemented` 和 `NotImplementedError` 有什么区别？
+
+`NotImplemented` 是运算符、比较协议里的“**我不支持这个操作数**”信号，返回后 Python 会尝试反向运算；`NotImplementedError` 是抛给调用方的异常，表示抽象方法没有实现。
+
+```python
+class Vector:
+    def __eq__(self, other):
+        if not isinstance(other, Vector):
+            return NotImplemented
+        return True
+```
+
+### 7.4 `__getattr__` 和 `__getattribute__` 有什么区别？
+
+`__getattr__` 只在常规查找失败时调用，适合懒加载和代理；`__getattribute__` 拦截所有属性读取，写不好极易递归，除非有明确需求否则不要重写。
+
+```python
+class Lazy:
+    def __getattr__(self, name):
+        value = name.upper()
+        setattr(self, name, value)
+        return value
+
+
+print(Lazy().foo)  # FOO
+```
+
+### 7.5 运算符重载要遵守什么契约？
+
+不支持的参数类型返回 `NotImplemented`，不要抛异常或硬转类型；保持数学语义和交换律（能支持时），并让 `__eq__`、`__hash__`、`__lt__` 等彼此一致。
+
+```python
+class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __eq__(self, other):
+        if not isinstance(other, Money):
+            return NotImplemented
+        return self.amount == other.amount
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **`__eq__`/`__hash__` 契约**：相等对象哈希必须相同，可变对象别实现 `__hash__`。
+- **`__getattr__` 递归**：内部访问属性时用 `object.__getattribute__` 或 `super()`，避免无限递归。
+- **`__getattr__` 掩盖 bug**：对未知属性应当抛 `AttributeError`，不要返回 `None`。
+- **`__bool__` 与 `__len__`**：同时存在时 `__bool__` 优先；`__len__` 必须返回非负整数。
+- **比较方法不全**：实现 `__lt__` 等比较时用 `functools.total_ordering` 补齐。

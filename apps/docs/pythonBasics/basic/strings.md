@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 字符串 (Strings)
 
-字符串是 Python 里最常用的不可变序列：所有“修改”都会产生新对象，索引和切片按字符而不是字节工作。这一页从字面量、编码讲到方法、f-string 格式化，最后给出清洗、切分、拼接的常用套路和性能取舍。
+字符串是 Python 里最常用的不可变序列：所有“**修改**”都会产生新对象，索引和切片按字符而不是字节工作。
 
 > [!TIP] 相关阅读
 > 字符串与字节的区别在 [数据类型](/pythonBasics/basic/dataTypes) 里有整体视角；索引与切片的通用规则见 [列表](/pythonBasics/dataStructures/list)；正则表达式相关模块见 [模块与包](/pythonBasics/basic/modulesAndPackages)；格式化输出常与 [异常处理](/pythonBasics/basic/exceptions) 一起出现在输入校验里。
@@ -71,9 +71,6 @@ print(b'abc'.decode('utf-8'))  # abc
 ```
 
 读写文件时显式传 `encoding='utf-8'`，不要依赖操作系统的默认编码；处理带 BOM 的 Windows 文件可以用 `utf-8-sig`。`bytes` 字面量只能写 ASCII，非 ASCII 内容必须 `encode()` 或写转义。
-
-> [!WARNING]
-> `str` 和 `bytes` 不能直接拼接或比较：`'a' + b'b'` 会抛 `TypeError`。看到 “can't concat str to bytes” 时，先确认数据在哪一层应该编码或解码。
 
 ## 3. 索引、切片与遍历
 
@@ -192,8 +189,6 @@ name = 'Ada'
 print(f'{{name}}')  # {name}，不会被当成表达式
 ```
 
-Python 3.12 之前，f-string 表达式里不能出现反斜杠，遇到复杂表达式先算到变量里。
-
 ## 6. 旧式格式化
 
 `%` 格式化来自 C 风格，仍在日志和旧代码中大量存在：
@@ -211,8 +206,6 @@ print('{} 得了 {:.1f} 分'.format(name, score))       # Ada 得了 92.5 分
 print('{n} 得了 {s:.1f} 分'.format(n=name, s=score))
 print('{0!r}'.format(name))  # 'Ada'
 ```
-
-新代码优先 f-string：变量就在眼前，可读性最好，也少了位置参数错位的风险。例外是日志：`logger.info('user %s', name)` 用 `%` 风格是**惰性**的，只有日志级别开启时才格式化；写成 f-string 会提前求值，白白消耗性能。
 
 ## 7. 文本处理套路与性能
 
@@ -237,7 +230,7 @@ print(normalized.translate(table))    # Hello WORLD
 
 ### 7.2 循环拼接的性能
 
-字符串不可变，循环里 `s += piece` 每次都可能新建对象，长度一大就是 $O(n^2)$ 的搬运：
+字符串不可变，循环里 `s += piece` 每次都可能新建对象，长度一大就是 $O(n^2)$ 的搬运
 
 ```python
 # 不推荐：大量小块拼接
@@ -250,23 +243,72 @@ parts = [str(i) for i in range(10000)]
 result = ''.join(parts)
 ```
 
-CPython 对“引用计数为 1 的字符串 +=”有局部优化，某些写法看起来不慢，但这是实现细节，换解释器或换上下文就失效。跨实现稳定的写法是 `''.join()`。
+CPython 对“**引用计数为 1 的字符串 +=**”有局部优化，某些写法看起来不慢，但这是实现细节，换解释器或换上下文就失效。跨实现稳定的写法是 `''.join()`。
 
 > [!TIP]
 > `join` 只接受字符串元素。混合类型先转换：`','.join(map(str, numbers))`；生成器也可以直接传，`join` 会在内部物化。
 
-## 8. 小结
+### 7.3 Unicode 归一化
 
-[width(13,87)]
+同一个字符可能有“**预组合**”和“**组合字符**”两种码点表示，肉眼完全相同，`==` 却判为不相等。
 
-| 关键点   | 说明                                                                            |
-| :------- | :------------------------------------------------------------------------------ |
-| 不可变   | 所有“修改”都返回新字符串；共享安全，但循环拼接要付费。                          |
-| 字面量   | 单双引号等价，三引号保留换行，`r''` 关闭转义，相邻字面量自动拼接。              |
-| 编码     | `str` 是 Unicode 码点，`bytes` 是字节；跨边界必须 `encode()`/`decode()`。       |
-| 序列操作 | 下标、切片、`len()`、`in`、遍历都按字符工作；切片越界不报错。                   |
-| 常用方法 | 清洗 `strip`、切分 `split`、拼接 `join`、查找 `find`/`index`、归一 `casefold`。 |
-| f-string | 表达式 + 格式说明符；宽度/对齐/精度/千分位/百分比/日期都能直接写。              |
-| 性能     | 大量拼接用 `''.join()`，不要依赖 CPython 对 `+=` 的局部优化。                   |
+```python
+import unicodedata
 
-**一句话理解**：把字符串当成“只读的字符序列”，转换边界用 `encode`/`decode`，批量拼接用 `join`，格式化优先 f-string，绝大多数文本处理就顺了。
+a = 'é'                # 单个码点 U+00E9
+b = 'e' + '\u0301'     # e + 组合重音
+print(a == b)          # False
+print(len(a), len(b))  # 1 2
+
+print(unicodedata.normalize('NFC', b) == a)  # True
+```
+
+存储和比较统一用 `NFC`（预组合）；搜索、索引可以再考虑 `NFKC`，它还会合并全角字母、连字等兼容字符。大小写不敏感的比较则先 `casefold()` 再比。
+
+## 8. 常见问题 (FAQ) 与 避坑指南
+
+### 8.1 字符串不可变，为什么循环里 `s += chunk` 有时并不慢？
+
+CPython 对引用计数为 1 的字符串做 `+=` 时会尝试原地扩容，这是实现优化，不是语言保证。数据量大、实现换到 PyPy 或引用被共享时性能会退化，通用写法是先收集到列表再用 `''.join(parts)`。
+
+```python
+parts = [str(i) for i in range(10_000)]
+result = ''.join(parts)  # 先收集再拼接
+```
+
+### 8.2 `split()` 和 `split(' ')` 有什么区别？
+
+不带参数的 `split()` 按任意连续空白切分并丢弃首尾空白和空项，适合解析用户输入；`split(' ')` 只按单个空格切分，连续空格会产生空字符串，需要自己过滤。
+
+```python
+print('a b  c'.split())     # ['a', 'b', 'c']
+print('a b  c'.split(' '))  # ['a', 'b', '', 'c']
+```
+
+### 8.3 `str` 和 `bytes` 怎么互相转换？
+
+`text.encode('utf-8')` 得到 `bytes`，`data.decode('utf-8')` 还原文本。编码必须显式指定并保持两端一致；无法解码的字节可以用 `errors='replace'` 或 `'ignore'`，但要清楚这会丢信息。
+
+```python
+text = '你好'
+raw = text.encode('utf-8')
+print(raw.decode('utf-8'))  # 你好
+```
+
+### 8.4 f-string 里可以写表达式吗？能嵌套引号吗？
+
+可以写任意表达式和格式化说明符，如 `f'{price:,.2f}'`、`f'{name!r}'`。
+
+```python
+price = 12.5
+print(f'{price:,.2f}')  # 12.50
+```
+
+### 8.5 `find` 和 `index` 有什么区别？
+
+`find` 找不到返回 `-1`，`index` 抛 `ValueError`，`rfind`/`rindex` 同理。需要判断子串是否存在时直接用 `in` 更清楚，只有需要位置时才在两者中取舍。
+
+```python
+print('abc'.find('z'))  # -1
+# 'abc'.index('z')      # ValueError: substring not found
+```

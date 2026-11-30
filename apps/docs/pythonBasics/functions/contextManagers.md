@@ -4,14 +4,14 @@ outline: [2, 3]
 
 # 上下文管理器 (Context Managers)
 
-`with` 语句保证一段代码无论在正常结束还是抛异常时，都能执行清理动作。文件、锁、数据库事务、临时目录、计时器，凡是“用完必须收尾”的资源，都适合包成上下文管理器。
+`with` 语句保证一段代码无论在正常结束还是抛异常时，都能执行清理动作。文件、锁、数据库事务、临时目录、计时器，凡是“**用完必须收尾**”的资源，都适合包成上下文管理器。
 
 > [!TIP] 相关阅读
 > 基于生成器写上下文管理器，先看 [生成器](/pythonBasics/functions/generators)；异常类型与 `try/except/finally` 的基础见 [异常处理](/pythonBasics/basic/exceptions)；用类实现协议的整体思路见 [类与实例](/pythonBasics/oop/classesAndInstances)；属性访问协议见 [属性与描述符](/pythonBasics/oop/propertiesAndDescriptors)。
 
 ## 1. with 的价值
 
-不用 `with` 时，资源释放要自己写 `try/finally`；一旦漏掉，文件可能一直不关闭，锁可能一直不释放。`with` 把“进入”和“退出”绑定在一起，退出逻辑由协议保证执行。
+不用 `with` 时，资源释放要自己写 `try/finally`；一旦漏掉，文件可能一直不关闭，锁可能一直不释放。`with` 把“**进入**”和“**退出**”绑定在一起，退出逻辑由协议保证执行。
 
 ```python
 f = open('data.txt', 'w')
@@ -33,7 +33,7 @@ with open('data.txt', 'w') as f:
 | 异常安全 | 容易漏写或写错。           | 进入成功后，`__exit__` 一定被调用。 |
 
 > [!NOTE]
-> “一定”有前提：资源必须成功进入。如果 `__enter__` 本身抛异常，`__exit__` 不会被调用，所以获取资源的动作要放在 `__enter__` 里，并保证失败时不留半成品。
+> “**一定**”有前提：资源必须成功进入。如果 `__enter__` 本身抛异常，`__exit__` 不会被调用，所以获取资源的动作要放在 `__enter__` 里，并保证失败时不留半成品。
 
 ## 2. 协议：`__enter__` 与 `__exit__`
 
@@ -70,7 +70,7 @@ with Tracer('区块') as t:
 
 ## 3. 用类实现上下文管理器
 
-**文件**：`__init__` 只保存参数，真正打开文件放在 `__enter__`。这样打开失败时不会留下“构造了一半”的对象。
+**文件**：`__init__` 只保存参数，真正打开文件放在 `__enter__`。这样打开失败时不会留下“**构造了一半**”的对象。
 
 ```python
 class ManagedFile:
@@ -225,11 +225,11 @@ with closing(conn):
 print(conn.opened)  # False
 ```
 
-`nullcontext` 适合“有时需要锁、有时不需要”这类可选场景，避免写两套代码：`cm = lock if lock else nullcontext()`，之后统一 `with cm:` 即可。
+`nullcontext` 适合“**有时需要锁、有时不需要**”这类可选场景，避免写两套代码：`cm = lock if lock else nullcontext()`，之后统一 `with cm:` 即可。
 
-## 7. 异常语义、异步与陷阱
+## 7. 异常语义与异步
 
-`__exit__` 返回 `True` 会静默吞掉异常，调用方完全不知道出过错。下面的代码执行完会打印“继续”，`ValueError` 消失得无影无踪：
+`__exit__` 返回 `True` 会静默吞掉异常，调用方完全不知道出过错。下面的代码执行完会打印“**继续**”，`ValueError` 消失得无影无踪：
 
 ```python
 class Swallow:
@@ -244,26 +244,6 @@ print('继续')
 ```
 
 只在你**明确要抑制**某类异常时返回 `True`，并且尽量收窄条件，例如 `return exc_type is FileNotFoundError`。清理逻辑本身抛出的异常会替换原异常，原异常挂在 `__context__` 上。
-
-**在 `__init__` 里做可能失败的操作。** 如果构造函数打开文件、连数据库，失败时对象没有构造完成，`__exit__` 不会被调用；如果前面已经打开了别的资源，就会泄漏。正确做法是构造函数只保存配置，获取资源放到 `__enter__`。
-
-**复用已经退出的上下文管理器。** 生成器版上下文管理器只能进入一次，第二次进入时生成器已耗尽：
-
-```python
-from contextlib import contextmanager
-
-@contextmanager
-def once():
-    yield
-
-cm = once()
-with cm:
-    pass
-with cm:
-    pass  # 第二次进入会报错（3.12 下是 AttributeError）
-```
-
-需要反复使用时，每次新建一个上下文管理器对象，而不是复用一个实例。
 
 **异步上下文管理器。** `async with` 要求对象实现 `__aenter__` / `__aexit__`，两者都是协程，内部可以 `await`；也可以用 `contextlib.asynccontextmanager` 装饰异步生成器：
 
@@ -283,18 +263,90 @@ async def main():
 asyncio.run(main())
 ```
 
-## 8. 小结
+## 8. 常见问题 (FAQ) 与 避坑指南
 
-[width(22,78)]
+### 8.1 `with` 一定能保证清理吗？
 
-| 关键点     | 说明                                                                  |
-| :--------- | :-------------------------------------------------------------------- |
-| 价值       | 确定性清理：正常结束和异常退出都执行 `__exit__`。                     |
-| 协议       | `__enter__` 返回值给 `as`；`__exit__` 返回 `True` 才吞异常。          |
-| 类实现     | `__init__` 只存配置，资源在 `__enter__` 获取，`__exit__` 释放。       |
-| 生成器实现 | `@contextmanager`，`yield` 前进入，`yield` 后清理，清理放 `finally`。 |
-| 多资源     | 一行多个 `with` 或 `ExitStack`，退出顺序 LIFO。                       |
-| 工具箱     | `suppress` 忽略指定异常，`closing` 调 `close()`，`nullcontext` 占位。 |
-| 异步       | `async with` 需要 `__aenter__` / `__aexit__`。                        |
+正常结束和抛出异常时都会调用 `__exit__`，但进程被 `os._exit()`、被信号杀死、解释器崩溃等情况下不保证。它保证的是“**控制流能走完**”时的确定性清理。
 
-**一句话理解**：上下文管理器把“进入时准备、离开时收尾”写进对象协议，`with` 负责保证收尾一定发生；真正要守住的两条底线是——清理逻辑别吞异常，获取资源别放在 `__init__`。
+```python
+with open('data.txt', 'w', encoding='utf-8') as f:
+    raise ValueError('测试')
+
+# 即使抛异常，离开 with 时文件也会关闭
+```
+
+### 8.2 `__exit__` 返回 `True` 会怎样？
+
+会吞掉异常，`with` 块后面的代码继续执行。这通常不是想要的行为，除非明确要忽略某类异常（如 `contextlib.suppress`），否则必须返回 `None`/`False` 让异常继续传播。
+
+```python
+class Swallow:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return True  # 吞掉异常
+
+
+with Swallow():
+    raise ValueError('看不见')
+print('继续执行')  # 会打印
+```
+
+### 8.3 `@contextmanager` 里怎么处理异常？
+
+`yield` 处会抛出 `with` 块内的异常，用 `try/except/finally` 包裹 `yield`：要清理放 `finally`，要吞异常就在 `except` 后不重新抛出，要转换异常就 `raise` 新异常。
+
+```python
+from contextlib import contextmanager
+
+
+@contextmanager
+def resource():
+    try:
+        yield
+    finally:
+        print('清理')
+
+with resource():
+    raise ValueError
+```
+
+### 8.4 资源应该放在 `__init__` 还是 `__enter__`？
+
+`__init__` 只保存配置，资源在 `__enter__` 获取、`__exit__` 释放。放在 `__init__` 会导致对象创建时就产生副作用，也无法处理进入阶段的失败。
+
+```python
+class Resource:
+    def __init__(self, path):
+        self.path = path  # 只保存配置
+
+    def __enter__(self):
+        self.file = open(self.path, encoding='utf-8')  # 进入时获取资源
+        return self.file
+
+    def __exit__(self, *exc):
+        self.file.close()
+```
+
+### 8.5 多个 `with` 的退出顺序是什么？
+
+后进先出（LIFO），与嵌套 `with` 的语义一致；用 `ExitStack` 动态管理时也按注册顺序逆序退出。
+
+```python
+from contextlib import ExitStack
+
+with ExitStack() as stack:
+    a = stack.enter_context(open('a.txt', 'w'))
+    b = stack.enter_context(open('b.txt', 'w'))
+# 退出顺序：先关 b，再关 a
+```
+
+### 8.6 还有哪些容易踩的坑？
+
+- **别在 `__exit__` 返回 `True`**：会静默吞掉异常。
+- **资源别在 `__init__` 获取**：进入和退出应成对出现在 `__enter__`/`__exit__`。
+- **`contextmanager` 的清理放 `finally`**：`yield` 之后的普通代码在异常时可能被跳过。
+- **一个实例别复用**：上下文管理器实例通常只用于一次 `with`，状态会残留。
+- **异步资源用 `async with`**：实现 `__aenter__`/`__aexit__`，不要混用同步协议。

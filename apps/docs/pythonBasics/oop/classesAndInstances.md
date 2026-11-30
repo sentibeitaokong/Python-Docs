@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 类与实例 (Classes and Instances)
 
-类（class）定义“这一类对象长什么样、能做什么”，实例（instance）是按定义创建出来的具体对象。把类对象、`self`、属性查找和构造流程理清楚，后面的继承和魔术方法才不会变成死记硬背。
+类（class）定义“**这一类对象长什么样、能做什么**”，实例（instance）是按定义创建出来的具体对象。把类对象、`self`、属性查找和构造流程理清楚，后面的继承和魔术方法才不会变成死记硬背。
 
 > [!TIP] 相关阅读
 > 类之间复用代码的机制见 [继承与多态](/pythonBasics/oop/inheritance)；让实例支持 `len()`、`+`、`with` 等语法见 [魔术方法](/pythonBasics/oop/magicMethods)；把属性访问改成受控接口见 [属性管理与描述符](/pythonBasics/oop/propertiesAndDescriptors)。
@@ -44,7 +44,7 @@ print(Person.__bases__)  # (<class 'object'>,)
 | 常见用途 | 继承不可变类型、单例、控制对象创建 | 设置属性、校验参数     |
 | 重写频率 | 很少                               | 几乎每个类都会写       |
 
-绝大多数类只写 `__init__`。需要控制“对象怎么被创建”时才重写 `__new__`，典型场景是继承不可变类型：
+绝大多数类只写 `__init__`。需要控制“**对象怎么被创建**”时才重写 `__new__`，典型场景是继承不可变类型：
 
 ```python
 class PositiveInt(int):
@@ -252,7 +252,7 @@ print(hasattr(p, '__dict__'))  # False
 | 写法   | 比较什么                  | 什么时候用                               |
 | :----- | :------------------------ | :--------------------------------------- |
 | `is`   | 是否是同一个对象          | 与 `None`、`True`、`False`、哨兵对象比较 |
-| `==`   | 值是否相等，调用 `__eq__` | 业务意义上的“相等”                       |
+| `==`   | 值是否相等，调用 `__eq__` | 业务意义上的“**相等**”                   |
 | `id()` | 对象生命周期内唯一的整数  | 调试、确认是否指向同一个对象             |
 
 ```python
@@ -277,24 +277,93 @@ print(u == u)                      # True
 
 自定义 `__eq__` 后要同步考虑 `__hash__` 的契约，见 [魔术方法](/pythonBasics/oop/magicMethods)。不要用 `is` 比较数字或字符串的值：`int('1000') is int('1000')` 的结果依赖实现细节，业务判断只能用 `==`。
 
-## 7. 常见陷阱
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-- **实例属性遮蔽类属性**：`c.debug = True` 只影响 `c`，`Config.debug` 不变。
-- **忘记写 self**：`def greet():` 被 `g.greet()` 调用时会多收到一个参数，直接 `TypeError`。
-- **在类体里放可变对象**：`items = []` 会被所有实例共享，应放进 `__init__`。
-- **可变默认参数**：`def __init__(self, items=[])` 的列表只创建一次，用 `None` 占位。
+### 7.1 `self` 到底是什么，为什么方法定义要写它？
 
-## 8. 小结
+`self` 就是调用方法的那个实例。`obj.method(x)` 由解释器转成 `Class.method(obj, x)`，第一个参数自动传入；名字只是约定，叫 `self` 是为了可读性。
 
-[width(18,82)]
+```python
+class Counter:
+    def add(self, n):
+        return n
 
-| 关键点      | 说明                                                             |
-| :---------- | :--------------------------------------------------------------- |
-| 类与实例    | 类是 `type` 的实例；`__new__` 造对象，`__init__` 初始化          |
-| self        | 实例方法的第一个参数，绑定方法自动传入；`Class.method(obj)` 等价 |
-| 属性查找    | 实例 `__dict__` 优先于类属性；可变类属性被所有实例共享           |
-| 构造        | `@classmethod` 适合做替代构造器；`__init__` 必须返回 `None`      |
-| `__slots__` | 省内存、限制属性，但牺牲动态性，不是默认选择                     |
-| 比较        | `is` 比身份，`==` 比值，默认 `__eq__` 就是身份比较               |
 
-**一句话理解**：类是模具，实例是铸件；`self` 是把铸件递回给方法的那个参数，类属性是模具上的公共标签，实例属性才是每个铸件自己的刻字。
+c = Counter()
+print(c.add(2))           # 2
+print(Counter.add(c, 2))  # 2，等价写法
+```
+
+### 7.2 实例属性和类属性有什么区别？
+
+类属性定义在类上，所有实例共享；实例属性在 `self` 上赋值后写进实例的 `__dict__`，查找时优先于类属性。可变类属性（如列表）被所有实例共享，通常应该放到 `__init__` 里。
+
+```python
+class Config:
+    items = []  # 类属性，所有实例共享
+
+
+a, b = Config(), Config()
+a.items.append(1)
+print(b.items)  # [1]
+```
+
+### 7.3 `__new__` 和 `__init__` 的分工是什么？
+
+`__new__` 负责创建并返回实例，`__init__` 负责初始化已经创建好的实例，必须返回 `None`。需要控制对象创建（单例、缓存、不可变子类）时才重写 `__new__`。
+
+```python
+class C:
+    def __new__(cls):
+        print('new')
+        return super().__new__(cls)
+
+    def __init__(self):
+        print('init')
+
+
+C()  # 先 new，再 init
+```
+
+### 7.4 `__slots__` 什么时候值得用？
+
+实例数量多、内存敏感时用 `__slots__` 去掉实例 `__dict__`，同时限制可赋值的属性名。代价是失去动态加属性的能力，多重继承时还有布局限制，不是默认选项。
+
+```python
+class Point:
+    __slots__ = ('x', 'y')
+
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+
+p = Point(1, 2)
+# p.z = 3  # AttributeError: 'Point' object has no attribute 'z'
+```
+
+### 7.5 为什么自定义 `__eq__` 后对象就不能当字典键了？
+
+定义 `__eq__` 时 Python 会把 `__hash__` 设为 `None`，除非显式实现 `__hash__`。值相等且可哈希的对象需要自己保证“**相等则哈希相同**”。
+
+```python
+class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __eq__(self, other):
+        return isinstance(other, Money) and self.amount == other.amount
+
+    def __hash__(self):
+        return hash(self.amount)
+
+
+print(len({Money(10), Money(10)}))  # 1
+```
+
+### 7.6 还有哪些容易踩的坑？
+
+- **共享可变类属性**：`class A: items = []` 被所有实例共享，放到 `__init__`。
+- **默认参数只在定义时求值**：`def __init__(self, items=[])` 同样会跨实例共享。
+- **`__init__` 返回值**：写了 `return value` 会报 `TypeError`，构造器只能隐式返回实例。
+- **`__slots__` 不是银弹**：失去动态属性，与多继承、弱引用也有兼容问题。
+- **比较用 `is` 还是 `==`**：默认 `==` 就是身份比较，重写 `__eq__` 后才有值语义。

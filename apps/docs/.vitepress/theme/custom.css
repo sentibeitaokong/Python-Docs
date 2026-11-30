@@ -42,6 +42,13 @@
   --vp-code-copy-code-active-text: rgba(255, 255, 255, 0.72);
 }
 
+/* 正文字号与 CoreFront-EndConcepts 保持一致：VitePress 默认 16px，
+   该站通过自身的 body 覆盖为 14px。行内代码与代码块使用 0.875em，
+   会随之变成 12.25px，与参考站一致。 */
+body {
+  font-size: 14px;
+}
+
 /* .vitepress/theme/custom.css */
 
 /* 移除 FontAwesome 图标的默认间距 */

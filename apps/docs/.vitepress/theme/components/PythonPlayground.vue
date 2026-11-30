@@ -101,7 +101,8 @@ async function activateEditor() {
             '&': {
               backgroundColor: '#0d1117',
               color: '#c9d1d9',
-              fontSize: '13px',
+              // 与 --vp-code-font-size（0.875em）一致：正文 14px 时即 12.25px
+              fontSize: '0.875em',
             },
             '.cm-scroller': {
               fontFamily: 'var(--vp-font-family-mono)',
@@ -365,7 +366,8 @@ onBeforeUnmount(() => {
   padding: 14px 16px;
   overflow-x: auto;
   font-family: var(--vp-font-family-mono);
-  font-size: 13px;
+  /* 与站点代码块的 --vp-code-font-size（0.875em）保持一致 */
+  font-size: 0.875em;
   line-height: 1.65;
   background: transparent;
   tab-size: 4;
@@ -415,7 +417,8 @@ onBeforeUnmount(() => {
   max-height: 480px;
   overflow: auto;
   font-family: var(--vp-font-family-mono);
-  font-size: 13px;
+  /* 字号由 EditorView.theme 在 .cm-editor 上设置，这里不再乘一次 em */
+  font-size: 1em;
   line-height: 1.65;
 }
 
@@ -476,7 +479,7 @@ onBeforeUnmount(() => {
   margin: 0;
   overflow: auto;
   font-family: var(--vp-font-family-mono);
-  font-size: 13px;
+  font-size: 0.875em;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 数据类型 (Data Types)
 
-Python 的每个值都是对象，都有自己的类型；类型决定了它能做什么、能不能被修改、能不能当字典键。这一页按“数值、文本、容器”三条线梳理内置类型，并讲清真值、类型转换和 `None` 这几个天天要用却容易含糊的概念。
+Python 的每个值都是对象，都有自己的类型；类型决定了它能做什么、能不能被修改、能不能当字典键。
 
 > [!TIP] 相关阅读
 > 变量如何绑定对象见 [语法与变量](/pythonBasics/basic/syntaxAndVariables)；字符串的细节见 [字符串](/pythonBasics/basic/strings)；容器用法见 [列表](/pythonBasics/dataStructures/list) 和 [字典](/pythonBasics/dataStructures/dict)。
@@ -15,7 +15,7 @@ Python 的每个值都是对象，都有自己的类型；类型决定了它能�
 
 | 类型        | 类别     | 示例                | 可变 | 说明                                   |
 | :---------- | :------- | :------------------ | :--- | :------------------------------------- |
-| `NoneType`  | 单例     | `None`              | 否   | 表示“没有值”，全程序只有一个实例。     |
+| `NoneType`  | 单例     | `None`              | 否   | 表示“**没有值**”，全程序只有一个实例。 |
 | `bool`      | 数值     | `True`、`False`     | 否   | `int` 的子类，`True == 1`。            |
 | `int`       | 数值     | `42`、`-7`          | 否   | 任意精度整数，不会溢出。               |
 | `float`     | 数值     | `3.14`、`1e-3`      | 否   | IEEE 754 双精度浮点，有精度误差。      |
@@ -28,8 +28,6 @@ Python 的每个值都是对象，都有自己的类型；类型决定了它能�
 | `dict`      | 映射容器 | `{'a': 1}`          | 是   | 键值映射，键必须可哈希。               |
 | `set`       | 集合容器 | `{1, 2}`            | 是   | 无序、去重，元素必须可哈希。           |
 | `frozenset` | 集合容器 | `frozenset({1, 2})` | 否   | 不可变集合，可哈希，能当字典键。       |
-
-用 `type()` 可以查看任意对象的类型；`isinstance()` 还能识别继承关系，后面细说。
 
 ## 2. 数值类型
 
@@ -49,7 +47,7 @@ print(isinstance(True, int))  # True
 
 ### 2.2 浮点数与精度
 
-`float` 是 IEEE 754 双精度（64 位），有效数字约 15–17 位。十进制小数多数无法用二进制精确表示，于是出现“看起来算错”的结果。
+`float` 是 IEEE 754 双精度（64 位），有效数字约 15–17 位。十进制小数多数无法用二进制精确表示，于是出现“**看起来算错**”的结果。
 
 ```python
 print(0.1 + 0.2)          # 0.30000000000000004
@@ -95,7 +93,20 @@ print(1_000.5)             # 1000.5，整数和小数部分都能加下划线
 # print(010)  # SyntaxError：Python 3 不允许前导零表示八进制
 ```
 
-`/` 永远返回 `float`，即使能整除；要整数除法用 `//`。大整数转浮点可能丢精度，超出范围则抛 `OverflowError`。
+### 2.4 数值类型怎么选
+
+[width(16,22,24,38)]
+
+| 类型       | 典型用途                     | 精度与范围                           | 注意                                               |
+| :--------- | :--------------------------- | :----------------------------------- | :------------------------------------------------- |
+| `int`      | 计数、索引、ID、任意精度计算 | 任意精度，不会溢出                   | 大整数转 `float` 可能丢精度或触发 `OverflowError`  |
+| `float`    | 科学计算、统计、近似值       | IEEE 754 双精度，约 15–17 位有效数字 | 不要用 `==` 比较，金额等场景不要用                 |
+| `Decimal`  | 金额、账单、需要十进制的业务 | 十进制浮点，精度可配置（默认 28 位） | 从字符串构造 `Decimal('0.1')`，别写 `Decimal(0.1)` |
+| `Fraction` | 比例、精确分数运算           | 有理数，分子分母都是 `int`           | 自动约分；转成 `float` 会丢精度                    |
+| `complex`  | 信号处理、数学变换           | 两个 `float`（实部 + 虚部）          | 日常业务几乎用不到                                 |
+
+> [!TIP] 选型顺序
+> 能整数就整数；需要小数默认 `float`；涉及金额、可审计的十进制用 `Decimal`；需要精确比例用 `Fraction`；批量数值计算用 NumPy 的向量化类型，而不是逐个 `float`。
 
 ## 3. 文本与字节
 
@@ -120,7 +131,7 @@ print(raw.decode('ascii', errors='replace'))  # 乱码替换，不抛异常
 
 ## 4. 可变、不可变与可哈希
 
-可变对象能原地修改，所有指向它的名字都会看到变化；不可变对象一旦创建就不能改，所谓“修改”都是新建对象。
+可变对象能原地修改，所有指向它的名字都会看到变化；不可变对象一旦创建就不能改，所谓“**修改**”都是新建对象。
 
 [width(11,89)]
 
@@ -179,9 +190,40 @@ if value is not None:  # 0 是合法值时，用 is not None 判断“有没有�
     print('不是 None')
 ```
 
-自定义对象可以实现 `__bool__`（返回布尔）或 `__len__`（返回 0 即假）来控制真值，`numpy` 数组就是典型例子：对多元素数组做 `if arr:` 会直接抛 `ValueError`，必须用 `.any()` 或 `.all()`。
+自定义对象可以实现 `__bool__`（返回布尔）或 `__len__`（返回 0 即假）来控制真值：
 
-类型判断的取舍：
+```python
+class Flag:
+    def __init__(self, value):
+        self.value = value
+
+    def __bool__(self):
+        return self.value
+
+
+class Box:
+    def __init__(self, items):
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+
+print(bool(Flag(False)))  # False
+print(bool(Box([])))      # False，__len__ 返回 0
+print(bool(Box([1])))     # True
+
+
+class Both:
+    def __bool__(self):
+        return True
+
+    def __len__(self):
+        return 0
+
+
+print(bool(Both()))  # True，__bool__ 优先于 __len__
+```
 
 [width(36,26,38)]
 
@@ -199,7 +241,7 @@ print(isinstance(3, (int, float)))  # True
 
 ## 6. 类型转换
 
-内置类型同时也是转换函数。转换失败通常抛 `ValueError`（内容不合法）或 `TypeError`（类型根本不支持）。
+内置类型同时也是转换函数。转换失败通常抛`ValueError`(内容不合法)或 `TypeError`(类型根本不支持)。
 
 ```python
 print(int('42'))        # 42
@@ -232,7 +274,7 @@ float(10 ** 400)  # OverflowError: int too large to convert to float
 
 ## 7. `None` 的语义
 
-`None` 是 `NoneType` 的唯一实例，表示“没有值”。它不等于 `0`、`''`、`False`，也不等于任何其他假值。
+`None` 是 `NoneType` 的唯一实例，表示“**没有值**”。它不等于 `0`、`''`、`False`，也不等于任何其他假值。
 
 ```python
 print(type(None))       # <class 'NoneType'>
@@ -268,20 +310,57 @@ def set_value(value=_MISSING):
         print(f'收到 {value!r}')
 ```
 
-类型注解里用 `int | None`（3.10+）或 `Optional[int]` 表示“可能是 `None`”。函数没有 `return` 时也隐式返回 `None`，所以“查不到”经常用 `None` 表达，调用方必须显式检查。
+## 8. 常见问题 (FAQ) 与 避坑指南
 
-## 8. 小结
+### 8.1 为什么 `0.1 + 0.2 != 0.3`？
 
-[width(22,78)]
+`float` 是 IEEE 754 双精度二进制浮点数，`0.1`、`0.2` 都无法精确表示，相加后有微小误差。比较用 `math.isclose(a, b)`；涉及金额等精确十进制运算用 `decimal.Decimal`，需要分数时用 `fractions.Fraction`。
 
-| 关键点     | 说明                                                                                          |
-| :--------- | :-------------------------------------------------------------------------------------------- |
-| 类型全景   | 数值（`int`/`float`/`complex`）、文本（`str`/`bytes`）、容器（`list`/`tuple`/`dict`/`set`）。 |
-| 数值精度   | `int` 任意精度；`float` 是 IEEE 754，比较用 `math.isclose`，精确计算用 `Decimal`/`Fraction`。 |
-| 文本与字节 | `str` 是 Unicode，`bytes` 是原始字节；跨边界必须 `encode()`/`decode()`。                      |
-| 可变与哈希 | 可变对象不能当字典键；`tuple`/`frozenset` 在元素可哈希时可哈希。                              |
-| 真值       | 只有 `None`、`False`、数值零、空容器为假；`0` 合法时用 `is not None`。                        |
-| 类型判断   | 优先 `isinstance()`，需要精确类型时才用 `type() is`。                                         |
-| `None`     | 表示“没有值”，判断用 `is None`，可作默认值与哨兵。                                            |
+```python
+import math
 
-**一句话理解**：类型决定了一个值能不能改、能不能哈希、在 `if` 里算真还是假；数值精度和 `str`/`bytes` 边界是 Python 新手最容易踩的两条线。
+print(0.1 + 0.2 == 0.3)              # False
+print(math.isclose(0.1 + 0.2, 0.3))  # True
+```
+
+### 8.2 为什么 `1 == True` 成立，`1 is True` 却不成立？
+
+`bool` 是 `int` 的子类，`True` 的值就是 1，所以 `==` 成立；但 `True` 和 `1` 是两个不同的对象，`is` 比较身份自然为假。反过来，用 `True`/`False` 做字典键或成员判断时，注意它会和 1/0 混在一起。
+
+```python
+print(1 == True)  # True，bool 是 int 的子类
+print(1 is True)  # False，两个不同的对象
+print({1: 'int', True: 'bool'})  # {1: 'bool'}，同一个键
+```
+
+### 8.3 什么时候该用 `bytes` 而不是 `str`？
+
+`bytes` 表示原始字节序列，适合文件、网络、图片、加密等二进制边界；`str` 表示 Unicode 文本。两者不会隐式转换，读入字节后要按已知编码 `decode()`，写出前 `encode()`，编码错误要在边界显式处理。
+
+```python
+text = '你好'
+raw = text.encode('utf-8')
+print(raw)                  # b'\xe4\xbd\xa0\xe5\xa5\xbd'
+print(raw.decode('utf-8'))  # 你好
+```
+
+### 8.4 为什么列表不能当字典键，元组却可以？
+
+字典键必须可哈希，而可哈希要求对象在整个生命周期内哈希值不变。列表可变，不能哈希；元组本身不可变，只要所有元素都可哈希，就可以做键。
+
+```python
+d = {(1, 2): 'ok'}
+print(d[(1, 2)])  # ok
+
+# d = {[1, 2]: 'bad'}  # TypeError: unhashable type: 'list'
+```
+
+### 8.5 `if value:` 和 `if value is not None:` 怎么选？
+
+`0`、`""`、`[]` 都是合法值时，必须用 `is not None`；只有“**空/零就等同于没有**”的语义时才用真值测试。
+
+```python
+value = 0
+print(value is not None)  # True，0 是合法值
+print(bool(value))        # False
+```
