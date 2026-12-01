@@ -81,6 +81,14 @@ print(read_flag())  # 先打印 finally，再输出 try 的返回值
 > [!WARNING]
 > `else` 中抛出的异常**不会**被同一个 `try` 的 `except` 捕获，它只会走 `finally` 然后继续向上冒泡。不要把可能失败的逻辑塞进 `else` 还指望前面的 `except` 兜底。
 
+资源清理优先用 `with`，它等价于精心写好的 `try/finally`，而且能正确处理多个资源：
+
+```python
+with open('data.txt', encoding='utf-8') as f:
+    content = f.read()
+# 离开 with 时自动关闭文件，即使 read 抛异常
+```
+
 ## 3. 捕获的粒度
 
 ### 3.1 捕获具体异常

@@ -285,8 +285,9 @@ myproject/
 
 核心规则是“**内层不导入外层**”：`domain` 不应该 `import sqlalchemy`，`application` 不应该直接连数据库。数据库细节通过 Protocol（端口）注入，换实现时不影响业务代码：
 
-```py
-# domain/ports.py
+:::code-group
+
+```py [domain/ports.py]
 from typing import Protocol
 
 from .order import Order
@@ -297,8 +298,7 @@ class OrderRepository(Protocol):
     def get(self, order_id: str) -> Order | None: ...
 ```
 
-```py
-# infrastructure/sql_repo.py
+```py [infrastructure/sql_repo.py]
 class SqlOrderRepository:
     def __init__(self, session):
         self.session = session
@@ -311,13 +311,15 @@ class SqlOrderRepository:
         return self.session.get(OrderModel, order_id)
 ```
 
-小项目不必强行拆四层；但“业务代码不直接依赖数据库/框架”这条规则，从第一天就该守住。
+:::
 
 ### 6.3 `pyproject.toml`：单一事实来源
 
 构建后端、项目元数据、依赖、入口点和工具配置都写在 `pyproject.toml`，不再维护 `setup.py`、`setup.cfg`、`.flake8` 等多套配置：
 
-```toml
+:::code-group
+
+```toml [pyproject.toml]
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
@@ -365,12 +367,7 @@ testpaths = ["tests"]
 addopts = "-q --cov=mypkg --cov-report=term-missing"
 ```
 
-几个关键点：
-
-- `dependencies` 写“**兼容范围**”，锁文件负责精确版本；两者分工明确。
-- `[project.optional-dependencies]` 是运行时可选的额外能力（如 `postgres`）；`[dependency-groups]` 是开发依赖（PEP 735），不会进发行包。
-- `[project.scripts]` 定义控制台入口点，安装后执行 `mypkg` 等价于调用 `mypkg.interfaces.cli:main()`。
-- `requires-python` 要和 `.python-version`、CI 矩阵保持一致。
+:::
 
 ### 6.4 依赖与可复现环境
 
@@ -387,9 +384,8 @@ uv run pytest         # 在项目环境里执行命令
 uv run ruff check .
 ```
 
-`uv.lock` 要提交到版本库；CI 和 Docker 构建用 `uv sync --frozen`，确保锁文件与依赖声明一致，不一致直接失败。`.venv/` 不提交，团队成员和 CI 各自生成。
-
-`pip` + `requirements.txt` 仍然可用，但 `pip freeze` 只记录当前环境，不区分直接依赖和传递依赖。需要复现时优先锁文件；没有 uv 时至少用 `pip-tools` 生成锁定后的 `requirements.txt`。
+> [!IMPORTANT]
+> `uv.lock` 要提交到版本库；CI 和 Docker 构建用 `uv sync --frozen`，确保锁文件与依赖声明一致，不一致直接失败。`.venv/` 不提交，团队成员和 CI 各自生成。
 
 ### 6.5 质量工具与 CI
 
@@ -399,7 +395,7 @@ uv run ruff check .
 - **mypy / pyright**：静态类型检查，公开 API 必须有注解。
 - **pytest + coverage**：单元测试与集成测试分开，CI 里跑覆盖率。
 - **pre-commit**：提交前自动跑 ruff、格式化和敏感信息扫描。
-- **CI**：每次 push/PR 都跑同一套命令，避免“本地过了、CI 挂了”。
+- **CI**：每次 push/PR 都跑同一套命令，避免“**本地过了、CI 挂了**”。
 
 ```yaml
 name: ci
@@ -419,14 +415,13 @@ jobs:
       - run: uv run pytest
 ```
 
-CI 里不要用不带 `--frozen` 的 `uv sync`，也不要现场 `pip install` 未锁定的包；那会把“**可复现**”变成“**碰运气**”。
-
 ### 6.6 配置与密钥：12-Factor
 
 配置从环境变量读取，代码里只保留默认值和类型声明。`pydantic-settings` 可以在启动时完成解析和校验，缺关键配置直接失败：
 
-```py
-# mypkg/config.py
+:::code-group
+
+```py [mypkg/config.py]
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -445,11 +440,7 @@ class Settings(BaseSettings):
 settings = Settings()
 ```
 
-约定：
-
-- `.env` 只用于本地开发，加入 `.gitignore`；提交 `.env.example` 说明需要哪些变量。
-- 生产环境的密钥放 CI/CD 变量或密钥管理服务，不写进镜像、不写进日志。
-- 配置在进程启动时一次性加载并校验，不要在各处随手 `os.getenv`。
+:::
 
 ### 6.7 日志与可观测性
 
@@ -463,18 +454,9 @@ log = structlog.get_logger()
 log.info('order.created', order_id=order.id, amount_cents=order.amount_cents)
 ```
 
-规则：
-
-- 用结构化字段而不是拼接字符串，方便检索和聚合。
-- 记录“**发生了什么 + 关键上下文**”，不要打印完整请求体、密码、token 和身份证号。
-- 服务入口生成 `request_id`，沿调用链透传；跨服务用 OpenTelemetry 把 trace 串起来。
-- 指标（QPS、延迟、错误率）和日志分开建设，别只靠日志做监控。
-
 ### 6.8 打包、发布与部署
 
-发布前确认版本号、变更日志和入口点。`uv build` 生成 wheel 和 sdist，`uv publish` 发布到私有源或 PyPI；库项目先发 TestPyPI 验证，再发正式源。版本遵循语义化版本：不兼容变更升主版本，新增能力升次版本，修复升补丁版本。
-
-服务类项目通常打包成镜像。多阶段构建 + 非 root 用户 + 锁文件安装是最小要求：
+发布前确认版本号、变更日志和入口点。`uv build` 生成 wheel 和 sdist，`uv publish` 发布到私有源或 PyPI；库项目先发 TestPyPI 验证，再发正式源。版本遵循语义化版本：不兼容变更升主版本，新增能力升次版本，修复升补丁版本，服务类项目通常打包成镜像。多阶段构建 + 非 root 用户 + 锁文件安装是最小要求：
 
 ```dockerfile
 FROM python:3.12-slim AS builder
@@ -517,32 +499,11 @@ text = (files('mypkg') / 'templates' / 'mail.txt').read_text(encoding='utf-8')
 members = ["packages/*", "services/*"]
 ```
 
-内部包之间通过 `[tool.uv.sources]` 声明 `workspace = true`，避免在仓库里复制版本号或写相对路径依赖。
+内部包之间通过`[tool.uv.sources]`声明`workspace = true`，避免在仓库里复制版本号或写相对路径依赖。
 
-## 7. 标准库模块地图
+## 7. 常见问题 (FAQ) 与 避坑指南
 
-[width(15,85)]
-
-| 领域       | 常用模块                                                          |
-| :--------- | :---------------------------------------------------------------- |
-| 系统与路径 | `os`、`sys`、`pathlib`、`shutil`、`glob`、`tempfile`              |
-| 时间日期   | `datetime`、`time`、`zoneinfo`、`calendar`                        |
-| 数据格式   | `json`、`csv`、`tomllib`、`configparser`、`xml.etree.ElementTree` |
-| 文本与模式 | `re`、`string`、`textwrap`、`difflib`                             |
-| 容器与算法 | `collections`、`heapq`、`bisect`、`itertools`、`functools`        |
-| 数学与随机 | `math`、`statistics`、`random`、`decimal`、`fractions`            |
-| 并发       | `threading`、`multiprocessing`、`concurrent.futures`、`asyncio`   |
-| 网络       | `urllib.request`、`http.client`、`socket`、`ssl`                  |
-| 进程与文件 | `subprocess`、`signal`、`io`、`mmap`                              |
-| 日志与调试 | `logging`、`traceback`、`pdb`、`timeit`、`unittest`               |
-| 命令行     | `argparse`、`shlex`、`getopt`                                     |
-| 类型与建模 | `typing`、`dataclasses`、`enum`、`abc`、`collections.abc`         |
-
-第三方库通常在这些标准库之上补足能力：`requests` 替代 `urllib`，`pydantic` 做数据校验，`pytest` 替代 `unittest`。先查标准库，确认不够再引入依赖。
-
-## 8. 常见问题 (FAQ) 与 避坑指南
-
-### 8.1 `from module import name` 之后，为什么修改 `module.name` 不影响已导入的 `name`？
+### 7.1 `from module import name` 之后，为什么修改 `module.name` 不影响已导入的 `name`？
 
 `from ... import` 是把模块里的名字复制到当前命名空间，两边各自绑定；之后模块里重新赋值只改变模块自己的名字。需要跟随变化就 `import module` 再用 `module.name` 访问。
 
@@ -554,7 +515,7 @@ math.sqrt = lambda x: -1
 print(sqrt(4))  # 2.0，导入时已经绑定了原函数
 ```
 
-### 8.2 为什么直接运行包里的文件会报 `attempted relative import with no known parent package`？
+### 7.2 为什么直接运行包里的文件会报 `attempted relative import with no known parent package`？
 
 相对导入依赖 `__package__`，直接 `python pkg/module.py` 时该文件是 `__main__`，没有包上下文。要么从项目根目录用 `python -m pkg.module`，要么在入口文件里改用绝对导入。
 
@@ -563,7 +524,7 @@ python -m shop.cli    # 有包上下文，相对导入可用
 python shop/cli.py    # 没有包上下文，相对导入报错
 ```
 
-### 8.3 一个模块为什么会被执行两次？
+### 7.3 一个模块为什么会被执行两次？
 
 同一个文件既作为脚本运行（`__name__ == '__main__'`）又被别的模块以模块名导入时，会在 `sys.modules` 里存在两份，模块级代码执行两次。把副作用放进 `if __name__ == '__main__':`，运行方式统一用 `python -m`。
 
@@ -576,7 +537,7 @@ if __name__ == '__main__':
 
 :::
 
-### 8.4 `__all__` 能阻止外部访问私有名字吗？
+### 7.4 `__all__` 能阻止外部访问私有名字吗？
 
 不能。`__all__` 只控制 `from module import *` 时导出哪些名字；单下划线 `_name` 是约定，双下划线会触发名称改写，但它们都不是访问控制。真正的隔离靠模块和包的边界。
 

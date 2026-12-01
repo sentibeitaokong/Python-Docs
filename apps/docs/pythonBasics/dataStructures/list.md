@@ -11,7 +11,7 @@ outline: [2, 3]
 
 ## 1. 核心特性
 
-列表回答的是“**按顺序存一组会变的数据**”这个问题。它保存的不是元素本身，而是一组指向 Python 对象的指针。
+列表回答的是**按顺序存一组会变的数据**这个问题。它保存的不是元素本身，而是一组指向Python对象的指针。
 
 [width(13,87)]
 
@@ -23,13 +23,6 @@ outline: [2, 3]
 | **动态扩容** | 无需预先声明长度，`append` 触发容量不足时会按比例扩容，单次扩容 $O(n)$，但摊还到每次是 $O(1)$。        |
 | **存引用**   | `[a, b]` 保存的是对象引用。对元素的修改会反映到原对象；简单赋值 `b = a` 也只是复制引用，不是复制列表。 |
 | **可迭代**   | 实现了序列协议，支持 `for`、切片、解包、`in`、`len()`、`reversed()` 等所有序列通用操作。               |
-
-```python
-nums = [3, 1, 4]
-mixed = [1, 'two', 3.0, None, [5, 6]]
-print(nums[0], nums[-1])  # 3 4
-print(len(mixed))  # 5
-```
 
 ## 2. 创建与初始化
 
@@ -78,8 +71,6 @@ matrix: list[list[float]] = [[1.0], [2.0]]
 anything: list[Any] = [1, 'a', None]
 ```
 
-Python 3.9 起可以直接写内置泛型 `list[int]`；3.8 及更早版本需要 `from typing import List`。
-
 ## 3. 常用操作
 
 ### 3.1 增加元素
@@ -101,7 +92,8 @@ nums.extend('ab')  # [1, 2, 3, 'a', 'b']
 nums.insert(1, 9)  # [1, 9, 2, 3, 'a', 'b']
 ```
 
-注意 `extend('ab')` 会逐个字符展开，而 `append('ab')` 会把整个字符串当成一个元素。
+> [!TIP] 注意
+> `extend('ab')` 会逐个字符展开，而 `append('ab')` 会把整个字符串当成一个元素。
 
 ### 3.2 删除元素
 
@@ -121,7 +113,8 @@ last = nums.pop()  # last = 20, nums = [10, 30]
 del nums[0]  # [30]
 ```
 
-`remove` 按**值**删除且只删第一个；`pop` 按**位置**删除并返回元素。不确定值是否存在时，先用 `in` 判断，或捕获 `ValueError`。
+> [!TIP]
+> `remove` 按**值**删除且只删第一个；`pop` 按**位置**删除并返回元素。不确定值是否存在时，先用 `in` 判断，或捕获 `ValueError`。
 
 ### 3.3 查找与统计
 
@@ -140,28 +133,37 @@ print(nums.index(2, 2))  # 3
 
 ```python
 nums = [3, 1, 2]
+print(nums)  # [3, 1, 2]，原列表
 
 nums.sort()  # 原地升序，返回 None
+print(nums)  # [1, 2, 3]，原列表已被修改
+
 nums.sort(reverse=True)  # 原地降序
+print(nums)  # [3, 2, 1]
+
 nums.reverse()  # 原地反转
+print(nums)  # [1, 2, 3]
 
 # sorted 返回新列表，原列表不变
+nums = [3, 1, 2]
 new_nums = sorted(nums)
 desc = sorted(nums, key=lambda x: -x)
+print(new_nums)  # [1, 2, 3]，排序后的新列表
+print(desc)  # [3, 2, 1]，按 key 降序的新列表
+print(nums)  # [3, 1, 2]，原列表保持不变
 
 # 多关键字排序：先按 age，再按 name
 users = [{'name': 'Bob', 'age': 30}, {'name': 'Amy', 'age': 30}]
 users.sort(key=lambda u: (u['age'], u['name']))
+print(users)  # [{'name': 'Amy', 'age': 30}, {'name': 'Bob', 'age': 30}]
 ```
 
 > [!WARNING]
 > `nums.sort()` 是**原地**排序，返回值是 `None`。写 `nums = nums.sort()` 会把列表弄丢。需要新列表时用 `sorted(nums)`。
 
-Python 的排序是 **Timsort**，稳定且最坏 $O(n \log n)$：比较结果相等的元素会保持原有相对顺序。
-
 ### 3.5 复制列表
 
-```python
+```py
 a = [1, 2, 3]
 b = a.copy()  # 浅拷贝
 c = a[:]  # 浅拷贝
@@ -208,21 +210,32 @@ print(nums[-2:])  # [4, 5]
 
 ```python
 nums = [0, 1, 2, 3, 4]
-nums[1:4] = ['a', 'b']  # [0, 'a', 'b', 4]
-nums[1:2] = []  # [0, 'b', 4]，删除
-nums[:] = [9]  # 原地替换全部内容
+nums[1:4] = ['a', 'b']
+print(nums)  # [0, 'a', 'b', 4]
+
+nums[1:2] = []
+print(nums)  # [0, 'b', 4]，删除
+
+nums[:] = [9]
+print(nums)  # [9]，原地替换全部内容
 ```
 
 ### 4.3 解包
 
 ```python
 first, second = [1, 2]
-head, *rest = [1, 2, 3, 4]  # head=1, rest=[2, 3, 4]
-*init, last = [1, 2, 3, 4]  # init=[1, 2, 3], last=4
+print(first, second)  # 1 2
+
+head, *rest = [1, 2, 3, 4]
+print(head, rest)  # 1 [2, 3, 4]
+
+*init, last = [1, 2, 3, 4]
+print(init, last)  # [1, 2, 3] 4
 
 # 交换变量
 a, b = 1, 2
 a, b = b, a
+print(a, b)  # 2 1
 
 # 函数返回多个值时，本质是返回元组，再用解包接住
 def min_max(nums):
@@ -230,6 +243,7 @@ def min_max(nums):
 
 
 low, high = min_max([3, 1, 4])
+print(low, high)  # 1 4
 ```
 
 ## 5. 性能与底层实现
@@ -247,13 +261,6 @@ CPython 的 `list` 不是链表，而是一块**连续的 `PyObject*` 指针数�
 | 成员判断 `x in lst`     | $O(n)$        | 逐个比较；频繁判断应改用 `set` 或 `dict`。 |
 | `sort()`                | $O(n \log n)$ | Timsort，稳定排序。                        |
 | 切片 `lst[a:b]`         | $O(k)$        | 复制长度为 $k$ 的新列表。                  |
-
-因此：
-
-- **尾部增删**用列表非常高效，可以当栈用（`append` / `pop`）。
-- **头部增删**很慢；需要队列时用 `collections.deque`。
-- **频繁成员判断**不要用列表，用 `set`。
-- **大量数值计算**用 `array` 或 NumPy，它们保存的是原始数值而不是对象指针。
 
 ### 5.1 有序插入与 bisect
 
@@ -273,7 +280,8 @@ print(bisect.bisect_left([1, 2, 2, 3], 2))   # 1
 print(bisect.bisect_right([1, 2, 2, 3], 2))  # 3
 ```
 
-`insort` 的搬移仍是 `O(n)`；高频插入的大数据集应改用 `heapq`、`sortedcontainers` 或平衡树。`bisect` 最合适的场景是“**先查位置，再自己决定怎么处理**”，例如排名、分页边界和区间查找。
+> [!TIP]
+> `insort` 的搬移仍是 `O(n)`；高频插入的大数据集应改用 `heapq`、`sortedcontainers` 或平衡树。`bisect` 最合适的场景是“**先查位置，再自己决定怎么处理**”，例如排名、分页边界和区间查找。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 
@@ -338,11 +346,3 @@ q = deque([2, 3])
 q.appendleft(1)
 print(q)  # deque([1, 2, 3])
 ```
-
-### 6.6 还有哪些容易踩的坑？
-
-- **乘法创建嵌套结构**：`[[]] * n` 共享同一个内部列表，用推导式。
-- **遍历时增删**：先复制或构造新列表，别在 `for` 里直接改长度。
-- **可变默认参数**：`def f(items=[])` 的列表跨调用共享，用 `None` 占位。
-- **`sort()` 与 `sorted()` 混用**：原地操作用前者，要新列表用后者。
-- **浅拷贝不等于深拷贝**：`copy()` 只复制第一层，嵌套对象仍然共享。

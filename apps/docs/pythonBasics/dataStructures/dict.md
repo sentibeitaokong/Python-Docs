@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 字典 (Dict)
 
-字典是 Python 的**键值映射**容器，底层是哈希表：用键直接定位值，平均查找 $O(1)$。Python 3.7 起保证遍历顺序与插入顺序一致。
+字典是 Python 的**键值映射**容器，底层是哈希表：用键直接定位值，平均查找 $O(1)$，保证遍历顺序与插入顺序一致。
 
 > [!TIP] 相关阅读
 > 键必须可哈希，这一点和 [元组](/pythonBasics/dataStructures/tuple) 关系密切；只需要“**存在性**”而不需要映射时用 [集合](/pythonBasics/dataStructures/set)。批量构造或反转字典见 [推导式](/pythonBasics/dataStructures/comprehensions)，顺序访问对比见 [列表](/pythonBasics/dataStructures/list)。
@@ -20,7 +20,7 @@ outline: [2, 3]
 | **哈希表**   | 用键的哈希值定位槽位，平均 $O(1)$ 完成查找、插入、删除；冲突严重时最坏 $O(n)$。 |
 | **键唯一**   | 同一个键只出现一次；重复赋值覆盖旧值。                                          |
 | **键可哈希** | 键必须不可变且可哈希，如 `int`、`str`、`tuple`；列表、字典不行。                |
-| **插入有序** | 3.7 起遍历顺序就是插入顺序；覆盖已有键不改变它原来的位置。                      |
+| **插入有序** | 遍历顺序就是插入顺序；覆盖已有键不改变它原来的位置。                            |
 | **值任意**   | 值可以是任何对象，包括列表、字典、函数，不要求可哈希。                          |
 
 ```python
@@ -46,11 +46,12 @@ print('age' in user)  # True，in 只检查键
 | `dict.fromkeys(keys, 0)`       | 所有键指向同一个默认值 | 默认值可变时有共享陷阱        |
 | `{x: x * x for x in range(3)}` | `{0: 0, 1: 1, 2: 4}`   | 字典推导式                    |
 
-`dict(zip(keys, values))` 在最短的序列结束时停止，多出来的元素直接丢掉，不会报错。
+> [!WARNING]
+> `dict(zip(keys, values))` 在最短的序列结束时停止，多出来的元素直接丢掉，不会报错。
 
 ### 2.1 fromkeys 的共享值陷阱
 
-`dict.fromkeys(keys, value)` 只创建一个 `value`，所有键都指向它。默认值是列表时，改一个键会影响全部：
+`dict.fromkeys(keys,value)`只创建一个`value`，所有键都指向它。默认值是列表时，改键会影响全部。
 
 ```python
 d = dict.fromkeys(['a', 'b'], [])
@@ -69,14 +70,15 @@ print(d)  # {'a': [1], 'b': []}
 nums = [1, 2, 3, 4]
 
 squares = {x: x * x for x in nums}
+print(squares)  # {1: 1, 2: 4, 3: 9, 4: 16}
+
 evens = {x: x * x for x in nums if x % 2 == 0}  # 过滤
+print(evens)  # {2: 4, 4: 16}
+
 prices = {'apple': 3, 'banana': 2}
 by_price = {v: k for k, v in prices.items()}  # 反转，值要唯一
-```
+print(by_price)  # {3: 'apple', 2: 'banana'}
 
-合并字典时后写的键覆盖先写的：`{**a, **b}` 从 3.5 起可用，`a | b` 从 3.9 起可用，都返回新字典。
-
-```python
 a = {'x': 1, 'y': 2}
 b = {'y': 20, 'z': 30}
 
@@ -94,8 +96,8 @@ print(a | b)       # 同上，Python 3.9+
 | `d.get(k, default)`  | 安全读取                       | `d.get('age', 0)`      | 返回 `default` |
 | `d.setdefault(k, v)` | 存在则返回旧值，不存在则插入   | `d.setdefault('n', 0)` | 插入后返回 `v` |
 | `d.update(other)`    | 批量更新，接受映射或键值对序列 | `d.update({'a': 1})`   | 新增           |
-| `d1 \| d2`           | 合并并返回新字典，3.9+         | `a \| b`               | 新增           |
-| `d1 \|= d2`          | 原地合并，3.9+                 | `a \|= b`              | 新增           |
+| `d1 \| d2`           | 合并并返回新字典               | `a \| b`               | 新增           |
+| `d1 \|= d2`          | 原地合并                       | `a \|= b`              | 新增           |
 | `del d[k]`           | 删除指定键                     | `del d['age']`         | 抛 `KeyError`  |
 | `d.pop(k, default)`  | 删除并返回指定键的值           | `d.pop('age', None)`   | 返回 `default` |
 | `d.popitem()`        | 删除并返回最后插入的键值对     | `d.popitem()`          | 抛 `KeyError`  |
@@ -103,12 +105,20 @@ print(a | b)       # 同上，Python 3.9+
 
 ```python
 d = {'name': 'Amy', 'age': 30}
+
 print(d['name'], d.get('city', '未知'))  # Amy 未知
-d['age'] = 31                            # 覆盖
+
+d['age'] = 31  # 覆盖
+print(d)  # {'name': 'Amy', 'age': 31}
+
 d.update({'age': 32, 'job': 'engineer'})  # 批量更新
+print(d)  # {'name': 'Amy', 'age': 32, 'job': 'engineer'}
+
 d.setdefault('tags', []).append('python')  # 缺失时建列表再追加
+print(d)  # {'name': 'Amy', 'age': 32, 'job': 'engineer', 'tags': ['python']}
 
 print(d.popitem())  # ('tags', ['python'])，删除最后插入的
+print(d)  # {'name': 'Amy', 'age': 32, 'job': 'engineer'}
 ```
 
 ### 3.1 get 与 KeyError 的取舍
@@ -122,9 +132,10 @@ print(config.get('timeout'))  # None
 print('timeout' in config)    # True，说明键存在、值是 None
 ```
 
-`get(k)` 无法区分“**缺失**”和“**值就是 `None`**”。需要区分时用 `in`，或把 `get` 的默认值设为独有的哨兵对象再比较 `is`。
-
-`setdefault(k, default)` 的 `default` 每次调用都会先求值，即使键已存在；构造默认值很贵时先判断 `k in d`。`update` 与 `|=` 都接受键值对序列，但 `|` 要求两边都是字典，传列表会抛 `TypeError`。
+> [!WARNING]
+>
+> - `get(k)` 无法区分“**缺失**”和“**值就是 `None`**”。需要区分时用 `in`，或把 `get` 的默认值设为独有的哨兵对象再比较 `is`。
+> - `setdefault(k, default)` 的 `default` 每次调用都会先求值，即使键已存在；构造默认值很贵时先判断 `k in d`。`update` 与 `|=` 都接受键值对序列，但 `|` 要求两边都是字典，传列表会抛 `TypeError`。
 
 ## 4. 遍历与视图
 
@@ -137,8 +148,6 @@ print('timeout' in config)    # True，说明键存在、值是 None
 | `d.keys()`   | 所有键          | 支持集合运算，如 `d.keys() & other`      |
 | `d.values()` | 所有值          | 可能有重复，不支持集合运算               |
 | `d.items()`  | `(键, 值)` 元组 | 最常用；值的可哈希性决定能否参与集合运算 |
-
-常用的遍历写法是 `for k, v in d.items()`；视图是动态的，字典新增键后 `list(d.keys())` 会立刻反映出来。`reversed(d)`（3.8+）按键的插入顺序反向遍历。
 
 ### 4.1 遍历时修改的陷阱
 
@@ -200,8 +209,6 @@ print(by_value)  # {'c': 3, 'b': 2, 'a': 1}
 
 `sorted` 是稳定的，值相同的条目保持原来的插入顺序。
 
-**合并多份配置**：逐份 `update`，后写的覆盖先写的；需要保留分层来源时用 6.3 的 `ChainMap`。
-
 ## 6. 键的契约与嵌套访问
 
 ### 6.1 自定义对象作为键
@@ -212,17 +219,13 @@ print(by_value)  # {'c': 3, 'b': 2, 'a': 1}
 class Point:
     __slots__ = ('x', 'y')
     def __init__(self, x, y): self.x, self.y = x, y
-    def __eq__(self, other): return isinstance(other, Point) and (self.x, self.y) == (other.x, other.y)
+    def __eq__(self, other):
+        return isinstance(other, Point) and (self.x, self.y) == (other.x, other.y)
     def __hash__(self): return hash((self.x, self.y))
 
 cache = {Point(1, 2): 'value'}
 print(cache[Point(1, 2)])  # value，等价对象能查到
 ```
-
-契约有两条：
-
-- **相等的对象必须有相同的哈希值**，否则会被分到不同槽位，永远查不到。
-- **哈希相同不代表相等**，那只是冲突，字典会再用 `__eq__` 比较。
 
 > [!WARNING]
 > 只实现 `__eq__` 不实现 `__hash__`，Python 会把 `__hash__` 设为 `None`，类直接不可哈希。用可变字段计算哈希也危险：对象进字典后字段一变，就再也查不到。键要么不可变，要么在作为键期间不修改。
@@ -236,7 +239,7 @@ print(config.get('db', {}).get('host'))      # localhost
 print(config.get('redis', {}).get('host'))   # None
 ```
 
-`config.get('db', {})` 只保护“**键不存在**”，保护不了“**键存在但值是 `None`**”：`{'db': None}.get('db', {}).get('host')` 会抛 `AttributeError`。需要通用方案时写一个逐层检查 `isinstance(data, dict)` 的 `deep_get` 函数，或约定缺失层不出现 `None`。
+`config.get('db', {})` 只保护“**键不存在**”，保护不了“**键存在但值是 `None`**”：`{'db': None}.get('db', {}).get('host')` 会抛 `AttributeError`。
 
 写入嵌套结构时，用 `setdefault` 逐层建容器：
 
@@ -278,7 +281,8 @@ print(d['b'])  # <missing: b>，不会写入字典
 print(d)       # {'a': 1}
 ```
 
-返回值直接作为 `d[key]` 的结果；如果希望缓存计算结果，在钩子里先赋值 `self[key] = value` 再返回。不要在 `__missing__` 里用 `self[key]` 读取同一个缺失键，否则会无限递归。
+> [!TIP]
+> 返回值直接作为 `d[key]` 的结果；如果希望缓存计算结果，在钩子里先赋值 `self[key] = value` 再返回。不要在 `__missing__` 里用 `self[key]` 读取同一个缺失键，否则会无限递归。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -326,18 +330,10 @@ print({1: 'int', 1.0: 'float', True: 'bool'})  # {1: 'bool'}
 
 ### 7.5 字典有序吗？能按 key 排序吗？
 
-3.7 起字典保持插入顺序，但这不是排序；需要按 key 排序用 `dict(sorted(d.items()))`，需要稳定顺序的集合去重用 `dict.fromkeys()`。
+字典保持插入顺序，但这不是排序；需要按 key 排序用 `dict(sorted(d.items()))`，需要稳定顺序的集合去重用 `dict.fromkeys()`。
 
 ```python
 d = {'b': 2, 'a': 1}
 print(list(d))                  # ['b', 'a']，插入顺序
 print(dict(sorted(d.items())))  # {'a': 1, 'b': 2}
 ```
-
-### 7.6 还有哪些容易踩的坑？
-
-- **`fromkeys` 共享可变值**：`dict.fromkeys(keys, [])` 的所有键共享同一个列表，用推导式。
-- **遍历中增删**：先 `list(d)` 或 `list(d.items())` 取快照。
-- **浮点键和 `NaN`**：精度问题会让键“**找不到**”，不同 `NaN` 对象又永远不相等，金额用整数分或 `Decimal`。
-- **`get` 掩盖缺键**：需要区分缺失和 `None` 时用哨兵默认值。
-- **用字典当集合**：只关心键存在时直接用 `set`，语义更清楚也更省内存。

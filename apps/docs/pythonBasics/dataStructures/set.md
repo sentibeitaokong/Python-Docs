@@ -24,12 +24,6 @@ outline: [2, 3]
 | **可变性**     | `set` 可增删；`frozenset` 不可变、可哈希，能当字典键或另一个集合的元素。          |
 | **集合运算**   | 并、交、差、对称差都有运算符和方法两套写法。                                      |
 
-```python
-tags = {'python', 'backend', 'python'}
-print(tags)               # 输出两个元素，重复的自动去掉
-print('python' in tags)   # True，平均 O(1)
-```
-
 > [!NOTE]
 > “**无序**”不等于“**每次都不一样**”。同一个进程里，集合没被修改时迭代顺序是稳定的；但顺序由哈希值决定，字符串集合在不同进程间通常会变。
 
@@ -60,7 +54,7 @@ print(sorted(from_str))       # ['e', 'h', 'l', 'o']
 
 ### 2.1 frozenset
 
-`frozenset` 是集合的不可变版本：不能 `add`、`remove`，因此可以计算哈希，能当字典键或放进另一个集合。
+`frozenset`是集合的不可变版本：不能 `add`,`remove`，因此可以计算哈希，能当字典键或放进另一个集合。
 
 ```python
 fs = frozenset([1, 2, 3])
@@ -71,9 +65,11 @@ lookup = {fs: 'value'}
 print(lookup[frozenset([3, 2, 1])])  # value，内容相等就能查到
 
 groups = {frozenset({1, 2}), frozenset({3, 4})}  # 集合里放 frozenset
+print(groups)
 ```
 
-普通 `set` 不能放进另一个集合，因为它可变、不可哈希。
+> [!WARNING]
+> 普通 `set` 不能放进另一个集合，因为它可变、不可哈希。
 
 ## 3. 增删元素
 
@@ -90,18 +86,23 @@ groups = {frozenset({1, 2}), frozenset({3, 4})}  # 集合里放 frozenset
 
 ```python
 s = {1, 2, 3}
+
 s.add(4)
+print(sorted(s))        # [1, 2, 3, 4]
+
 s.update([4, 5, 6])     # 可以传列表、元组、字符串、另一个集合
 print(sorted(s))        # [1, 2, 3, 4, 5, 6]
 
 s.remove(1)
 s.discard(99)           # 99 不存在，但不会报错
-s.pop()                 # 删除并返回任意一个元素
+print(sorted(s))        # [2, 3, 4, 5, 6]
+
+s.pop()                 # 删除并返回任意一个元素，具体是哪个不确定
+print(len(s))           # 4
+
 s.clear()
 print(s)                # set()
 ```
-
-`remove` 和 `discard` 只在“**元素不存在**”时不同：前者抛 `KeyError`，后者什么都不做。元素应当存在、缺失说明逻辑有问题时用 `remove`；清理外部数据时用 `discard`。
 
 > [!WARNING]
 > `add` 一次只能加一个元素。`s.add([4, 5])` 会抛 `TypeError: unhashable type: 'list'`，因为它试图把整个列表当成一个元素；加多个元素用 `s.update([4, 5])`。
@@ -140,7 +141,8 @@ print(a.intersection([2, 3, 9]))  # {2, 3}
 print(a.difference([1]))         # {2, 3}
 ```
 
-`a | [3, 4]` 会抛 `TypeError`。方法还能一次接受多个可迭代对象，如 `a.union(b, c)`、`a.intersection(b, c)`、`a.difference(b, c)`。
+> [!TIP]
+> `a | [3, 4]` 会抛 `TypeError`。方法还能一次接受多个可迭代对象，如 `a.union(b, c)`、`a.intersection(b, c)`、`a.difference(b, c)`。
 
 **原地更新**用 `|=`、`&=`、`-=`、`^=`，或对应的 `update`、`intersection_update`、`difference_update`、`symmetric_difference_update`：
 
@@ -152,9 +154,6 @@ s -= {2}          # 差集更新
 s ^= {9, 10}      # 对称差更新
 print(sorted(s))  # [3, 5, 9, 10]
 ```
-
-> [!WARNING]
-> 原地运算符同样要求右边是集合：`s |= [1, 2]` 会抛 `TypeError`，而 `s.update([1, 2])` 可以正常工作。
 
 `frozenset` 参与运算时，结果类型跟随左操作数：`set | frozenset` 得到 `set`，`frozenset | set` 得到 `frozenset`。
 
@@ -240,8 +239,6 @@ def reachable(graph, start):
 print(sorted(reachable(graph, 'A')))  # ['A', 'B', 'C', 'D', 'E']
 ```
 
-换成列表存 `visited`，每次 `in` 都要扫一遍，节点多时复杂度会从 $O(V+E)$ 退化。
-
 ### 6.4 性能与内存
 
 [width(22,31,47)]
@@ -255,7 +252,8 @@ print(sorted(reachable(graph, 'A')))  # ['A', 'B', 'C', 'D', 'E']
 | `a & b`           | 约 $O(min(len(a), len(b)))$ | 通常遍历较小的那个              |
 | `a - b`           | $O(len(a))$                 | 结果最多和左边一样大            |
 
-集合省的是查找时间，费的是内存：每个元素除了对象本身，还要存哈希值和哈希表的空槽，负载因子低于 1。因此只需要顺序遍历的数据用列表更省，频繁判断存在、频繁去重的数据才用集合。
+> [!TIP]
+> 集合省的是查找时间，费的是内存：每个元素除了对象本身，还要存哈希值和哈希表的空槽，负载因子低于 1。因此只需要顺序遍历的数据用列表更省，频繁判断存在、频繁去重的数据才用集合。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -306,11 +304,3 @@ print({(1, 2), frozenset({3})})  # 元素可哈希
 
 # {[1, 2]}  # TypeError: unhashable type: 'list'
 ```
-
-### 7.6 还有哪些容易踩的坑？
-
-- **`{}` 是空字典**：空集合写 `set()`。
-- **元素必须可哈希**：别把列表塞进集合。
-- **遍历时增删**：先复制 `set(s)` 再遍历修改。
-- **不要依赖顺序**：需要顺序就显式排序或用 `dict.fromkeys`。
-- **`remove` 会抛错**：不确定存在与否用 `discard`。

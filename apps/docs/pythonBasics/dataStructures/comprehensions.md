@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 推导式 (Comprehensions)
 
-推导式是 Python 用一行表达式从可迭代对象生成容器的语法。它把“**遍历、过滤、转换**”压缩成一个表达式，写好了比 `for` 循环更短、更快，也更好读。
+推导式是 Python 用一行表达式从可迭代对象生成容器的语法。它把“**遍历、过滤、转换**”压缩成一个表达式。
 
 > [!TIP] 相关阅读
 > 推导式最常生成 [列表](/pythonBasics/dataStructures/list)、[字典](/pythonBasics/dataStructures/dict) 和 [集合](/pythonBasics/dataStructures/set)；生成器表达式则是惰性版本，适合只消费一次的大数据流。需要理解循环变量作用域时，可对照 [元组](/pythonBasics/dataStructures/tuple) 页里的解包写法。
@@ -32,16 +32,12 @@ gen = (x * x for x in nums)        # 还没开始算
 print(list(gen))                   # [1, 4, 9]
 ```
 
-`[x * x for x in nums]` 读作“**对 `nums` 里的每个 `x`，算出 `x * x`，收集成列表**”。先读 `for` 后面的来源，再读前面的表达式。
-
 > [!NOTE]
 > 生成器表达式作为函数的唯一参数时，可以省掉一层括号：`sum(x * x for x in nums)`。写成 `sum((x * x for x in nums))` 也对，只是多余。
 
 ## 2. 过滤与条件表达式
 
-`if` 在推导式里有两个完全不同的位置：末尾的 `if` 决定“**要不要这个元素**”，表达式里的 `if/else` 决定“**这个元素变成什么**”。
-
-**末尾的 if 是过滤**，条件为假的元素不会进入结果：
+`if` 在推导式里有两个完全不同的位置：末尾的 `if` 决定“**要不要这个元素**”，表达式里的 `if/else` 决定“**这个元素变成什么**”，**末尾的 if 是过滤**，条件为假的元素不会进入结果：
 
 ```python
 nums = [-2, -1, 0, 1, 2, 3]
@@ -54,11 +50,12 @@ print([x for x in nums if x > 0 if x % 2 == 0])  # [2]，多个 if 等价于逻�
 **表达式里的 if/else 是转换**，每个输入都产出一个结果：
 
 ```python
-print(['正' if x > 0 else '非正' for x in nums])  # ['非正', '非正', '非正', '正', '正', '正']
-print([x if x > 0 else 0 for x in nums])         # [0, 0, 0, 1, 2, 3]
+print(['正' if x > 0 else '非正' for x in nums]) # ['非正','非正','非正','正','正','正']
+print([x if x > 0 else 0 for x in nums]) # [0, 0, 0, 1, 2, 3]
 ```
 
-对比记忆：`[x for x in nums if x > 0]` 会改变结果长度；`[x if x > 0 else 0 for x in nums]` 长度不变。末尾的过滤 `if` 不能带 `else`，`[x for x in nums if x > 0 else 0]` 是语法错误。
+> [!TIP]
+> `[x for x in nums if x > 0]` 会改变结果长度；`[x if x > 0 else 0 for x in nums]` 长度不变。末尾的过滤 `if` 不能带 `else`，`[x for x in nums if x > 0 else 0]` 是语法错误。
 
 ### 2.1 嵌套循环的求值顺序
 
@@ -70,11 +67,7 @@ print(pairs)  # [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)]
 
 filtered = [(x, y) for x in range(3) for y in range(3) if x != y]
 print(filtered)  # [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
-```
 
-它等价于 `for x ...: for y ...: append(...)`。`if` 放在某个 `for` 后面，就只作用于该层及更内层。循环目标也可以直接解包：
-
-```python
 points = [(1, 2), (3, 4)]
 print([x + y for x, y in points])  # [3, 7]
 ```
@@ -145,8 +138,6 @@ print('创建完成')
 | 数据量大，只需要 `sum` / `any` / `max` | 生成器表达式 | 不占整份结果的内存                 |
 | 结果传给 `join`、`sorted` 等聚合函数   | 生成器表达式 | 这些函数只遍历一次，惰性足够       |
 
-`any` 和 `all` 还会短路，搭配生成器可以在第一个满足/不满足的元素处停下：`any(x % 2 == 0 for x in nums)`。
-
 ## 5. 嵌套推导式与典型模式
 
 **展平二维列表**：第一个 `for` 是外层循环，顺序不能写反。
@@ -173,13 +164,13 @@ print(table)  # [[1, 2, 3], [2, 4, 6], [3, 6, 9]]，每行都是新列表
 
 ```python
 names = ['  Amy ', 'Bob', '', 'Cara']
-print([name.strip().title() for name in names if name.strip()])  # ['Amy', 'Bob', 'Cara']
+print([name.strip().title() for name in names if name.strip()]) # ['Amy', 'Bob', 'Cara']
 ```
 
 **建查找表**：把列表转成以某个字段为键的字典，重复键由后者覆盖。
 
 ```python
-users = [{'id': 1, 'name': 'Amy', 'dept': 'dev'}, {'id': 2, 'name': 'Bob', 'dept': 'ops'}]
+users =[{'id': 1, 'name': 'Amy', 'dept': 'dev'},{'id': 2, 'name': 'Bob', 'dept': 'ops'}]
 by_id = {user['id']: user for user in users}
 print(by_id[2]['name'])  # Bob
 ```
@@ -188,8 +179,8 @@ print(by_id[2]['name'])  # Bob
 
 ```python
 nums = [-2, -1, 0, 1, 2, 3]
-print(sum(1 for x in nums if x > 0))  # 4
-print(sum(x > 0 for x in nums))       # 4，True 当 1
+print(sum(1 for x in nums if x > 0))  # 3
+print(sum(x > 0 for x in nums))       # 3，True 当 1
 
 first_big = next((x for x in nums if x > 1), None)
 print(first_big)  # 2，找不到时返回 None
@@ -200,8 +191,6 @@ print(first_big)  # 2，找不到时返回 None
 ```python
 grouped = {dept: [u['name'] for u in users if u['dept'] == dept] for dept in {'dev', 'ops'}}
 ```
-
-数据量大时这是 $O(n \times k)$；真正的分组用一次遍历的 `defaultdict(list)` 更合适。推导式的优势是表达力，不是所有聚合都该硬塞进去。
 
 ## 6. 性能与可读性
 
@@ -217,13 +206,6 @@ for x in range(1000):
 
 计算本身很重时，这点差距会被摊薄。生成器表达式的单元素开销通常更高，但省内存；如果最后还是要 `list(...)`，直接用列表推导式往往更划算。
 
-出现下面情况时，`for` 循环更好：
-
-- 需要 `break`、`continue` 或提前退出（推导式没有 `break`）。
-- 每个元素要 `try/except` 做错误处理。
-- 循环体有多个步骤或副作用，比如 `[print(x) for x in range(3)]` 既建了无用列表，又违背表达式无副作用的直觉。
-- 嵌套超过两层 `for`，或者条件长到需要换行。
-
 ## 7. 作用域与海象运算符
 
 ### 7.1 独立作用域，不泄漏循环变量
@@ -238,13 +220,11 @@ print(result, x)  # [0, 1, 2] outer
 
 外层没有同名变量时，循环结束后也访问不到它：
 
-```python
+```py
 def build():
     result = [i for i in range(3)]
     return i  # NameError: name 'i' is not defined
 ```
-
-这和 Python 2 不同：Python 2 的列表推导式会泄漏循环变量。
 
 ### 7.2 海象运算符 `:=`
 
@@ -259,7 +239,8 @@ filtered = [y for x in values if (y := x * 2) > 4]
 print(filtered)  # [6, 8]，条件里算一次，结果里直接用
 ```
 
-限制也要记住：不能把海象运算符的目标设成循环变量（`[z := z + 1 for z in range(3)]` 是 `SyntaxError`），也不能用在外层可迭代对象里（`[i for i in (q := range(3))]` 同样报错）。它可读性争议大，除非确实消除了重复计算，否则优先用普通写法。
+> [!WARNING]
+> 不能把海象运算符的目标设成循环变量（`[z := z + 1 for z in range(3)]` 是 `SyntaxError`），也不能用在外层可迭代对象里（`[i for i in (q := range(3))]` 同样报错）。它可读性争议大，除非确实消除了重复计算，否则优先用普通写法。
 
 ## 8. 常见问题 (FAQ) 与 避坑指南
 
@@ -314,11 +295,3 @@ for x in nums:
         break
     print(x)  # 1
 ```
-
-### 8.6 还有哪些容易踩的坑？
-
-- **别在推导式里做副作用**：`print`、写文件、改外部状态会让意图混乱。
-- **过滤与三目别混**：`if` 在 `for` 后是过滤，在 `for` 前是表达式的一部分。
-- **生成器复用**：耗尽后不会自动重来，需要多轮就转成列表。
-- **闭包延迟绑定**：在推导式里创建 lambda 时，循环变量在调用时才取值，用默认参数固定。
-- **嵌套过深就退回循环**：可读性比少写两行重要。
