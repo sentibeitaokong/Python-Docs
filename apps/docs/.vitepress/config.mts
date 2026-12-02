@@ -75,11 +75,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
     },
     base,
     title: 'Python 3 知识体系',
-    // DocSearch 爬虫按 sitemap 抓取；hostname 拼在页面相对路径前，
-    // 必须带上 base 和结尾斜杠，否则会丢掉 /Python-Docs 前缀。
-    sitemap: {
-      hostname: 'https://sentibeitaokong.github.io/Python-Docs/',
-    },
     description: 'Python 3 学习笔记与知识体系',
     // 首屏优化：withMermaid 把 <Mermaid> 静态挂进了 app 入口，VitePress 会把
     // app chunk 的 dynamicImports 一并写成 modulepreload，于是每个页面（含首页）都以
@@ -166,7 +161,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
         options: {
           appId: 'DFG51LWWFT',
           apiKey: '98ea2af90689dc9dec65ee8640227894',
-          indexName: 'Python-Docs',
+          indexName: 'Python-D',
           placeholder: '搜索文档',
           translations: {
             button: {

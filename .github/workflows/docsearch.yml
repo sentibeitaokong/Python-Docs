@@ -1,39 +1,38 @@
-name: Algolia DocSearch Crawler
+name: Algolia Crawler Indexing
 
 on:
-  # 等部署真的完成再爬：原来和 deploy 同时由 push 触发，靠 sleep 150s 赌部署已结束，
-  # 构建稍慢就会爬到上一版页面（上一版若渲染失败就是空壳，nbHits 直接为 0）。
+  # 等部署真的完成再抓：workflow_run 保证 Pages 已经部署成功，
+  # 避免爬到上一版页面（上一版若渲染失败就是空壳，nbHits 直接为 0）。
   workflow_run:
     workflows: ['Deploy VitePress site to Pages']
     types: [completed]
     branches: [main]
   workflow_dispatch: # 允许你在 GitHub 网页上手动点击运行按钮
 
-# 同一分支的新部署自动取消上一次仍在运行的爬取任务
+# 同一分支的新部署自动取消上一次仍在运行的触发任务
 concurrency:
   group: docsearch-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  scrape:
-    # deploy 失败时不浪费额度去爬旧内容（手动触发不受此限制）
+  reindex:
+    # deploy 失败时不浪费额度去抓旧内容（手动触发不受此限制）
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Run Algolia Scraper
+      - name: Trigger Algolia Crawler reindex
         env:
-          APPLICATION_ID: ${{ secrets.ALGOLIA_APP_ID }}
-          API_KEY: ${{ secrets.ALGOLIA_ADMIN_API_KEY }}
+          CRAWLER_ID: ${{ secrets.CRAWLER_ID }}
+          CRAWLER_USER_ID: ${{ secrets.CRAWLER_USER_ID }}
+          CRAWLER_API_KEY: ${{ secrets.CRAWLER_API_KEY }}
         run: |
           # Pages 的 CDN 缓存需要一点时间收敛到新版本
           sleep 30
 
-          # 运行官方开源的爬虫 Docker 镜像
-          docker run \
-            --env APPLICATION_ID=${APPLICATION_ID} \
-            --env API_KEY=${API_KEY} \
-            -e "CONFIG=$(cat docsearch.json | jq -r tostring)" \
-            algolia/docsearch-scraper
+          # 官方 Crawler API：触发一次全量重抓（异步执行，进度见 Crawler 后台）。
+          # 凭据不是 Algolia 的 App ID / Admin Key，而是 Crawler 设置页里的
+          # Crawler User ID + Crawler API Key；配置见 crawler.config.js 顶部说明。
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --user "${CRAWLER_USER_ID}:${CRAWLER_API_KEY}" \
+            "https://crawler.algolia.com/api/1/crawlers/${CRAWLER_ID}/reindex"
