@@ -2,6 +2,7 @@
   "index_name": "Python-Docs",
   "start_urls": ["https://sentibeitaokong.github.io/Python-Docs/"],
   "sitemap_urls": ["https://sentibeitaokong.github.io/Python-Docs/sitemap.xml"],
+  //  "js_render": true,
   "sitemap_alternate_links": true,
   "stop_urls": [],
   "selectors": {
