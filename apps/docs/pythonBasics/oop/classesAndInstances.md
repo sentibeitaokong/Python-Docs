@@ -39,7 +39,7 @@ print(Person.__bases__)  # (<class 'object'>,)
 | 维度     | `__new__`                          | `__init__`             |
 | :------- | :--------------------------------- | :--------------------- |
 | 职责     | 创建并返回实例                     | 初始化已经创建好的实例 |
-| 首个参数 | `cls`（隐式静态方法）              | `self`                 |
+| 首个参数 | `cls`（指向类对象）                | `self`(指向实例对象)   |
 | 返回值   | 必须返回实例                       | 必须返回 `None`        |
 | 常见用途 | 继承不可变类型、单例、控制对象创建 | 设置属性、校验参数     |
 | 重写频率 | 很少                               | 几乎每个类都会写       |
@@ -63,7 +63,7 @@ print(PositiveInt(3))  # 3
 
 ### 1.3 用 type() 动态创建类
 
-`type(name, bases, namespace)` 可以在运行时造类，第三个参数就是类命名空间：
+`type(name, bases, namespace)`的三个参数就是“**类名、父类元组、类体字典**”，可以在运行时造类：
 
 ```python
 def greet(self):
@@ -76,8 +76,6 @@ p.name = '原点'
 print(Point.__name__, p.greet())  # Point 你好，原点
 ```
 
-ORM、序列化框架和插件系统经常这样在运行时拼装类。
-
 ## 2. self 到底是什么
 
 `self` 不是关键字，只是实例方法第一个参数的约定名。访问 `p.method` 时，函数通过描述符协议返回一个绑定方法，把函数和实例捆在一起：
@@ -86,23 +84,38 @@ ORM、序列化框架和插件系统经常这样在运行时拼装类。
 class Counter:
     def __init__(self):
         self.value = 0
-
     def add(self, n):
         self.value += n
         return self.value
 
-
 c = Counter()
+
+# self 不是关键字，第一个参数换成 this 也一样成立
+
+# 两种调用等价
 print(c.add(2))              # 2
-print(Counter.add(c, 2))     # 4，等价写法
+print(Counter.add(c, 2))     # 4，c.value 从 2 变成 4
+
+# c.add 是绑定方法，内部持有 c
 print(c.add.__self__ is c)   # True
+print(c.add.__func__ is Counter.add)   # True
+print(type(c.add))           # <class 'method'>   绑定方法（函数 + 实例）
+print(type(Counter.add))     # <class 'function'>  原始函数 (不绑定)
+
+# 描述符在起作用
+print(hasattr(Counter.add, '__get__'))  # True
+# 手动调用 __get__，等价于 c.add
+bound = Counter.add.__get__(c, Counter)
+print(bound(2))              # 6，和 c.add(2) 效果一样
+print(bound.__self__ is c)   # True
 ```
 
-每次访问 `c.add` 都会新建绑定方法对象，所以 `c.add is c.add` 为 `False`，但底层函数是同一个。函数只有作为**类属性**时才会绑定；把函数赋给实例不会自动获得 `self`。`self` 名字可以换，但类方法统一用 `cls` 是团队约定。
+> [!TIP]
+> 每次访问 `c.add` 都会新建绑定方法对象，所以 `c.add is c.add` 为 `False`，但底层函数是同一个。函数只有作为**类属性**时才会绑定；把函数赋给实例不会自动获得 `self`。`self` 名字可以换，但类方法统一用 `cls` 是团队约定。
 
 ## 3. 实例属性与类属性
 
-类属性写在类体里，所有实例共享；实例属性在 `__init__` 里用 `self.xxx = ...` 创建，每个实例各有一份。读取时先查实例 `__dict__`，再去类的 MRO 上找。
+类属性写在类体里，所有实例共享；实例属性在 `__init__` 里用 `self.xxx = ...` 创建，每个实例各有一份。读取时先查实例 `__dict__`，再去类的 MRO(方法解析顺序)上找。
 
 ```python
 class Dog:
@@ -131,8 +144,6 @@ a, b = Dog(), Dog()
 a.add_trick('坐下')
 print(b.tricks)  # ['坐下']，b 也“学会”了
 ```
-
-在 `__init__` 里为每个实例新建一份即可。对实例赋值会遮蔽类属性：`d.species = '狼'` 只改 `d`，`Dog.species` 仍是 `犬科`。要改共享的计数，必须写 `Dog.count += 1`；写成 `self.count += 1` 只会在实例上新建一个 `count`。
 
 ## 4. 构造与初始化
 
@@ -216,12 +227,14 @@ print(Circle.__doc__)  # 表示一个圆。
 help(Circle)           # 打印类说明和方法列表
 ```
 
-类体不是闭包，方法里不能直接访问类体中的名字。上面的 `pi` 在 `area` 里必须写成 `self.pi`，写裸 `pi` 会得到 `NameError`。
+> [!TIP]
+> 类体不是闭包，方法里不能直接访问类体中的名字。上面的 `pi` 在 `area` 里必须写成 `self.pi`，写裸 `pi` 会得到 `NameError`。
 
 ### 5.2 `__slots__` 的用途与限制
 
 ```python
 class Point:
+    # 显式声明这个类的实例允许拥有哪些属性。它的核心价值是省内存，代价是牺牲灵活性。
     __slots__ = ('x', 'y')
 
     def __init__(self, x, y):
@@ -247,22 +260,24 @@ print(hasattr(p, '__dict__'))  # False
 
 ## 6. 对象身份与比较
 
-[width(11,30,59)]
+[width(11,41,48)]
 
-| 写法   | 比较什么                  | 什么时候用                               |
-| :----- | :------------------------ | :--------------------------------------- |
-| `is`   | 是否是同一个对象          | 与 `None`、`True`、`False`、哨兵对象比较 |
-| `==`   | 值是否相等，调用 `__eq__` | 业务意义上的“**相等**”                   |
-| `id()` | 对象生命周期内唯一的整数  | 调试、确认是否指向同一个对象             |
+| 写法   | 比较什么                            | 什么时候用                                               |
+| :----- | :---------------------------------- | :------------------------------------------------------- |
+| `is`   | 是否是同一个对象                    | 判断 `None`、`True`、`False`、哨兵等单例，或确认同一对象 |
+| `==`   | 调用 `__eq__`，用户类默认按身份比较 | 业务意义上的“**相等**”                                   |
+| `id()` | 对象生命周期内唯一的整数            | 调试、确认是否指向同一个对象                             |
 
 ```python
 a = [1, 2]
 b = [1, 2]
 c = a
 print(a == b, a is b, a is c)  # True False True
+print(id(a) == id(c))          # True，c 和 a 是同一对象
+print(id(a) == id(b))          # False，值相同但不是同一对象
 ```
 
-用户类默认的 `__eq__` 就是身份比较：
+`list` 等内置类型实现了按值比较的 `__eq__`，所以 `a == b` 为 `True`；用户类默认继承 `object.__eq__`，效果就是身份比较，内容相同的两个实例并不相等：
 
 ```python
 class User:
@@ -359,11 +374,3 @@ class Money:
 
 print(len({Money(10), Money(10)}))  # 1
 ```
-
-### 7.6 还有哪些容易踩的坑？
-
-- **共享可变类属性**：`class A: items = []` 被所有实例共享，放到 `__init__`。
-- **默认参数只在定义时求值**：`def __init__(self, items=[])` 同样会跨实例共享。
-- **`__init__` 返回值**：写了 `return value` 会报 `TypeError`，构造器只能隐式返回实例。
-- **`__slots__` 不是银弹**：失去动态属性，与多继承、弱引用也有兼容问题。
-- **比较用 `is` 还是 `==`**：默认 `==` 就是身份比较，重写 `__eq__` 后才有值语义。

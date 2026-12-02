@@ -33,7 +33,8 @@ print(Dog('旺财', '柴犬').speak())  # 旺财 发出声音：汪汪
 print(isinstance(Dog('旺财', '柴犬'), Animal))  # True
 ```
 
-子类自动拥有父类的属性和方法；在子类里重新定义同名方法叫**方法重写**（override）。`Dog.speak` 先调用 `super().speak()`，再追加自己的内容，这是**扩展而非替换**。完全不调用父类实现不是禁止，但调用方如果依赖父类行为，就可能被破坏。
+> [!TIP]
+> 子类自动拥有父类的属性和方法；在子类里重新定义同名方法叫**方法重写**（override）。
 
 ## 2. MRO 与 C3 线性化
 
@@ -62,10 +63,6 @@ print([cls.__name__ for cls in D.__mro__])
 print(D().who())  # B
 ```
 
-`D().who()` 找到 `B` 的实现，因为 `B` 在 MRO 中排在 `C` 前面。`D.__mro__` 是元组，`D.mro()` 返回同样的列表。
-
-当父类顺序无法同时满足局部优先级和单调性时，类的创建会直接失败，抛出 `TypeError: Cannot create a consistent MRO`。这不是运行时才炸，而是执行 `class` 语句时就报错；遇到它先检查继承顺序是否自相矛盾。
-
 ## 3. super() 的正确用法
 
 `super()` 返回一个代理，属性查找从**当前类在 MRO 中的下一个类**开始，不是简单地“**找父类**”。
@@ -86,10 +83,6 @@ class Dog(Animal):
 d = Dog('旺财', '柴犬')
 print(d.name, d.energy, d.breed)  # 旺财 100 柴犬
 ```
-
-`super(Dog, self).__init__(name)` 是显式写法，效果相同，但类名改名时要同步修改。直接写 `Animal.__init__(self, name)` 看起来也能跑，却会跳过 MRO 中的兄弟类，菱形继承下可能重复或漏调用——这正是 `super()` 存在的意义。
-
-零参数的 `super()` 依赖编译器为方法生成的 `__class__` 闭包，只能在类体内的方法中使用。在 `classmethod` 里它同样有效，代理会绑定到 `cls`。
 
 ### 3.1 协作式多继承
 
@@ -117,9 +110,7 @@ class User(LoggerMixin, TimestampMixin):
 u = User('Ada')  # 先设置 created，再由 LoggerMixin 打印 [LOG] 创建 User
 ```
 
-`User` 的 MRO 是 `User → LoggerMixin → TimestampMixin → object`。`User` 调 `super()`，进 `LoggerMixin`；它再调 `super()`，进 `TimestampMixin`；最后到 `object`，然后逐层返回。每个类都只出现一次。
-
-链条末端是 `object.__init__`，它不接受多余参数。所以最外层要确保传下去的关键字参数已经被某个类消费掉，否则会得到 `TypeError`。
+`User` 的 MRO 是 `User → LoggerMixin → TimestampMixin → object`。`User` 调 `super()`，进 `LoggerMixin`；它再调 `super()`，进 `TimestampMixin`；最后到 `object`，然后逐层返回，链条末端是 `object.__init__`，它不接受多余参数。所以最外层要确保传下去的关键字参数已经被某个类消费掉，否则会得到 `TypeError`。
 
 ## 4. 多态、鸭子类型与类型检查
 
@@ -141,15 +132,37 @@ print(issubclass(Dog, Animal))  # True
 print(isinstance(True, int))    # True，bool 是 int 的子类
 ```
 
-`collections.abc` 等抽象基类支持**虚拟子类注册**：调用 `Sequence.register(MyRange)` 之后，`isinstance(MyRange(), Sequence)` 为 `True`，即使 `MyRange` 没有继承 `Sequence`。注册只影响 `isinstance`/`issubclass`，不会改变 MRO，也不会带来 `index`、`count` 这些 mixin 方法。细节见 [抽象基类与协议](/pythonBasics/oop/abcAndProtocols)。
-
 ## 5. 多继承、mixin 与类钩子
 
 ### 5.1 mixin 模式
 
-mixin 是只提供一小块能力、通常不单独实例化的类，习惯以 `Mixin` 结尾。它适合放日志、序列化、权限检查这类横切功能，不应该和主类争抢同一个属性。
+mixin 是只提供一小块能力、通常不单独实例化的类，习惯以 `Mixin` 结尾。它适合放日志、序列化、权限检查这类横切功能，不应该和主类争抢同一个属性，mixin 通常没有自己的`__init__`，或者只写协作式`__init__(**kwargs)`并调用`super()`。如果mixin需要保存状态，优先用组合，而不是继续往继承链上堆。
 
-好的 mixin 通常没有自己的 `__init__`，或者只写协作式 `__init__(**kwargs)` 并调用 `super()`。如果 mixin 需要保存状态，优先用组合，而不是继续往继承链上堆。
+```python
+import json
+
+
+class LogMixin:
+    def log(self, message):
+        print(f'[{type(self).__name__}] {message}')
+
+
+class JsonMixin:
+    def to_json(self):
+        return json.dumps(self.__dict__, ensure_ascii=False)
+
+
+class User(LogMixin, JsonMixin):
+    def __init__(self, name):
+        self.name = name
+
+
+u = User('Ada')
+u.log('登录成功')   # [User] 登录成功
+print(u.to_json())  # {"name": "Ada"}
+```
+
+`User` 的 MRO 是 `User → LogMixin → JsonMixin → object`；两个 mixin 都没有 `__init__`，所以构造链直接穿过它们，字段由 `User` 自己初始化。
 
 ### 5.2 菱形继承与 super 协作链
 
@@ -177,7 +190,8 @@ class D(B, C):
 print(D().ping())  # ['D', 'B', 'C', 'A']
 ```
 
-这条链上 `A.ping` 只执行一次。如果每个类都写 `A.ping(self)`，在菱形结构里 `A` 会被调用两次，状态可能被重复修改。`super()` 的意义不是“**调用父类**”，而是“**继续走 MRO**”。
+> [!WARNING]
+> `super()` 的意义不是“**调用父类**”，而是“**继续走 MRO**”。
 
 ### 5.3 `__init_subclass__` 与类注册表
 
@@ -203,7 +217,8 @@ class CsvPlugin(Plugin):
 print(list(Plugin.registry))  # ['JsonPlugin', 'CsvPlugin']
 ```
 
-它比元类轻量，能拿到子类对象，但拿不到类体内部的细节。需要改命名空间、拦截属性定义时，才轮到元类。
+> [!TIP]
+> 它比元类(创建类的类)轻量，能拿到子类对象，但拿不到类体内部的细节。需要改命名空间、拦截属性定义时，才轮到元类，type 是默认元类。
 
 ## 6. 组合优于继承
 
@@ -235,9 +250,8 @@ print(Car().start())  # 汽车：引擎启动
 | 变化方式 | 父类稳定，子类只改少量行为 | 部件可替换、可独立测试       |
 | 代价     | 父类改动影响所有子类       | 需要多写转发代码             |
 
-经典反例是 `class Stack(list)`：继承把 `append`、`insert`、`sort` 全部暴露给使用者，栈“**只能从一端进出**”的约束形同虚设。用组合包一个内部列表，只暴露 `push`、`pop`、`peek`，语义才受控。
-
-判断标准很简单：如果你说不清“**子类是一种父类**”，或者子类只需要父类的一两个方法，就用组合。
+> [!TIP]
+> 如果你说不清“**子类是一种父类**”，或者子类只需要父类的一两个方法，就用组合。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -260,7 +274,7 @@ print([cls.__name__ for cls in D.mro()])
 
 不完全是。`super()` 沿 MRO 找“**下一个**”实现，在多继承里可能不是直接父类。协作式多继承要求每一层都调用 `super()` 并把 `**kwargs` 继续传下去。
 
-```python
+```py
 class Base:
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -274,29 +288,45 @@ class Child(Base):
 
 ### 7.3 什么时候该用 mixin？
 
-mixin 用来提供一小块可复用能力，通常无状态或只依赖协作式初始化；它不该承担完整的 is-a 关系，也不该假设自己排在 MRO 的哪个位置。
+mixin 回答的是“**这个类还能做什么**”，而不是“**这个类是什么**”。它适合横切关注点，不承担完整的 is-a 关系。判断一块能力该不该做成 mixin，可以看三条：
+
+- **是横切能力**：日志、序列化、缓存、重试、审计、权限检查，和主类的业务逻辑无关；
+- **能独立叠加**：换一个主类照样能用，和主类之间没有固定的 is-a 关系；
+- **不抢主类的命名空间**：方法名、属性名不会和主类或其他 mixin 冲突。
 
 ```python
+import json
+
+
 class JsonMixin:
     def to_json(self):
-        import json
-
-        return json.dumps(self.__dict__)
+        return json.dumps(self.__dict__, ensure_ascii=False)
 
 
-class User(JsonMixin):
-    def __init__(self, name):
+class TimestampMixin:
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.created_at = '2026-01-01'
+
+
+class User(JsonMixin, TimestampMixin):
+    def __init__(self, name, **kwargs):
+        super().__init__(**kwargs)
         self.name = name
 
 
-print(User('Ada').to_json())  # {"name": "Ada"}
+u = User('Ada')
+print(u.created_at)  # 2026-01-01
+print(u.to_json())   # {"created_at": "2026-01-01", "name": "Ada"}
+print([cls.__name__ for cls in User.__mro__])
+# ['User', 'JsonMixin', 'TimestampMixin', 'object']
 ```
 
 ### 7.4 继承和组合怎么选？
 
 子类确实是父类的一种特化、并且愿意完整继承父类接口时用继承；只是“**拥有**”另一个对象的能力时用组合。拿不准时优先组合，耦合更低。
 
-```python
+```py
 class Engine:
     def start(self):
         return '引擎启动'
@@ -309,32 +339,51 @@ class Car:
 
 ### 7.5 鸭子类型、ABC 和 Protocol 怎么选？
 
-鸭子类型最灵活但无静态保障；ABC 通过继承强制接口，适合框架内部；Protocol 是结构化接口，适合给第三方对象做类型标注。约束越强，运行时保障越多，耦合也越重。
+三者不是互斥的，可以同时出现：框架内部的核心层次用 ABC 约束，对外暴露的依赖用 Protocol 描述，临时脚本或完全动态的插件只靠鸭子类型。区别主要在**要不要显式继承**、**什么时候检查**：
+
+- **鸭子类型**：不要求继承，运行时只看对象有没有需要的方法。最灵活、耦合最低，但错误只有真正调用时才暴露，IDE 和类型检查器也给不了提示；适合小脚本、动态插件、测试替身。
+- **ABC**：用 `abc.ABC` 和 `@abstractmethod` 显式声明接口，子类没实现抽象方法就无法实例化，`isinstance` 也能识别。约束强、错误出现得早，但要求对方继承你的类，跨库或第三方对象很难接入；适合框架内部的稳定层次。
+- **Protocol**：用 `typing.Protocol` 定义结构，任何具有对应方法的类都算匹配，不需要继承。由 mypy、pyright 这类类型检查器静态校验，运行时完全不强制；加 `@runtime_checkable` 后可以用于 `isinstance`，但只检查方法名是否存在，不检查签名、参数和返回类型。适合给第三方对象做标注、解耦库与库之间的依赖。
+
+约束越强，运行时保障越多，耦合也越重。选择时可以简单记：需要运行时保障、且能要求对方继承 → ABC；只做静态检查、不想强迫继承 → Protocol；完全动态、写起来优先 → 鸭子类型。
 
 ```python
-from typing import Protocol
+from abc import ABC, abstractmethod
+from typing import Protocol, runtime_checkable
 
 
-class Quacker(Protocol):
-    def quack(self) -> str: ...
-
-
+# 1. 鸭子类型：只要对象有 quack()，就能传进来
 class Duck:
     def quack(self) -> str:
         return '嘎'
 
 
-def noise(x: Quacker) -> str:
+# 2. ABC：必须显式继承并实现抽象方法
+class Quacker(ABC):
+    @abstractmethod
+    def quack(self) -> str: ...
+
+
+class RubberDuck(Quacker):
+    def quack(self) -> str:
+        return '吱'
+
+
+# 3. Protocol：结构匹配即可，不需要继承
+@runtime_checkable
+class CanQuack(Protocol):
+    def quack(self) -> str: ...
+
+
+def noise(x: CanQuack) -> str:
     return x.quack()
 
 
-print(noise(Duck()))  # 嘎
+print(noise(Duck()))                  # 嘎
+print(noise(RubberDuck()))            # 吱
+print(isinstance(Duck(), CanQuack))   # True
+# class Broken(Quacker): pass
+# Broken()  # TypeError: Can't instantiate abstract class Broken ...
 ```
 
-### 7.6 还有哪些容易踩的坑？
-
-- **忘调 `super().__init__()`**：父类初始化被跳过，状态不完整。
-- **菱形继承不协作**：每一层都调用 `super()`，参数用 `**kwargs` 透传。
-- **用继承表达 has-a**：把“**拥有**”写成“**是一种**”，接口会变得臃肿。
-- **重写破坏里氏替换**：子类不应改变父类的契约、抛出新异常或收窄参数。
-- **重写 `__eq__` 忘 `__hash__`**：对象会失去可哈希性，影响字典和集合。
+`Duck` 和 `RubberDuck` 都没有继承 `CanQuack`，但都满足协议；ABC 那条路线则必须显式继承，否则抽象方法检查不会生效。

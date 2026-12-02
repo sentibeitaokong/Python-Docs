@@ -99,8 +99,6 @@ c = Countdown(3)
 print(list(c), list(c))  # [3, 2, 1] []
 ```
 
-只有 `__getitem__` 时，`for` 也会从下标 0 开始取到 `IndexError`，这是旧式序列协议的兼容行为，不建议依赖。
-
 ## 3. 比较协议与哈希契约
 
 `__eq__` 决定 `==`，`__hash__` 决定能否放进 `set` 或作为 `dict` 的键。两者必须遵守：**a == b 时，hash(a) 必须等于 hash(b)**；反过来不要求。
@@ -148,7 +146,8 @@ print(sorted([Version((1, 10)), Version((1, 2))]))
 # [Version(parts=(1, 2)), Version(parts=(1, 10))]
 ```
 
-`dataclass(frozen=True)` 顺便提供了 `__eq__` 和 `__hash__`，`total_ordering` 再补上 `<=`、`>`、`>=`。
+> [!TIP]
+> `dataclass(frozen=True)` 提供了 `__eq__` 和 `__hash__`，`total_ordering` 再补上 `<=`、`>`、`>=`比较运算符。
 
 ## 4. 算术协议与 NotImplemented
 
@@ -160,16 +159,19 @@ class Vector:
         self.x, self.y = x, y
 
     def __add__(self, other):
+        # v + w：类型不支持就返回 NotImplemented，让 Python 去试 w.__radd__(v)
         if not isinstance(other, Vector):
             return NotImplemented
         return Vector(self.x + other.x, self.y + other.y)
 
     def __radd__(self, other):
-        if other == 0:  # 支持 sum()，它的起点是 0
+        # 0 + v 和 sum([v, w])：sum 的起点是 0
+        if other == 0:
             return self
         return NotImplemented
 
     def __iadd__(self, other):
+        # v += w：原地修改并返回 self；不实现时会退化成 v = v + w
         if not isinstance(other, Vector):
             return NotImplemented
         self.x += other.x
@@ -177,17 +179,16 @@ class Vector:
         return self
 
     def __mul__(self, scale):
+        # v * 3：只接受数字标量
         if not isinstance(scale, (int, float)):
             return NotImplemented
         return Vector(self.x * scale, self.y * scale)
 
-    __rmul__ = __mul__
+    __rmul__ = __mul__  # 3 * v 也能用，复用同一个实现
 
     def __repr__(self):
         return f'Vector({self.x!r}, {self.y!r})'
 ```
-
-`v + w` 走 `__add__`，`3 * v` 走 `__rmul__`，`sum([v, w])` 先遇到 `0 + v`，由 `__radd__` 接住。`__iadd__` 不实现时，`v += w` 会退化成 `v = v + w`，重新绑定一个新对象；实现了就应当返回 `self`，表示原地修改。
 
 [width(29,71)]
 
@@ -215,7 +216,50 @@ print(Adder(5)(3))  # 8
 
 `bool(obj)` 先找 `__bool__`；没有就找 `__len__`，长度为 0 视为假；两者都没有则恒为真。所以一个实现 `__len__` 的空容器自动为假。`__bool__` 必须返回真正的 `bool`，返回 `1` 会得到 `TypeError: __bool__ should return bool, returned int`。
 
+```python
+class Box:
+    def __init__(self, items):
+        self._items = list(items)
+
+    def __len__(self):
+        return len(self._items)
+
+
+print(bool(Box([])))      # False，回退到 __len__
+print(bool(Box(['A'])))   # True
+
+
+class EmptyBox(Box):
+    def __bool__(self):
+        return False
+
+
+print(bool(EmptyBox(['A'])))  # False，__bool__ 优先于 __len__
+
+# class Bad:
+#     def __bool__(self):
+#         return 1
+# bool(Bad())  # TypeError: __bool__ should return bool, returned int
+```
+
 f-string 的格式说明符会传给 `__format__`；不实现时，空格式回退到 `str()`，非空格式报错。需要自定义输出时，在 `__format__` 里按 `spec` 分支返回字符串，再交给 `format()` 处理对齐和宽度。
+
+```python
+class Distance:
+    def __init__(self, meters):
+        self.meters = meters
+
+    def __format__(self, spec):
+        if spec == 'km':
+            return f'{self.meters / 1000:.2f} km'
+        return format(self.meters, spec)  # 其余格式交给数字本身
+
+
+d = Distance(1500)
+print(f'{d}')         # 1500
+print(f'{d:km}')      # 1.50 km
+print(f'{d:>8.1f}')   #   1500.0
+```
 
 `with` 依赖 `__enter__` 和 `__exit__`。`as` 绑定的是 `__enter__` 的返回值；`__exit__` 返回 `True` 会吞掉异常，返回 `False` 或 `None` 则让异常继续传播。
 
@@ -239,8 +283,6 @@ print(t.elapsed > 0)  # True
 ```
 
 `__exit__` 的三个参数是异常类型、异常实例和 traceback，更多细节见 [上下文管理器](/pythonBasics/functions/contextManagers)。
-
-`__slots__` 不是魔术方法，但会影响属性存储：没有 `__dict__` 后，依赖实例字典的 `cached_property` 会失效，而 `__getattr__` 仍然只在常规查找失败后触发。
 
 ## 6. 属性访问钩子
 
@@ -271,7 +313,8 @@ obj = Lazy()
 print(obj.data)  # 加载数据，然后 [1, 2, 3]
 ```
 
-`__getattr__` 里访问 `self.xxx` 要小心：如果 `xxx` 也不存在，会再次触发自己，形成无限递归。需要绕过时用 `object.__getattribute__(self, name)` 或直接读 `self.__dict__`。
+> [!TIP]
+> `__getattr__` 里访问 `self.xxx` 要小心：如果 `xxx` 也不存在，会再次触发自己，形成无限递归。需要绕过时用 `object.__getattribute__(self, name)` 或直接读 `self.__dict__`。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -347,11 +390,3 @@ class Money:
             return NotImplemented
         return self.amount == other.amount
 ```
-
-### 7.6 还有哪些容易踩的坑？
-
-- **`__eq__`/`__hash__` 契约**：相等对象哈希必须相同，可变对象别实现 `__hash__`。
-- **`__getattr__` 递归**：内部访问属性时用 `object.__getattribute__` 或 `super()`，避免无限递归。
-- **`__getattr__` 掩盖 bug**：对未知属性应当抛 `AttributeError`，不要返回 `None`。
-- **`__bool__` 与 `__len__`**：同时存在时 `__bool__` 优先；`__len__` 必须返回非负整数。
-- **比较方法不全**：实现 `__lt__` 等比较时用 `functools.total_ordering` 补齐。

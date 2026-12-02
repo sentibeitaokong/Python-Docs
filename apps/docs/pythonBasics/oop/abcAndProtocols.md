@@ -43,9 +43,9 @@ print(round(Circle(1).area(), 2))  # 3.14
 # Shape()  # TypeError: Can't instantiate abstract class Shape
 ```
 
-错误发生在**实例化**时，而不是定义子类时。只实现一部分方法的子类仍然可以定义，但同样不能实例化，`TypeError` 会列出还缺哪些抽象方法。
-
-抽象方法的判定依据是方法上的 `__isabstractmethod__` 属性；只有 `ABCMeta`（`ABC` 的元类）会在实例化时检查。普通类里写 `@abstractmethod` 没有强制力。
+> [!WARNING]
+> 错误发生在**实例化**时，而不是定义子类时。只实现一部分方法的子类仍然可以定义，但同样不能实例化，`TypeError` 会列出还缺哪些抽象方法。
+> 抽象方法的判定依据是方法上的 `__isabstractmethod__` 属性；只有 `ABCMeta`（`ABC` 的元类）会在实例化时检查。普通类里写 `@abstractmethod` 没有强制力。
 
 ## 2. 抽象方法、抽象属性与模板方法
 
@@ -70,8 +70,6 @@ class Shape(ABC):
     @abstractmethod
     def from_config(cls, config): ...
 ```
-
-反过来写（`@abstractmethod` 在最外层）不会让属性或类方法变成抽象的，因为 `abstractmethod` 需要标记的是最内层的函数对象。
 
 ### 2.3 模板方法模式
 
@@ -152,8 +150,6 @@ print(list(reversed(d)))  # ['Q', 'K', 'A']
 print(d.index('Q'))       # 2
 ```
 
-继承 `Sequence` 也意味着承诺“**有序、可重复、按位置访问**”的语义。语义不符时，不要为了几个 mixin 方法硬继承。
-
 ## 4. 虚拟子类与结构化 isinstance
 
 调用 `register()` 可以把一个类登记为 ABC 的虚拟子类，不需要修改它的继承关系：
@@ -199,7 +195,7 @@ class File:
     def close(self):
         print('关闭')
 
-
+# 等同于Closeable.__subclasshook__(Closeable,File)
 print(issubclass(File, Closeable))  # True
 ```
 
@@ -212,37 +208,32 @@ print(issubclass(File, Closeable))  # True
 ```python
 from typing import Protocol, runtime_checkable
 
-
+# Protocol 基类：声明这是“协议”而不是“普通类”
+# runtime_checkable 让协议支持 isinstance/issubclass 运行时检查
 @runtime_checkable
 class SupportsClose(Protocol):
-    def close(self) -> None: ...
+    def close(self) -> None: ...  # 只声明成员，不提供实现
 
 
+# 没有继承 SupportsClose，只要方法匹配就满足协议
 class File:
     def close(self) -> None:
         print('关闭文件')
 
 
 def close_all(items: list[SupportsClose]) -> None:
+    # 参数按协议标注：任何有 close() 的对象都能传进来
     for item in items:
         item.close()
 
 
 close_all([File()])
-print(isinstance(File(), SupportsClose))  # True
+print(isinstance(File(), SupportsClose))  # True，运行时只检查成员名
 print(issubclass(File, SupportsClose))    # True，仅限方法成员
 ```
 
 > [!NOTE]
 > `File` 没有继承 `SupportsClose`，但结构上匹配，mypy、pyright 都接受它。协议本身不能实例化，`SupportsClose()` 会得到 `TypeError: Protocols cannot be instantiated`。
-
-`@runtime_checkable` 只让 `isinstance`/`issubclass` 能用，而且检查非常浅：
-
-- 只检查成员**名字是否存在**，不检查签名、参数类型和返回值；
-- 方法成员用 `hasattr` 判断，属性名叫 `close` 但不是可调用对象也会通过；
-- 带数据成员的协议，`isinstance` 从 Python 3.12 起才支持，之前直接 `TypeError`；`issubclass` 对数据协议仍然不支持。
-
-例如一个类把 `close` 写成字符串而非方法，`isinstance(obj, SupportsClose)` 仍然返回 `True`，直到真正调用 `obj.close()` 才暴露问题。
 
 ## 6. 名义类型与结构类型
 
@@ -256,19 +247,20 @@ print(issubclass(File, SupportsClose))    # True，仅限方法成员
 | 耦合       | 最低             | 实现方依赖基类           | 只依赖协议定义           |
 | 适合       | 小脚本、内部协作 | 框架、库、需要运行时分发 | 跨模块接口、静态类型项目 |
 
-选择顺序可以按这个来：
-
-1. 只是内部几个类协作，直接鸭子类型，别急着抽接口。
-2. 需要 `isinstance` 做分发、需要注册第三方类、或想复用 `collections.abc` 的 mixin，用 ABC。
-3. 想给静态检查器一个契约，又不想让实现方依赖你的基类，用 Protocol。
-
-ABC 和 Protocol 不互斥：协议可以继承 ABC，也可以在运行时配合 `register()` 使用。
+> [!TIP] 选择顺序
+>
+> - 只是内部几个类协作，直接鸭子类型，别急着抽接口。
+> - 需要 `isinstance` 做分发、需要注册第三方类、或想复用 `collections.abc` 的 mixin，用 ABC。
+> - 想给静态检查器一个契约，又不想让实现方依赖你的基类，用 Protocol。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
 ### 7.1 ABC 和 Protocol 有什么区别？
 
-ABC 是名义子类型：必须显式继承（或 `register`），否则 `isinstance` 不认；Protocol 是结构子类型：只要成员匹配就算，适合静态检查和第三方类型的适配。
+根本区别在**子类型怎么判定**：ABC 是名义子类型（nominal），Protocol 是结构子类型（structural）。
+
+- **ABC**：子类必须在声明时显式继承（或事后用 `register()` 登记），否则 `isinstance`/`issubclass` 不认；`@abstractmethod` 在实例化时检查，未实现全部抽象方法就抛 `TypeError`。运行时保障强，代价是实现方要依赖你的基类。
+- **Protocol**：不要求继承，成员（方法名、属性名）匹配就算数。它主要服务于静态类型检查器，运行时不强制；只有加 `@runtime_checkable` 后，才能用于 `isinstance`/`issubclass`，而且只检查成员是否存在，不校验签名、参数和返回类型。耦合最低，适合给第三方对象做适配。
 
 ```python
 from abc import ABC, abstractmethod
@@ -277,11 +269,30 @@ from typing import Protocol
 
 class Runner(ABC):
     @abstractmethod
-    def run(self): ...
+    def run(self) -> None: ...
 
 
 class HasRun(Protocol):
     def run(self) -> None: ...
+
+
+class Athlete:
+    def run(self) -> None:
+        print('跑')
+
+
+print(isinstance(Athlete(), Runner))  # False，ABC 要求显式继承
+
+# Protocol 默认不支持运行时检查，下面两行都会抛 TypeError
+# isinstance(Athlete(), HasRun)
+# issubclass(Athlete, HasRun)
+
+
+def start(x: HasRun) -> None:
+    x.run()
+
+
+start(Athlete())  # 静态检查通过；运行时不校验，能跑是因为它确实有 run()
 ```
 
 ### 7.2 抽象类能实例化吗？
@@ -356,11 +367,3 @@ class MySeq(Sequence):
 
 print(3 in MySeq([1, 2, 3]))  # True，__contains__ 由 mixin 提供
 ```
-
-### 7.6 还有哪些容易踩的坑？
-
-- **抽象方法没实现**：子类实例化时报 `TypeError`，用 `inspect.isabstract` 提前检查。
-- **抽象属性写法错误**：`@property` 和 `@abstractmethod` 的叠加顺序要正确。
-- **把 `register` 当继承**：虚拟子类拿不到方法，只影响类型判断。
-- **只靠 `runtime_checkable` 做校验**：它只查名字，不查行为。
-- **Protocol 成员定义不全**：结构匹配要覆盖实际使用到的全部成员。
