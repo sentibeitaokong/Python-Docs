@@ -1,0 +1,32 @@
+{
+  "index_name": "Python-Docs",
+  "start_urls": ["https://sentibeitaokong.github.io/Python-Docs/"],
+  "sitemap_urls": ["https://sentibeitaokong.github.io/Python-Docs/sitemap.xml"],
+  "sitemap_alternate_links": true,
+  "stop_urls": [],
+  "selectors": {
+    "lvl0": {
+      "selector": ".VPContent h1",
+      "global": true,
+      "default_value": "Documentation"
+    },
+    "lvl1": ".VPContent h2",
+    "lvl2": ".VPContent h3",
+    "lvl3": ".VPContent h4",
+    "lvl4": ".VPContent h5",
+    "text": ".VPContent p, .VPContent li",
+    "lang": {
+      "selector": "/html/@lang",
+      "type": "xpath",
+      "global": true
+    }
+  },
+  "custom_settings": {
+    "attributesForFaceting": [
+      "lang",
+      "tags",
+      "hierarchy.lvl0",
+      "hierarchy.lvl1"
+    ]
+  }
+}

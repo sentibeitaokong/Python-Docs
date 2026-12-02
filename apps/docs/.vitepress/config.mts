@@ -75,6 +75,11 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
     },
     base,
     title: 'Python 3 知识体系',
+    // DocSearch 爬虫按 sitemap 抓取；hostname 拼在页面相对路径前，
+    // 必须带上 base 和结尾斜杠，否则会丢掉 /Python-Docs 前缀。
+    sitemap: {
+      hostname: 'https://sentibeitaokong.github.io/Python-Docs/',
+    },
     description: 'Python 3 学习笔记与知识体系',
     // 首屏优化：withMermaid 把 <Mermaid> 静态挂进了 app 入口，VitePress 会把
     // app chunk 的 dynamicImports 一并写成 modulepreload，于是每个页面（含首页）都以
@@ -157,28 +162,52 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
         text: '为此页提供修改建议',
       },
       search: {
-        provider: 'local',
+        provider: 'algolia',
         options: {
+          appId: 'DFG51LWWFT',
+          apiKey: '98ea2af90689dc9dec65ee8640227894',
+          indexName: 'Python-Docs',
+          placeholder: '搜索文档',
           translations: {
             button: {
               buttonText: '搜索文档',
               buttonAriaLabel: '搜索文档',
             },
             modal: {
-              noResultsText: '无法找到相关结果',
-              resetButtonTitle: '清除查询条件',
-              resetButtonAriaLabel: '清除查询条件',
-              cancelButtonText: '取消',
-              cancelButtonAriaLabel: '取消',
+              searchBox: {
+                resetButtonTitle: '清除查询条件',
+                resetButtonAriaLabel: '清除查询条件',
+                cancelButtonText: '取消',
+                cancelButtonAriaLabel: '取消',
+              },
+              startScreen: {
+                recentSearchesTitle: '搜索历史',
+                noRecentSearchesText: '没有搜索历史',
+                saveRecentSearchButtonTitle: '保存至搜索历史',
+                removeRecentSearchButtonTitle: '从搜索历史中移除',
+                favoriteSearchesTitle: '收藏',
+                removeFavoriteSearchButtonTitle: '从收藏中移除',
+              },
+              errorScreen: {
+                titleText: '无法获取结果',
+                helpText: '你可能需要检查你的网络连接',
+              },
               footer: {
                 selectText: '选择',
                 navigateText: '切换',
                 closeText: '关闭',
+                searchByText: '搜索提供者',
+              },
+              noResultsScreen: {
+                noResultsText: '无法找到相关结果',
+                suggestedQueryText: '你可以尝试查询',
+                reportMissingResultsText: '你认为该查询应该有结果？',
+                reportMissingResultsLinkText: '点击反馈',
               },
             },
           },
         },
-      }, //内置本地搜索，无需额外的 Algolia 索引
+      }, //支持使用 Algolia DocSearch 搜索站点文档
       lightModeSwitchTitle: '切换到白天主题', //用于自定义悬停时显示的浅色模式开关标题。
       darkModeSwitchTitle: '切换到黑夜主题', //用于自定义悬停时显示的深色模式开关标题。
       langMenuLabel: '切换语言',
