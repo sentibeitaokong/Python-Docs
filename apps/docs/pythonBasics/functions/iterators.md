@@ -4,14 +4,12 @@ outline: [2, 3]
 
 # 迭代器与可迭代对象 (Iterators and Iterables)
 
-`for` 循环能遍历列表、字典、文件、生成器，靠的是一套统一协议：可迭代对象负责“**能产出迭代器**”，迭代器负责“**逐个给出下一个值**”。把这两件事分清，很多“**为什么只能遍历一次**”的问题就自然消失了。
+`for` 循环能遍历列表、字典、文件、生成器，靠的是一套统一协议：可迭代对象负责“**能产出迭代器**”，迭代器负责“**逐个给出下一个值**”。
 
 > [!TIP] 相关阅读
 > 用 `yield` 创建迭代器的最简方式见 [生成器](/pythonBasics/functions/generators)；推导式与生成器表达式的写法见 [推导式](/pythonBasics/dataStructures/comprehensions)；容器本身的遍历特性见 [列表](/pythonBasics/dataStructures/list) 与 [字典](/pythonBasics/dataStructures/dict)；`for` 的语法基础见 [运算符与流程控制](/pythonBasics/basic/operatorsAndControlFlow)。
 
 ## 1. 可迭代对象 vs 迭代器
-
-这两个概念经常被混用，但职责不同：
 
 [width(15,49,36)]
 
@@ -30,7 +28,8 @@ print(isinstance(it, Iterator))  # True
 print(type(it))  # <class 'list_iterator'>
 ```
 
-可迭代对象不是迭代器：列表本身没有 `__next__`，每次 `iter(list)` 都返回一个新的迭代器。迭代器则通常是一次性的，自己就是自己的 `__iter__` 返回值。
+> [!TIP]
+> 可迭代对象不是迭代器：列表本身没有 `__next__`，每次 `iter(list)` 都返回一个新的迭代器。迭代器则通常是一次性的，自己就是自己的 `__iter__` 返回值。
 
 ## 2. for 循环的展开与 iter/next
 
@@ -53,10 +52,11 @@ it = iter([1])
 print(next(it))        # 1
 print(next(it, '结束'))  # 结束
 print(next(it, '结束'))  # 结束
-```
 
-> [!NOTE]
-> `for` 循环会正常结束于 `StopIteration`，但如果你在生成器内部手动 `next()` 并把 `StopIteration` 漏出去，Python 3.7+ 会把它转换成 `RuntimeError`，见 8.5 节。
+# iter(callable, sentinel)：反复调用 callable，直到返回 sentinel
+lines = iter(['第一行', '第二行', ''])
+print(list(iter(lambda: next(lines, ''), '')))  # ['第一行', '第二行']
+```
 
 ## 3. 自定义可迭代与迭代器
 
@@ -273,11 +273,3 @@ try:
 except RuntimeError as exc:
     print(exc)  # generator raised StopIteration
 ```
-
-### 8.6 还有哪些容易踩的坑？
-
-- **迭代器复用**：耗尽即空，要多次遍历先转列表。
-- **`zip` 静默截断**：长度不一致时用 `zip_longest` 或先校验。
-- **遍历中修改容器**：先复制或构造新容器。
-- **惰性工具返回迭代器**：`map`、`filter`、`zip`、`enumerate` 都是一次性的。
-- **`StopIteration` 泄漏**：生成器内用 `return` 表示结束。

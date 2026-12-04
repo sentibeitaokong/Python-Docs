@@ -11,6 +11,8 @@ outline: [2, 3]
 
 ## 1. 名字查找：LEGB 与 global/nonlocal
 
+### 1.1 LEGB 查找顺序
+
 Python 查找一个名字时，按 **L → E → G → B** 的顺序逐层搜索，找到就停：
 
 [width(14,24,62)]
@@ -35,7 +37,11 @@ def outer():
 outer()
 ```
 
-内层函数没有自己的 `x` 时，会用到外层的 `enclosing`；外层也没有，才轮到全局和内置。**赋值会让名字在编译期被判定为局部变量**，因此下面的代码在 `print(count)` 就抛 `UnboundLocalError`，而不是先读全局再赋值：
+内层函数没有自己的`x`时，会用到外层的 `enclosing`；外层也没有，才轮到全局和内置。
+
+### 1.2 赋值让名字变成局部变量
+
+**赋值会让名字在编译期被判定为局部变量**,因此下面的代码在`print(count)`就抛`UnboundLocalError`,而不是先读全局再赋值：
 
 ```python
 count = 0
@@ -47,6 +53,8 @@ def bump():
 bump()
 ```
 
+### 1.3 global 与 nonlocal
+
 要在函数内改写模块级变量，必须声明 `global`；要改写外层函数的局部变量，必须声明 `nonlocal`：
 
 ```python
@@ -56,6 +64,10 @@ def bump():
     global count
     count += 1
 
+bump()
+bump()
+print(count)  # 2，改的是模块级变量
+
 def make_counter():
     count = 0
     def increment():
@@ -63,9 +75,14 @@ def make_counter():
         count += 1
         return count
     return increment
+
+counter = make_counter()
+print(counter())  # 1，改的是 make_counter 的局部变量
+print(counter())  # 2
 ```
 
-`nonlocal` 只向上找函数作用域，找不到绑定会在编译期报 `SyntaxError`；它不能指向全局或内置名字。`global` 能改全局状态，但会让数据流隐式化、测试变难、并发下更容易出错，能用返回值、参数或类实例替代时就不要用。模块级常量只读不写，根本不需要 `global`。
+> [!TIP]
+> `nonlocal` 只向上找函数作用域，找不到绑定会在编译期报 `SyntaxError`；它不能指向全局或内置名字。`global` 能改全局状态，但会让数据流隐式化、测试变难、并发下更容易出错，能用返回值、参数或类实例替代时就不要用。模块级常量只读不写，根本不需要 `global`。
 
 ## 2. 闭包是什么
 
@@ -133,7 +150,7 @@ print(username('ab'))     # False
 print(username('alice'))  # True
 ```
 
-闭包适合“**一个有状态的、只需一个入口的可调用对象**”。需要多个方法、需要被继承或序列化时，类更合适，见第 6 节。
+闭包适合“**一个有状态的、只需一个入口的可调用对象**”。需要多个方法、需要被继承或序列化时，类更合适。
 
 ## 4. 捕获的是变量：延迟绑定
 
@@ -149,14 +166,14 @@ print([f() for f in funcs])  # [2, 2, 2]
 
 三个 lambda 共用同一个 `i`；循环结束时 `i == 2`，调用时自然都返回 2。用列表推导式也一样，推导式有独立作用域，但三个 lambda 仍然共享那个作用域里的 `i`。
 
-修复方式一：用默认参数在**定义时**把当前值绑定进去。默认值在定义时求值，每个 lambda 得到自己的副本。
+- 用默认参数在**定义时**把当前值绑定进去。默认值在定义时求值，每个 lambda 得到自己的副本。
 
 ```python
 funcs = [lambda i=i: i for i in range(3)]
 print([f() for f in funcs])  # [0, 1, 2]
 ```
 
-修复方式二：用工厂函数，每次调用都创建一个新的闭包单元。
+- 用工厂函数，每次调用都创建一个新的闭包单元。
 
 ```python
 def make_func(i):
@@ -229,7 +246,7 @@ print(counter.increment())  # 11
 print(counter.count)        # 11，状态可见
 ```
 
-闭包和装饰器是同一套机制：装饰器用一个闭包保存原函数和配置，再返回包装后的函数。具体写法见 [装饰器](/pythonBasics/functions/decorators)。
+闭包和装饰器是同一套机制：装饰器用一个闭包保存原函数和配置，再返回包装后的函数。具体写法见[装饰器](/pythonBasics/functions/decorators)。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -267,35 +284,31 @@ print(c(), c())  # 1 2
 
 ### 7.3 闭包会导致内存泄漏吗？
 
-闭包通过 cell 持有外部变量指向的对象，只要闭包活着，这些对象就不会释放。长时间存活的闭包如果捕获了大对象，需要显式清理或改成只捕获必要的数据。
+闭包通过 cell 持有外部变量指向的对象，只要闭包活着，这些对象就不会释放。长时间存活的闭包如果捕获了大对象，需要显式清理或改成只捕获必要的数据：
+
+```python
+def make_reader():
+    data = list(range(1_000_000))  # 大对象被闭包捕获
+    def read(index):
+        return data[index]
+    return read
+
+reader = make_reader()
+print(reader.__code__.co_freevars)  # ('data',)，data 不可能被回收
+del reader                          # 闭包释放后，data 才能回收
+
+def make_total():
+    data = list(range(1_000_000))
+    total = sum(data)  # 只提取需要的值，不捕获 data
+    def get_total():
+        return total
+    return get_total
+
+get_total = make_total()
+print(get_total.__code__.co_freevars)  # ('total',)，data 已释放
+print(get_total())                      # 499999500000
+```
 
 ### 7.4 闭包和类怎么选？
 
 单一入口、少量状态、不需要继承和序列化时闭包更轻；需要多个方法、清晰的生命周期、可测试和可序列化时用类。
-
-### 7.5 怎么查看闭包捕获了哪些变量？
-
-`func.__code__.co_freevars` 是自由变量名，`func.__closure__` 是对应的 cell 元组，cell 的 `cell_contents` 是当前值，调试时很有用。
-
-```python
-def outer():
-    x = 1
-
-    def inner():
-        return x
-
-    return inner
-
-
-f = outer()
-print(f.__code__.co_freevars)          # ('x',)
-print(f.__closure__[0].cell_contents)  # 1
-```
-
-### 7.6 还有哪些容易踩的坑？
-
-- **循环闭包延迟绑定**：用默认参数或工厂函数固定当前值。
-- **把赋值当成修改**：在外层函数里给变量赋值会变成局部变量，需要 `nonlocal`。
-- **`global` 滥用**：优先通过参数传入、返回值传出，全局状态难以测试。
-- **闭包持有大对象**：只捕获真正需要的值，避免长期占用内存。
-- **别用闭包模拟复杂对象**：方法一多、状态一复杂，类的可读性更好。

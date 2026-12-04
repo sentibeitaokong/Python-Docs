@@ -11,6 +11,8 @@ outline: [2, 3]
 
 ## 1. 定义、调用与返回值
 
+### 1.1 定义与调用
+
 `def` 定义函数，函数名后是参数列表，冒号后是缩进的函数体。函数体在**调用时**才执行，定义时只是创建函数对象。
 
 ```python
@@ -20,6 +22,8 @@ def greet(name):
 print(greet('小明'))  # 你好，小明！
 print(greet.__name__)  # greet
 ```
+
+### 1.2 返回 `None` 与元组
 
 没有 `return`，或者只写 `return`，返回值都是 `None`。`print` 只是往标准输出写内容，它本身也返回 `None`，不能当成“**返回结果**”。`return a, b` 返回的是一个元组，可以原样接收，也可以解包：
 
@@ -32,7 +36,69 @@ low, high = min_max([3, 1, 4])
 print(low, high)  # 1 4
 ```
 
-返回值超过三四个时，元组解包会变得难读，改用 `dataclass`、`NamedTuple` 或字典更清楚。
+返回值超过三四个时，元组解包会变得难读：调用方得记住每个位置的顺序，`result[3]` 这样的下标也看不出含义，改用有名字的容器更清楚。
+
+### 1.3 用 `NamedTuple` 返回固定字段
+
+`NamedTuple` 本质上仍是元组，可以解包、可哈希、省内存，适合字段固定且只读的记录：
+
+```python
+from typing import NamedTuple
+
+class Box(NamedTuple):
+    left: float
+    top: float
+    width: float
+    height: float
+
+def bounding_box(points):
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return Box(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+box = bounding_box([(0, 0), (10, 4)])
+print(box.width, box.height)  # 10 4
+print(box[0])                 # 0，仍可按元组使用
+```
+
+### 1.4 用 `dataclass` 返回带默认值的记录
+
+`dataclass` 更适合需要默认值、校验、方法或可变字段的模型：
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass
+class User:
+    name: str
+    age: int
+    tags: list[str] = field(default_factory=list)
+
+def load_user(row):
+    return User(name=row['name'], age=int(row['age']))
+
+u = load_user({'name': 'Ada', 'age': '36'})
+print(u.name, u.age, u.tags)  # Ada 36 []
+```
+
+### 1.5 用字典返回结构不固定的数据
+
+字段结构不固定、需要动态增删或直接转 JSON 时，用字典更灵活，代价是没有类型检查和属性补全：
+
+```python
+def word_stats(text):
+    words = text.split()
+    return {
+        'count': len(words),
+        'unique': len(set(words)),
+        'longest': max(words, key=len),
+    }
+
+print(word_stats('a bb ccc bb'))  # {'count': 4, 'unique': 3, 'longest': 'ccc'}
+```
+
+> [!TIP]
+> 字段固定、要解包或要哈希用 `NamedTuple`；需要默认值、方法、校验用 `dataclass`；结构随数据变化、直接交给 JSON 或模板用字典。
 
 ## 2. 文档与类型注解
 
@@ -46,7 +112,7 @@ def divide(a: float, b: float) -> float:
 print(divide.__doc__)  # 返回 a / b，b 不能为 0。
 ```
 
-参数和返回值的注解写在名字后面，Python **不会在运行时检查**它们，也不会做类型转换；它们服务于阅读者、IDE 和 mypy / pyright。Python 3.9 起可直接写 `list[int]`，3.10 起可用 `int | None`。
+参数和返回值的注解写在名字后面，Python **不会在运行时检查**它们，也不会做类型转换；它们服务于阅读者、IDE 和 mypy / pyright。
 
 ```python
 def repeat(text: str, times: int = 2) -> str:
@@ -54,8 +120,6 @@ def repeat(text: str, times: int = 2) -> str:
 
 print(repeat(3, 2))  # 6，注解不参与运行，传错类型不会报错
 ```
-
-`from __future__ import annotations`（3.7+）把注解保存成字符串并推迟求值，便于写前向引用，也减少导入时的开销。需要真实类型对象时用 `typing.get_type_hints()` 解析；Python 3.14 起注解默认就是延迟求值。
 
 ## 3. 参数模型
 
@@ -173,6 +237,8 @@ def stamp_now(now=None):
 
 ## 4. 函数是一等对象
 
+### 4.1 赋值、传参与返回
+
 函数可以绑定到另一个名字、放进容器、作为参数传给别的函数，也可以作为返回值。接收函数或返回函数的函数叫高阶函数。
 
 ```python
@@ -196,7 +262,10 @@ double = make_multiplier(2)
 print(double(10))  # 20
 ```
 
-`make_multiplier` 返回的内部函数记住了 `n`，这就是闭包，机制见 [作用域与闭包](/pythonBasics/functions/closures)。
+> [!TIP]
+> `make_multiplier` 返回的内部函数记住了 `n`，这就是闭包，机制见 [作用域与闭包](/pythonBasics/functions/closures)。
+
+### 4.2 `lambda` 与一次性回调
 
 `lambda` 只能写单个表达式，适合作为 `key=` 或一次性回调；不能包含语句，不能写注解，也不适合赋给变量长期使用：
 
@@ -205,6 +274,8 @@ pairs = [('b', 2), ('a', 1)]
 pairs.sort(key=lambda p: p[0])
 print(pairs)  # [('a', 1), ('b', 2)]
 ```
+
+### 4.3 常用内置高阶函数
 
 [width(24,11,65)]
 
@@ -215,6 +286,22 @@ print(pairs)  # [('a', 1), ('b', 2)]
 | `sorted(it, key=)` | 列表   | 立即排序并返回新列表，稳定排序。      |
 | `any` / `all`      | 布尔值 | 任一为真 / 全部为真，遇到结果就短路。 |
 | `max` / `min`      | 元素   | 支持 `key=` 和 `default=`。           |
+
+```python
+nums = [3, 1, 4, 1, 5]
+
+print(list(map(lambda x: x * 2, nums)))        # [6, 2, 8, 2, 10]
+print(list(filter(lambda x: x > 2, nums)))     # [3, 4, 5]
+print(sorted(nums))                            # [1, 1, 3, 4, 5]
+print(sorted(nums, key=lambda x: -x))          # [5, 4, 3, 1, 1]
+print(any(x > 4 for x in nums))                # True
+print(all(x > 0 for x in nums))                # True
+print(max(nums), min(nums))                    # 5 1
+```
+
+`map`、`filter` 与迭代器的关系集中在 [迭代器与可迭代对象](/pythonBasics/functions/iterators) 里讲。
+
+### 4.4 `functools`：`partial` 与 `reduce`
 
 `functools.partial` 预先绑定部分参数，`functools.reduce` 把序列折叠成单个值；`reduce` 对空序列且没有初始值会抛 `TypeError`：
 
@@ -230,9 +317,9 @@ print(reduce(lambda a, b: a * b, [1, 2, 3, 4]))  # 24
 print(reduce(lambda a, b: a + b, [1, 2, 3], 10))  # 16
 ```
 
-`map`、`filter` 与迭代器的关系集中在 [迭代器与可迭代对象](/pythonBasics/functions/iterators) 里讲。
-
 ## 5. 递归
+
+### 5.1 基线条件与递归步骤
 
 递归函数直接或间接调用自己，必须有**基线条件**和**递归步骤**：
 
@@ -245,6 +332,8 @@ def factorial(n):
 print(factorial(5))  # 120
 ```
 
+### 5.2 递归深度与栈帧
+
 没有基线条件，或者基线条件永远达不到，会一直压栈直到 `RecursionError`。CPython 默认递归深度约 1000，可用 `sys.getrecursionlimit()` 查看，但不要为了跑通代码随意调大。
 
 Python **不做尾递归优化**。下面这个写法看起来是尾递归，每次调用仍然新增栈帧：
@@ -256,7 +345,28 @@ def factorial_tail(n, acc=1):
     return factorial_tail(n - 1, n * acc)  # 不会复用栈帧
 ```
 
-树的遍历、分治、回溯适合递归；深度不可控时改成循环或显式栈。有重复子问题时用 `functools.lru_cache` 记忆化，例如 `fib(50)` 可以从指数级降到线性。
+树的遍历、分治、回溯适合递归；深度不可控时改成循环或显式栈。
+
+### 5.3 记忆化：从指数级到线性
+
+有重复子问题时用 `functools.lru_cache` 记忆化，例如 `fib(50)` 可以从指数级降到线性：
+
+```python
+from functools import lru_cache
+
+def fib(n):  # 朴素递归：fib(50) 大约要算 2^50 次
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+@lru_cache(maxsize=None)  # 记忆化：每个 n 只计算一次
+def fib_cached(n):
+    if n < 2:
+        return n
+    return fib_cached(n - 1) + fib_cached(n - 2)
+
+print(fib_cached(50))  # 12586269025
+```
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 
@@ -314,11 +424,3 @@ print(no_return())  # None
 nums = ['10', '2', '1']
 print(sorted(nums, key=lambda s: int(s)))  # ['1', '2', '10']
 ```
-
-### 6.6 还有哪些容易踩的坑？
-
-- **可变默认参数**：用 `None` 占位，函数体内初始化。
-- **默认值只求值一次**：默认值是复杂表达式时，所有调用共享同一个结果。
-- **别修改可变实参**：函数内部修改传入的列表会影响调用方，需要时先复制。
-- **递归没有尾递归优化**：深度受 `sys.getrecursionlimit()` 限制，优先改写成循环。
-- **函数对象与调用结果**：`f` 是函数，`f()` 是结果；传回调时别提前调用。

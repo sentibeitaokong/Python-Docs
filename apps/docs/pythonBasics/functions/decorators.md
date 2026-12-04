@@ -61,14 +61,20 @@ print(add.__name__)           # add
 print(add.__doc__)            # 返回两数之和。
 ```
 
-去掉 `@functools.wraps(func)`，`add.__name__` 会变成 `wrapper`，`__doc__` 会变成 `None`。`wraps` 复制 `__module__`、`__name__`、`__qualname__`、`__doc__`、`__dict__`，并设置 `__wrapped__` 指回原函数；`inspect.signature()` 会顺着 `__wrapped__` 找到真实签名。
+`functools.wraps` 的具体作用：
 
-> [!WARNING]
-> 忘记 `wraps` 不只是“**名字不好看**”。依赖签名或注解的框架（FastAPI、pytest fixture、`functools.singledispatch`）会因此拿不到真实参数，报错往往离装饰器很远。
+[width(20,80)]
+
+| 作用               | 说明                                                                     |
+| :----------------- | :----------------------------------------------------------------------- |
+| 复制属性           | `__module__`、`__name__`、`__qualname__`、`__annotations__`、`__doc__`。 |
+| 更新 `__dict__`    | 用原函数的 `__dict__` 更新包装函数的 `__dict__`。                        |
+| 设置 `__wrapped__` | 指回原函数，`inspect.signature()` / `inspect.unwrap()` 可追溯真实签名。  |
+| 保持身份           | `help()`、文档生成、日志、pytest 等按函数名识别的场景看到的是原函数。    |
 
 ## 3. 带参数的装饰器
 
-装饰器本身要接收参数时，需要多一层函数：最外层收配置，中间层收被装饰的函数，最内层是真正的包装函数。
+装饰器本身要接收参数时,需要多一层函数:最外层收配置，中间层收被装饰的函数，最内层是真正的包装函数。
 
 ```python
 import functools
@@ -93,12 +99,10 @@ def unstable():
     print('尝试一次')
     raise ValueError('失败')
 
-# unstable()  # 打印两次“尝试一次”，然后抛出 ValueError
+unstable()  # 打印两次“尝试一次”，然后抛出 ValueError
 ```
 
 调用链是 `retry(times=2, delay=0)` 先返回 `decorator`，`decorator(unstable)` 再返回 `wrapper`。写成 `@retry` 而不加括号，`unstable` 会被当成 `times` 传进去，函数名随即被替换成 `decorator`，调用时会报参数错误。
-
-`@decorator` 与 `@decorator()` 是两种不同形态：前者直接装饰，后者先调用工厂再装饰。设计 API 时要明确选一种，不要指望同一个装饰器两种都能用。
 
 ## 4. 叠加顺序、类装饰器与方法
 
@@ -157,7 +161,9 @@ print(list(REGISTRY))  # ['JSONParser']
 
 ## 5. 常见实战
 
-**计时**：用 `try/finally` 保证函数抛异常时也能记录耗时，同时不要吞掉异常。
+### 5.1 计时
+
+用 `try/finally` 保证函数抛异常时也能记录耗时，同时不要吞掉异常。
 
 ```python
 import functools
@@ -181,7 +187,9 @@ def work():
 print(work())
 ```
 
-**缓存**：`functools.lru_cache` 按参数缓存返回值，`functools.cache`（3.9+）是不限容量的简写。参数必须可哈希；装饰实例方法时缓存会持有 `self`，长生命周期的对象容易泄漏内存。
+### 5.2 缓存
+
+`functools.lru_cache` 按参数缓存返回值，`functools.cache`是不限容量的简写。参数必须可哈希；装饰实例方法时缓存会持有 `self`，长生命周期的对象容易泄漏内存。
 
 ```python
 from functools import lru_cache
@@ -194,7 +202,9 @@ print(fib(40))                # 102334155
 print(fib.cache_info().hits)  # 大于 0，说明命中过缓存
 ```
 
-**权限校验**：把角色或权限名作为装饰器参数，在调用原函数之前检查，不通过就抛异常。
+### 5.3 权限与参数校验
+
+把角色或权限名作为装饰器参数，在调用原函数之前检查，不通过就抛异常。
 
 ```python
 def require(role):
@@ -217,7 +227,9 @@ print(delete({'roles': {'admin'}}, 7))  # 删除 7
 
 参数校验也是同样的位置：在调用原函数前检查 `args` / `kwargs`，不合法就抛 `ValueError` 或 `TypeError`。校验逻辑要尽量简单，复杂的业务校验更适合放在函数体内或单独的校验层。
 
-**单分派泛型**：`functools.singledispatch` 按第一个参数的类型选择实现，比一长串 `isinstance` 分支更清晰，也方便后续扩展：
+### 5.4 单分派泛型
+
+`functools.singledispatch` 按第一个参数的类型选择实现，比一长串 `isinstance` 分支更清晰，也方便后续扩展：
 
 ```python
 from functools import singledispatch
@@ -278,6 +290,10 @@ print(render(3), render([1, 2]), render('x'))  # 整数 3 [1, 2] x
 装饰 `async def` 函数时，包装函数也必须是 `async def` 并且 `await` 原函数。如果 wrapper 是普通函数，它返回的是协程对象，调用方拿到后还得再 await，语义就乱了。
 
 ```python
+import asyncio
+import functools
+import time
+
 def async_timer(func):
     @functools.wraps(func)
     async def wrapper(*args, **kwargs):
@@ -287,6 +303,16 @@ def async_timer(func):
         finally:
             print(f'{func.__name__} 耗时 {time.perf_counter() - start:.4f}s')
     return wrapper
+
+@async_timer
+async def fetch(url):
+    await asyncio.sleep(0.1)  # 模拟网络请求
+    return f'{url} 的内容'
+
+print(asyncio.run(fetch('https://example.com')))
+# 输出（耗时随机器波动）：
+# fetch 耗时 0.1002s
+# https://example.com 的内容
 ```
 
 > [!NOTE]
@@ -311,7 +337,7 @@ func = deco(func)
 
 不加的话 wrapper 会覆盖原函数的 `__name__`、`__doc__`、`__module__` 和签名信息，影响日志、调试、文档和依赖签名的框架。`wraps` 还会设置 `__wrapped__`，让 `inspect.signature` 穿透到原函数。
 
-```python
+```py
 import functools
 
 
@@ -347,6 +373,7 @@ def repeat(times):
 @repeat(3)
 def hello():
     print('hi')
+hello()
 ```
 
 ### 8.4 多个装饰器叠加时顺序是怎样的？
@@ -376,11 +403,3 @@ def deco(func):
 
     return wrapper
 ```
-
-### 8.6 还有哪些容易踩的坑？
-
-- **忘加 `functools.wraps`**：元数据和签名会丢失。
-- **带参数少写一层**：把配置和函数混在一起，调用时报 `TypeError`。
-- **wrapper 里吞异常**：除非明确要兜底，否则让异常继续传播。
-- **导入时做重活**：装饰器在模块导入时执行，网络请求、读文件会拖慢启动。
-- **有状态装饰器**：共享可变状态要加锁或改用类，注意并发安全。

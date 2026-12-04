@@ -66,11 +66,14 @@ with Tracer('区块') as t:
 # 离开 区块
 ```
 
-`__exit__` 里的 `exc` 是异常实例，`tb` 是 traceback；可以在这里记录日志、回滚事务，但记录完通常应返回 `False`，让上层知道出过错。
+> [!TIP]
+> `__exit__` 里的 `exc` 是异常实例，`tb` 是 traceback；可以在这里记录日志、回滚事务，但记录完通常应返回 `False`，让上层知道出过错。
 
 ## 3. 用类实现上下文管理器
 
-**文件**：`__init__` 只保存参数，真正打开文件放在 `__enter__`。这样打开失败时不会留下“**构造了一半**”的对象。
+### 3.1 文件
+
+`__init__` 只保存参数，真正打开文件放在 `__enter__`。这样打开失败时不会留下“**构造了一半**”的对象。
 
 ```python
 class ManagedFile:
@@ -85,17 +88,36 @@ class ManagedFile:
         return False
 ```
 
-**锁**：`threading.Lock` 本身就是一个实现了协议的类，进入时加锁、退出时释放，临界区抛异常也不会死锁。
+### 3.2 锁
+
+`threading.Lock` 本身就是一个实现了协议的类：`with lock:` 进入时调用 `acquire()`，离开时调用 `release()`，所以临界区即使抛异常也会释放锁。`acquire()` 默认阻塞，拿不到锁就一直等待。
 
 ```python
 import threading
 
+count = 0
 lock = threading.Lock()
-with lock:
-    shared_value += 1  # 临界区
+
+def add(n):
+    global count
+    for _ in range(n):
+        with lock:      # 拿不到锁就等待
+            count += 1  # 读-改-写不是原子操作
+
+threads = [threading.Thread(target=add, args=(100_000,)) for _ in range(4)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+
+print(count)  # 400000；去掉 with lock 通常会少于这个数
 ```
 
-**事务**：正常结束提交，异常时回滚，并且不吞掉异常。下面假设进入前已经开启了事务。
+`Lock` 不可重入：同一线程连续两次 `acquire()` 会死锁；需要在持锁期间再次获取同一把锁时，改用 `threading.RLock`。`RLock` 会记录持有者和重入次数，`release()` 的次数要与 `acquire()` 对应。
+
+### 3.3 事务
+
+正常结束提交，异常时回滚，并且不吞掉异常。下面假设进入前已经开启了事务。
 
 ```python
 class Transaction:
@@ -111,7 +133,9 @@ class Transaction:
         return False
 ```
 
-**计时器**：开始时间放在 `__enter__`，结束时间放在 `__exit__`，即使代码抛异常也能记录。
+### 3.4 计时器
+
+开始时间放在 `__enter__`，结束时间放在 `__exit__`，即使代码抛异常也能记录。
 
 ```python
 import time
@@ -342,11 +366,3 @@ with ExitStack() as stack:
     b = stack.enter_context(open('b.txt', 'w'))
 # 退出顺序：先关 b，再关 a
 ```
-
-### 8.6 还有哪些容易踩的坑？
-
-- **别在 `__exit__` 返回 `True`**：会静默吞掉异常。
-- **资源别在 `__init__` 获取**：进入和退出应成对出现在 `__enter__`/`__exit__`。
-- **`contextmanager` 的清理放 `finally`**：`yield` 之后的普通代码在异常时可能被跳过。
-- **一个实例别复用**：上下文管理器实例通常只用于一次 `with`，状态会残留。
-- **异步资源用 `async with`**：实现 `__aenter__`/`__aexit__`，不要混用同步协议。
