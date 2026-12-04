@@ -56,7 +56,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
     lang: 'zh-CN',
     vite: {
       optimizeDeps: {
-        include: ['viewerjs', 'mermaid'],
+        include: ['viewerjs'],
       },
       resolve: {
         alias: {
@@ -65,13 +65,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
           'markdown-it-any-block/styles.css': anyBlockStyles,
         },
       },
-    },
-    mermaid: {
-      startOnLoad: false,
-      securityLevel: 'loose',
-    },
-    mermaidPlugin: {
-      class: 'mermaid',
     },
     base,
     title: 'Python 3 知识体系',
@@ -192,7 +185,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
         options: {
           appId: 'DFG51LWWFT',
           apiKey: '98ea2af90689dc9dec65ee8640227894',
-          indexName: 'Python-D',
+          indexName: 'Python-Docs',
           placeholder: '搜索文档',
           translations: {
             button: {
@@ -236,7 +229,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
       }, //支持使用 Algolia DocSearch 搜索站点文档
       lightModeSwitchTitle: '切换到白天主题', //用于自定义悬停时显示的浅色模式开关标题。
       darkModeSwitchTitle: '切换到黑夜主题', //用于自定义悬停时显示的深色模式开关标题。
-      langMenuLabel: '切换语言',
       outline: {
         level: [2, 4],
         label: '页面导航',
