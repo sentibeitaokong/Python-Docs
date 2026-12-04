@@ -4,30 +4,35 @@
 //   https://dashboard.algolia.com/crawler → 选择 crawler → Editor
 // 这里保留一份副本方便 review / 回溯；改完需要同步到后台才会生效。
 //
-// 本文件由旧的 docsearch.json（legacy docsearch-scraper）迁移而来，
-// 键名映射见 https://docsearch.algolia.com/docs/migrating-from-legacy/
-//
 // appId 不是密钥；apiKey 是写入型密钥，后台已保存真实值，
-// 不要把真实 apiKey 提交到仓库，粘贴配置时保留后台里的那一行即可。
+// 切勿提交真实 apiKey 到仓库，粘贴配置时保留后台里的那一行即可。
 new Crawler({
   appId: 'DFG51LWWFT',
-  apiKey: '98ea2af90689dc9dec65ee8640227894',
+  apiKey: 'REPLACE_WITH_BACKEND_API_KEY',
+  indexPrefix: '',
+  rateLimit: 8,
+  maxDepth: 10,
+  maxUrls: 500,
+  schedule: 'at 03:00 every 1 day',
 
-  // 原 js_render: true
-  renderJavaScript: true,
+  // VitePress 静态站点关闭 JS 渲染更快更省额度；若有客户端异步正文再改为 true
+  renderJavaScript: false,
 
-  // 原 start_urls / sitemap_urls
   startUrls: ['https://sentibeitaokong.github.io/Python-Docs/'],
   sitemaps: ['https://sentibeitaokong.github.io/Python-Docs/sitemap.xml'],
+  discoveryPatterns: ['https://sentibeitaokong.github.io/Python-Docs/**'],
+  exclusionPatterns: ['https://sentibeitaokong.github.io/Python-Docs/404.html'],
+  ignoreCanonicalTo: false,
 
   actions: [
     {
-      // 原 index_name
       indexName: 'Python-Docs',
       pathsToMatch: ['https://sentibeitaokong.github.io/Python-Docs/**'],
       recordExtractor: ({ $, helpers }) => {
+        // 移除标题锚点、底部上下页导航与复制按钮，避免污染搜索结果
+        $('.header-anchor, .VPDocFooter, button.copy').remove()
+
         const records = helpers.docsearch({
-          // 原 selectors：lvl0 是 global + default_value，其余按标题层级取值
           recordProps: {
             lvl0: {
               selectors: '.VPContent h1',
@@ -37,20 +42,16 @@ new Crawler({
             lvl2: '.VPContent h3',
             lvl3: '.VPContent h4',
             lvl4: '.VPContent h5',
-            // 原 selectors.text
             content: '.VPContent p, .VPContent li',
           },
-          // 按标题聚合正文，避免一页产生过多记录
           aggregateContent: true,
-          // VitePress 1.6 内置的是 @docsearch/js v3，记录结构保持 v3
           recordVersion: 'v3',
         })
 
-        // 原 selectors.lang 是 xpath /html/@lang；helper 只能按文本取值，
-        // 这里用 Cheerio 读属性，再补到每条记录上（供 attributesForFaceting 使用）
-        const lang = $('html').attr('lang')
-        if (lang) {
-          for (const record of records) record.lang = lang
+        // 读取 <html lang="zh-CN"> 写入记录，与前端 facetFilters 对齐
+        const lang = $('html').attr('lang') || 'zh-CN'
+        for (const record of records) {
+          record.lang = lang
         }
 
         return records
@@ -58,8 +59,11 @@ new Crawler({
     },
   ],
 
-  // 注意：Crawler 只会在“新建索引”时应用这些初始化设置。
-  // 现有索引由旧爬虫创建，设置会沿用；若要强制应用，先删索引再重抓。
+  safetyChecks: {
+    beforeIndexPublishing: { maxLostRecordsPercentage: 30 },
+  },
+
+  // 注意：仅在“新建索引”时应用；修改此处后需先删旧索引再重抓才会生效
   initialIndexSettings: {
     'Python-Docs': {
       attributesForFaceting: ['type', 'lang', 'language', 'version'],
@@ -114,6 +118,8 @@ new Crawler({
       attributeCriteriaComputedByMinProximity: true,
       removeWordsIfNoResults: 'allOptional',
       separatorsToIndex: '_',
+      indexLanguages: ['zh', 'en'],
+      queryLanguages: ['zh', 'en'],
     },
   },
 })

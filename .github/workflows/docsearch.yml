@@ -1,22 +1,19 @@
 name: Algolia Crawler Indexing
 
 on:
-  # 等部署真的完成再抓：workflow_run 保证 Pages 已经部署成功，
-  # 避免爬到上一版页面（上一版若渲染失败就是空壳，nbHits 直接为 0）。
   workflow_run:
+    # 务必确认与部署 workflow 文件第一行的 name 完全一致（区分大小写）
     workflows: ['Deploy VitePress site to Pages']
     types: [completed]
     branches: [main]
-  workflow_dispatch: # 允许你在 GitHub 网页上手动点击运行按钮
+  workflow_dispatch:
 
-# 同一分支的新部署自动取消上一次仍在运行的触发任务
 concurrency:
   group: docsearch-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   reindex:
-    # deploy 失败时不浪费额度去抓旧内容（手动触发不受此限制）
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -26,13 +23,27 @@ jobs:
           CRAWLER_USER_ID: ${{ secrets.ALGOLIA_CRAWLER_USER_ID }}
           CRAWLER_API_KEY: ${{ secrets.ALGOLIA_CRAWLER_API_KEY }}
         run: |
-          # Pages 的 CDN 缓存需要一点时间收敛到新版本
+          if [ -z "$CRAWLER_ID" ] || [ -z "$CRAWLER_USER_ID" ] || [ -z "$CRAWLER_API_KEY" ]; then
+            echo "::error::缺少 ALGOLIA_CRAWLER_ID / USER_ID / API_KEY，请检查 GitHub Repository secrets 配置。"
+            exit 1
+          fi
+
+          # 等待 GitHub Pages CDN 缓存收敛到最新版本
           sleep 30
 
-          # 官方 Crawler API：触发一次全量重抓（异步执行，进度见 Crawler 后台）。
-          # 凭据不是 Algolia 的 App ID / Admin Key，而是 Crawler 设置页里的
-          # Crawler User ID + Crawler API Key；配置见 crawler.config.js 顶部说明。
-          curl --fail-with-body --silent --show-error \
-            --request POST \
-            --user "${CRAWLER_USER_ID}:${CRAWLER_API_KEY}" \
-            "https://crawler.algolia.com/api/1/crawlers/${CRAWLER_ID}/reindex"
+          HTTP_STATUS=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST \
+            -u "${CRAWLER_USER_ID}:${CRAWLER_API_KEY}" \
+            "https://crawler.algolia.com/api/1/crawlers/${CRAWLER_ID}/reindex")
+
+          cat response.json
+          echo ""
+
+          if [ "$HTTP_STATUS" -eq 200 ] || [ "$HTTP_STATUS" -eq 201 ]; then
+            echo "已成功触发 Algolia Crawler 重新抓取。"
+          elif [ "$HTTP_STATUS" -eq 409 ]; then
+            echo "::warning::Crawler 当前正在抓取中（HTTP 409），跳过重复触发。"
+          else
+            echo "::error::触发失败，HTTP 状态码：${HTTP_STATUS}"
+            exit 1
+          fi
