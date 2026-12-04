@@ -76,11 +76,42 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
     base,
     title: 'Python 3 知识体系',
     description: 'Python 3 学习笔记与知识体系',
+    head: [
+      //性能优化：预连接，预加载
+      [
+        'link',
+        {
+          rel: 'preconnect',
+          href: 'https://lq0zts4skc-dsn.algolia.net',
+          crossorigin: '',
+        },
+      ],
+      ['meta', { name: 'docsearch:lang', content: 'zh-CN' }],
+      [
+        'meta',
+        { name: 'algolia-site-verification', content: 'F5A988A0B1256968' },
+      ],
+    ], //要在页面 HTML 的 <head> 标签中呈现的其他元素
+    // 首屏优化：hero 图只有首页渲染，全站预取它等于让每篇文章都白下载一张图。
+    // transformHead 的返回值是「追加」到已有 head 上的（mergeHead 只对 <meta> 去重），
+    transformHead({ page, siteData }) {
+      if (page !== 'index.md') return []
+      return [
+        [
+          'link',
+          {
+            rel: 'preload',
+            href: `${siteData.base || '/'}img/xunbei.svg`,
+            as: 'image',
+            fetchpriority: 'high',
+          },
+        ],
+      ]
+    },
     // 首屏优化：withMermaid 把 <Mermaid> 静态挂进了 app 入口，VitePress 会把
     // app chunk 的 dynamicImports 一并写成 modulepreload，于是每个页面（含首页）都以
-    // 高优先级预取 ~600KB 的 mermaid.core，真正带图表的页面只有少数。
+    // 高优先级预取 ~600KB 的 mermaid.core，真正带图表的页面只有十几个
     // transformHead 删不掉 VitePress 预生成的 link（只会被 mergeHead 合并回来），
-    // 这里直接从 HTML 里删掉。
     transformHtml(html) {
       return html.replace(
         /\s*<link rel="modulepreload" href="[^"]*(?:mermaid\.core|virtual_mermaid-config)[^"]*\.js">/g,

@@ -22,9 +22,9 @@ jobs:
     steps:
       - name: Trigger Algolia Crawler reindex
         env:
-          CRAWLER_ID: ${{ secrets.CRAWLER_ID }}
-          CRAWLER_USER_ID: ${{ secrets.CRAWLER_USER_ID }}
-          CRAWLER_API_KEY: ${{ secrets.CRAWLER_API_KEY }}
+          CRAWLER_ID: ${{ secrets.ALGOLIA_CRAWLER_ID }}
+          CRAWLER_USER_ID: ${{ secrets.ALGOLIA_CRAWLER_USER_ID }}
+          CRAWLER_API_KEY: ${{ secrets.ALGOLIA_CRAWLER_API_KEY }}
         run: |
           # Pages 的 CDN 缓存需要一点时间收敛到新版本
           sleep 30
