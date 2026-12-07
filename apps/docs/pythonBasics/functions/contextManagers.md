@@ -189,11 +189,12 @@ except ValueError:
     print('捕获')  # 输出：进入，然后捕获
 ```
 
-生成器必须恰好 `yield` 一次：一次都不 `yield` 会报 `RuntimeError: generator didn't yield`，两次会报 `RuntimeError: generator didn't stop`。把可能失败的初始化放在 `yield` 之前，把清理放在 `finally` 里，是最稳妥的结构。
+> [!TIP]
+> 生成器必须恰好 `yield` 一次：一次都不 `yield` 会报 `RuntimeError: generator didn't yield`，两次会报 `RuntimeError: generator didn't stop`。把可能失败的初始化放在 `yield` 之前，把清理放在 `finally` 里，是最稳妥的结构。
 
 ## 5. 同时管理多个资源
 
-一行写多个 `with`，进入顺序从左到右，退出顺序从右到左（后进先出）。这等价于嵌套的 `with`，但层级更浅：
+一行写多个 `with`，进入顺序从左到右，退出顺序从右到左（后进先出）。等价于嵌套的 `with`，但层级更浅：
 
 ```python
 with open('a.txt') as src, open('b.txt', 'w') as dst:
@@ -204,9 +205,10 @@ with open('a.txt') as src, open('b.txt', 'w') as dst:
 
 ```python
 from contextlib import ExitStack
-
+# ExitStack 本身是个上下文管理器
 def copy_all(paths, target):
     with ExitStack() as stack:
+        # stack.enter_context(cm)：进入一个上下文管理器并登记退出
         files = [stack.enter_context(open(p, encoding='utf-8')) for p in paths]
         with open(target, 'w', encoding='utf-8') as out:
             for f in files:
@@ -232,7 +234,16 @@ from contextlib import suppress
 with suppress(FileNotFoundError):
     os.remove('missing.txt')
 print('继续执行')  # 文件不存在也不会中断
+
+# 等同于
+try:
+    os.remove('missing.txt')
+except FileNotFoundError:
+    pass
 ```
+
+> [!TIP]
+> suppress(异常类型) 是一个“**只忽略指定异常**”的上下文管理器：with 块里抛出的异常，如果类型匹配就静默吞掉，程序继续执行；类型不匹配则照常传播。
 
 ```python
 from contextlib import closing
@@ -253,6 +264,8 @@ print(conn.opened)  # False
 
 ## 7. 异常语义与异步
 
+### 7.1 吞异常与异常替换
+
 `__exit__` 返回 `True` 会静默吞掉异常，调用方完全不知道出过错。下面的代码执行完会打印“**继续**”，`ValueError` 消失得无影无踪：
 
 ```python
@@ -269,7 +282,9 @@ print('继续')
 
 只在你**明确要抑制**某类异常时返回 `True`，并且尽量收窄条件，例如 `return exc_type is FileNotFoundError`。清理逻辑本身抛出的异常会替换原异常，原异常挂在 `__context__` 上。
 
-**异步上下文管理器。** `async with` 要求对象实现 `__aenter__` / `__aexit__`，两者都是协程，内部可以 `await`；也可以用 `contextlib.asynccontextmanager` 装饰异步生成器：
+### 7.2 异步上下文管理器
+
+`async with` 要求对象实现 `__aenter__` / `__aexit__`，两者都是协程，内部可以 `await`；也可以用 `contextlib.asynccontextmanager` 装饰异步生成器：
 
 ```python
 import asyncio
