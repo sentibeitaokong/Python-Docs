@@ -1,8 +1,8 @@
-# Python 3 知识体系
+# Python知识体系
 
-这是一份按主题整理的 Python 3 学习文档。内容不追求覆盖语言的全部细节，而是把日常开发最常打交道的语法、容器、对象模型和迭代机制讲清楚：每个结论尽量配可运行的代码，每个选择尽量说明取舍。
+这是一份按主题整理的 Python学习文档。内容不追求覆盖语言的全部细节，而是把日常开发最常打交道的语法、容器、对象模型和迭代机制讲清楚：每个结论尽量配可运行的代码，每个选择尽量说明取舍。
 
-站点按模块组织，当前上线的是 **Python 基础语法** 模块，入口见 [语法与变量](/pythonBasics/basic/syntaxAndVariables)。框架、异步、工程实践等内容会作为后续模块加入。
+站点按模块组织，当前上线的是 **Python 基础语法** 与 **Python 标准库** 两个部分，入口见 [语法与变量](/pythonBasics/basic/syntaxAndVariables) 和 [标准库总览](/pythonBasics/standardLibrary/)。Web 框架、数据库、工程实践等内容会作为后续模块加入。
 
 ## 1. 推荐阅读顺序
 
@@ -16,6 +16,7 @@
 | 第二步 | 数据结构   | [列表](/pythonBasics/dataStructures/list)            | 知道什么时候用 list / tuple / dict / set。     |
 | 第三步 | 面向对象   | [类与实例](/pythonBasics/oop/classesAndInstances)    | 会用类组织状态与行为，理解 Python 的对象协议。 |
 | 第四步 | 函数与迭代 | [函数基础](/pythonBasics/functions/functionBasics)   | 写出可复用、可组合、惰性求值的代码。           |
+| 第五步 | 标准库     | [标准库总览](/pythonBasics/standardLibrary/)         | 用官方工具箱解决文件、数据、时间与并发问题。   |
 
 > [!TIP] 学习方式建议
 > 第一遍通读时不必记住所有 API，重点记住“**什么场景该选什么**”。需要查具体方法时，回到对应页面看表格即可。
@@ -31,7 +32,8 @@
 - [运算符与流程控制](/pythonBasics/basic/operatorsAndControlFlow)：算术、比较、逻辑运算，`if` / `while` / `for` / `match`。
 - [字符串](/pythonBasics/basic/strings)：不可变文本、编码解码、常用方法与 f-string 格式化。
 - [异常处理](/pythonBasics/basic/exceptions)：`try/except/else/finally`、异常链与自定义异常。
-- [模块与包](/pythonBasics/basic/modulesAndPackages)：导入机制、包结构、`__main__`、虚拟环境与依赖管理。
+- [模块与包](/pythonBasics/basic/modulesAndPackages)：导入机制、包结构、`__main__` 与工程目录。
+- [虚拟环境](/pythonBasics/basic/virtualEnvironments)：`venv`、依赖清单、锁文件与解释器选择。
 
 ### 2.2 数据结构
 
@@ -64,6 +66,22 @@ Python 的面向对象比语法层面看到的更深：属性查找、描述符�
 - [生成器](/pythonBasics/functions/generators)：`yield`、`send`、`yield from`、生成器管道。
 - [上下文管理器](/pythonBasics/functions/contextManagers)：`with` 协议、`contextlib`、`ExitStack`。
 
+### 2.5 标准库
+
+标准库是随解释器安装的零依赖工具箱。这一部分先给总览，再按文件、数据、时间、并发、日志等主题逐个模块拆解。
+
+- [标准库总览](/pythonBasics/standardLibrary/)：标准库的边界、分类、探索方式与选型建议。
+- [os](/pythonBasics/standardLibrary/os)：环境变量、工作目录、目录遍历与 `os.path`。
+- [sys](/pythonBasics/standardLibrary/sys)：命令行参数、模块路径、解释器信息与标准流。
+- [pathlib](/pythonBasics/standardLibrary/pathlib)：面向对象的路径拼接、读写与遍历。
+- [shutil](/pythonBasics/standardLibrary/shutil) / [tempfile](/pythonBasics/standardLibrary/tempfile)：复制、移动、删除与临时文件。
+- [json](/pythonBasics/standardLibrary/json) / [csv](/pythonBasics/standardLibrary/csv)：配置与表格数据的序列化。
+- [re](/pythonBasics/standardLibrary/re)：正则匹配、提取与替换。
+- [collections](/pythonBasics/standardLibrary/collections) / [itertools](/pythonBasics/standardLibrary/itertools) / [functools](/pythonBasics/standardLibrary/functools)：容器、迭代器与高阶函数工具。
+- [datetime](/pythonBasics/standardLibrary/datetime) / [math](/pythonBasics/standardLibrary/math) / [random](/pythonBasics/standardLibrary/random) / [hashlib](/pythonBasics/standardLibrary/hashlib)：时间、数值、随机与摘要。
+- [threading](/pythonBasics/standardLibrary/threading) / [asyncio](/pythonBasics/standardLibrary/asyncio) / [subprocess](/pythonBasics/standardLibrary/subprocess)：线程、异步与子进程。
+- [logging](/pythonBasics/standardLibrary/logging) / [argparse](/pythonBasics/standardLibrary/argparse)：日志与命令行。
+
 ## 3. 目录结构
 
 站点按「模块 → 分类 → 页面」三级组织，所有页面放在 `apps/docs` 下：
@@ -72,11 +90,12 @@ Python 的面向对象比语法层面看到的更深：属性查找、描述符�
 apps/docs
 ├── index.md                      # 首页（layout: home）
 ├── intro.md                      # 本页
-├── pythonBasics/                 # 模块：Python 基础语法
-│   ├── basic/                    # 分类：语言基础
+├── pythonBasics/                 # 模块：Python 基础语法与标准库
+│   ├── basic/                    # 分类：语言基础（含虚拟环境）
 │   ├── dataStructures/           # 分类：数据结构
 │   ├── oop/                      # 分类：面向对象
-│   └── functions/                # 分类：函数与迭代
+│   ├── functions/                # 分类：函数与迭代
+│   └── standardLibrary/          # 分类：Python 标准库
 └── ...                           # 后续模块，如 frameworks/、advanced/、practice/
 ```
 

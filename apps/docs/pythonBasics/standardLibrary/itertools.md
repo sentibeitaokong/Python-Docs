@@ -1,0 +1,180 @@
+---
+outline: [2, 3]
+---
+
+# 迭代器工具 (itertools)
+
+`itertools` 提供了一批惰性迭代器：无限序列、组合枚举、链式拼接、分组、累加和分批。它们不一次性生成结果，而是按需产出，适合把数据流拆成可组合的管道。
+
+> [!TIP] 相关阅读
+> 迭代器协议与 `iter`/`next` 见 [迭代器](/pythonBasics/functions/iterators)；用 `yield` 自己写惰性序列见 [生成器](/pythonBasics/functions/generators)；列表推导与生成式的基础见 [推导式](/pythonBasics/dataStructures/comprehensions)。
+
+## 1. 模块概览
+
+手写“每三个一批”“两两组合”“按字段分组”需要不少循环和状态变量，而且容易把内存一次性撑大。`itertools` 把这些模式封装成惰性对象，输入一个迭代器，输出另一个迭代器，可以继续 `for`、`sum` 或再套一层工具。
+
+它的设计核心是“**惰性**”和“**一次性消费**”：大多数函数返回迭代器而不是列表，只有被 `next` 或 `for` 驱动时才计算；同一个迭代器被消费完就空了，不能倒回。什么时候别用：只有一层简单循环、数据量很小，或逻辑需要随机访问时，直接写 `for` 或列表推导更清楚。`itertools` 的价值在于组合和惰性，不是把代码写短。
+
+## 2. 基础使用
+
+无限迭代器本身不会停，必须用 `islice`、`zip` 或 `takewhile` 截断。`islice(iterable, stop)` 的 `stop` 是开区间，且不支持负数。
+
+```python
+from itertools import count, cycle, islice, repeat
+print(list(islice(count(10, 2), 4)))   # [10, 12, 14, 16]
+print(list(islice(cycle('ab'), 5)))    # ['a', 'b', 'a', 'b', 'a']
+print(list(repeat('x', 3)))            # ['x', 'x', 'x']
+```
+
+`chain` 把多个可迭代对象首尾相接；`chain.from_iterable` 接收“可迭代对象的可迭代对象”，适合展开嵌套列表。`zip_longest` 在长度不一时用 `fillvalue` 补齐。
+
+```python
+from itertools import chain, zip_longest
+print(list(chain([1, 2], (3, 4), [5])))              # [1, 2, 3, 4, 5]
+print(list(chain.from_iterable([[1, 2], [3], []])))  # [1, 2, 3]
+print(list(zip_longest([1, 2], ['a'], fillvalue='-')))  # [(1, 'a'), (2, '-')]
+```
+
+`groupby` 只把**相邻**的相同键合并，所以分组前必须按同一个键排序。它返回 `(key, group_iterator)`，每个 group 也是迭代器，过期后不能再用。
+
+```python
+from itertools import groupby
+records = [('研发', '张三'), ('产品', '王五'), ('研发', '李四')]
+records.sort(key=lambda r: r[0])
+for dept, group in groupby(records, key=lambda r: r[0]):
+    print(dept, [name for _, name in group])  # 产品 ['王五']、研发 ['张三', '李四']
+```
+
+组合类工具返回的是元组迭代器，结果数量随 r 增长很快：`permutations` 讲顺序，`combinations` 不讲顺序且不重复，`combinations_with_replacement` 允许同一个元素重复选。
+
+```python
+from itertools import combinations, combinations_with_replacement, permutations, product
+print(list(product('AB', repeat=2)))                    # [('A','A'), ('A','B'), ('B','A'), ('B','B')]
+print(list(permutations('ABC', 2)))                     # 6 个有序排列
+print(list(combinations('ABC', 2)))                     # [('A','B'), ('A','C'), ('B','C')]
+print(list(combinations_with_replacement('AB', 2)))     # [('A','A'), ('A','B'), ('B','B')]
+```
+
+## 3. 高频应用场景
+
+### 3.1 分批调用接口
+
+一次处理太多记录会压垮接口或内存。`batched` 把可迭代对象切成固定大小的元组，最后一批可能不足 n，调用方按实际长度处理即可。
+
+```python
+from itertools import batched
+for batch in batched(range(1, 8), 3):
+    print(batch)  # (1, 2, 3)、(4, 5, 6)、(7,)
+```
+
+取舍：`batched` 是 Python 3.12 新增；更早版本用 `islice` 循环或自定义生成器，别为了它强行升级运行时。
+
+### 3.2 对任意可迭代对象分页
+
+`islice` 按位置截取，不要求输入是列表。先跳过前 `(page-1)*size` 个，再取 `size` 个，适合数据库游标或文件行流；但每次翻页都要从头消费。
+
+```python
+from itertools import islice
+items = list(range(100))
+def page(items, page_no, size):
+    start = (page_no - 1) * size
+    return list(islice(items, start, start + size))
+print(page(items, 2, 10))  # [10, 11, ..., 19]
+```
+
+取舍：`islice` 不能从中间随机跳转；需要高效随机分页时，应让数据源支持 `offset`/`limit`，而不是反复迭代。
+
+### 3.3 计算运行总额
+
+`accumulate` 对序列做前缀聚合，默认是累加，也可以传函数做累乘、最大值等。加 `initial=0` 可以保留起点，方便和原始流水对齐。
+
+```python
+from itertools import accumulate
+changes = [100, -30, -20, 50]
+print(list(accumulate(changes, initial=0)))          # [0, 100, 70, 50, 100]
+print(list(accumulate([1, 2, 3, 4], max)))           # [1, 2, 3, 4]，自定义函数
+```
+
+取舍：`accumulate` 是惰性的，适合流式处理；需要按某个键分别累计时，先按该键排序再配合 `groupby`，或改用字典维护状态。
+
+## 4. 高频属性与函数
+
+[width(38,18,44)]
+
+| API                             | 用途         | 返回值与要点                        |
+| :------------------------------ | :----------- | :---------------------------------- |
+| `count(start, step)`            | 无限递增序列 | 必须截断；支持浮点步长              |
+| `cycle(iterable)`               | 无限循环序列 | 会缓存输入元素，输入不能无限        |
+| `repeat(obj, times)`            | 重复同一对象 | 省略 times 时无限；共享同一对象引用 |
+| `islice(it, start, stop, step)` | 按位置截取   | 返回迭代器；不支持负索引            |
+
+[width(30,13,57)]
+
+| API                     | 用途     | 返回值与要点                   |
+| :---------------------- | :------- | :----------------------------- |
+| `product(*its, repeat)` | 笛卡尔积 | 结果数等于各输入长度之积       |
+| `permutations(it, r)`   | 有序排列 | 元素不重复使用；结果数 P(n, r) |
+| `combinations(it, r)`   | 无序组合 | 元素不重复使用；结果数 C(n, r) |
+
+[width(29,20,51)]
+
+| API                    | 用途                   | 返回值与要点                               |
+| :--------------------- | :--------------------- | :----------------------------------------- |
+| `chain(*its)`          | 首尾拼接多个可迭代对象 | `chain.from_iterable` 接收嵌套可迭代对象   |
+| `groupby(it, key)`     | 按相邻键分组           | 必须先排序；group 也是迭代器               |
+| `accumulate(it, func)` | 前缀聚合               | 默认求和；`initial` 可指定起点             |
+| `starmap(func, it)`    | 用参数元组调用函数     | 等价于 `map(lambda args: func(*args), it)` |
+| `batched(it, n)`       | 按固定大小分批         | Python 3.12+；返回元组迭代器               |
+
+## 5. 总结
+
+- `itertools` 返回迭代器，惰性计算、一次性消费；无限序列必须截断，`islice` 不支持负数。
+- `groupby` 只合并相邻元素，分组前先按同一个键排序。
+- 组合类函数的结果数量增长很快，使用前先估算规模；`chain`、`islice`、`accumulate`、`batched` 能覆盖大多数流式场景。
+
+选型建议：数据流处理优先 `itertools`；需要随机访问或多次遍历时用列表；复杂分组聚合交给 `collections.Counter`/`defaultdict` 或数据库。
+
+## 6. 常见问题 (FAQ) 与 避坑指南
+
+### 6.1 为什么 `groupby` 把相同键拆成了多组？
+
+`groupby` 只比较相邻元素，不负责全局分组。输入中相同键被其他键隔开时，就会产生多个组；先按分组键排序，或改用 `defaultdict(list)`。
+
+```python
+from itertools import groupby
+data = [('a', 1), ('b', 2), ('a', 3)]
+print([(k, len(list(g))) for k, g in groupby(data, key=lambda x: x[0])])
+# [('a', 1), ('b', 1), ('a', 1)]
+```
+
+### 6.2 为什么迭代器第二次遍历是空的？
+
+迭代器只能消费一次，`list(it)` 已经把它耗尽，再遍历自然没有元素。需要多次使用就重新创建，或先转成列表；不要在多个消费者之间共享同一个迭代器。
+
+```python
+it = iter([1, 2, 3])
+print(list(it), list(it))  # [1, 2, 3] []
+```
+
+### 6.3 `islice` 能用负索引吗？
+
+不能。`islice` 面向任意迭代器，无法从末尾倒推，负的 `start`/`stop` 会抛 `ValueError`。需要取最后几个元素时，先转成列表或 `deque(maxlen=n)`。
+
+```python
+from itertools import islice
+try:
+    list(islice([1, 2, 3, 4], -2, None))
+except ValueError as e:
+    print(type(e).__name__)  # ValueError
+print(list(islice([1, 2, 3, 4], 2, None)))  # [3, 4]
+```
+
+### 6.4 `tee` 会复制整个序列吗？
+
+不会立刻复制，但它要为每个分支缓存“已产出但尚未被该分支消费”的元素。两个分支消费速度差很大时，缓存会持续增长；大流或慢消费者场景不要滥用 `tee`。
+
+```python
+from itertools import tee
+a, b = tee(iter([1, 2, 3]), 2)
+print(list(a), list(b))  # [1, 2, 3] [1, 2, 3]
+```

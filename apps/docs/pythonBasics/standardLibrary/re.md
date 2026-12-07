@@ -1,0 +1,178 @@
+---
+outline: [2, 3]
+---
+
+# 正则表达式 (re)
+
+正则表达式用一小段模式描述一类字符串，`re` 模块负责匹配、提取、替换和切分。它适合格式固定的日志、表单校验和文本清洗，但不适合解析嵌套结构，更不能拿来当 HTML 解析器。
+
+> [!TIP] 相关阅读
+> 字符串的查找与格式化见 [字符串](/pythonBasics/basic/strings)；列表推导与生成式的组合见 [推导式](/pythonBasics/dataStructures/comprehensions)；逐个产出匹配结果的方式见 [迭代器](/pythonBasics/functions/iterators)。
+
+## 1. 模块概览
+
+手写 `in`、`startswith` 和循环能解决简单查找，但一旦涉及“若干个数字”“可选前缀”“重复分组”，代码就会迅速膨胀。正则把这类模式压缩成字符串，由 `re` 引擎编译后执行。
+
+核心对象是 `Pattern` 和 `Match`：`re.compile()` 返回可复用的 `Pattern`，匹配成功后得到 `Match`，通过 `group()`、`groupdict()`、`start()` 取结果。模块级函数 `search`、`findall` 等内部也走编译，只是带缓存。
+
+匹配是“在字符串上找符合模式的片段”，不是“验证整个字符串”。要验证整体，用 `fullmatch` 或在模式两端加 `^`、`$`；只判断是否出现，用 `search`。
+
+## 2. 基础使用
+
+三个入口最容易混：`match` 只从开头试，`search` 扫描任意位置，`fullmatch` 要求整个字符串都匹配。
+
+```python
+import re
+text = '订单 A123 金额 99 元'
+print(re.search(r'[A-Z]\d{3}', text).group())  # A123
+print(re.match(r'订单', text).group())          # 订单
+print(re.fullmatch(r'\d+', '2024').group())     # 2024
+```
+
+`findall` 返回所有匹配的列表；模式里有分组时，返回的是分组内容而不是整个匹配。需要位置或逐个处理时用 `finditer`，它产出 `Match` 对象且不一次性建列表。
+
+```python
+import re
+text = 'a1 b22 c333'
+print(re.findall(r'[a-z](\d+)', text))  # ['1', '22', '333']
+for m in re.finditer(r'[a-z](\d+)', text):
+    print(m.group(0), m.group(1), m.start())  # a1 1 0、b22 22 2、...
+```
+
+分组可以用 `(?P<name>...)` 命名，`groupdict()` 直接给出字典。替换用 `sub`，`\1` 或 `\g<name>` 引用分组；`split` 的分隔符也是正则。
+
+```python
+import re
+m = re.match(r'(?P<year>\d{4})-(?P<month>\d{2})', '2024-06')
+print(m.groupdict())  # {'year': '2024', 'month': '06'}
+print(re.sub(r'\s+', ' ', '  a   b  ').strip())  # a b
+print(re.split(r'[,;]\s*', 'a, b;c'))  # ['a', 'b', 'c']
+```
+
+重复使用的模式用 `re.compile` 预编译。`MULTILINE` 让 `^`/`$` 匹配每行首尾，`IGNORECASE` 忽略大小写，`DOTALL` 让 `.` 匹配换行，`VERBOSE` 允许在模式里写空白和注释。
+
+```python
+import re
+pattern = re.compile(r'^ERROR\s+(?P<msg>.+)$', re.MULTILINE)
+text = 'INFO ok\nERROR disk full\nERROR timeout\n'
+print(pattern.findall(text))  # ['disk full', 'timeout']
+print(re.compile('abc', re.IGNORECASE).match('AbC').group())  # AbC
+```
+
+标志可以按位或组合，如 `re.I | re.M`；`VERBOSE` 下模式里的空白会被忽略，字面空格需要转义或放进字符类。
+
+## 3. 高频应用场景
+
+### 3.1 解析固定格式的日志
+
+日志行结构稳定时，命名分组比按空格切分更稳：字段顺序变了会直接匹配失败，而不是悄悄错位。预编译模式还能在循环里复用。
+
+```python
+import re
+LOG = re.compile(r'(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(?P<level>INFO|WARN|ERROR)\s+(?P<msg>.+)')
+m = LOG.match('2024-06-01 08:30:00 ERROR disk full')
+print(m.groupdict())  # {'ts': '2024-06-01 08:30:00', 'level': 'ERROR', 'msg': 'disk full'}
+```
+
+取舍：正则适合固定单行格式；日志一旦允许多行堆栈或字段乱序，就应该换成结构化日志解析。
+
+### 3.2 清洗与规范化文本
+
+把用户输入里的非数字字符去掉，再按固定格式重排，是正则最常见的清洗用法。`\D` 表示非数字，`sub` 直接替换掉。
+
+```python
+import re
+def normalize_phone(s):
+    digits = re.sub(r'\D', '', s)
+    if len(digits) != 11:
+        return None
+    return f'{digits[:3]}-{digits[3:7]}-{digits[7:]}'
+print(normalize_phone('138 0013 8000'))  # 138-0013-8000
+```
+
+取舍：这种清洗只保证“形状正确”，不保证号码真实存在；涉及区号、国际号码时应使用专门的号码库。
+
+### 3.3 模板占位符替换
+
+用回调函数替换占位符，可以在缺失值时保留原样，避免 `KeyError`。`re.sub` 的第二个参数可以是函数，返回值就是替换文本。
+
+```python
+import re
+values = {'name': '张三', 'order': 'A123'}
+template = '你好 {name}，订单 {order} 已发货'
+result = re.sub(r'\{(\w+)\}', lambda m: values.get(m.group(1), m.group(0)), template)
+print(result)  # 你好 张三，订单 A123 已发货
+```
+
+取舍：模板来自可信代码时 `str.format` 更简单；模板来自用户输入时，正则加白名单字典能避免格式串注入。
+
+## 4. 高频属性与函数
+
+[width(35,24,41)]
+
+| API                          | 用途                 | 返回值与要点                         |
+| :--------------------------- | :------------------- | :----------------------------------- |
+| `re.search(pattern, s)`      | 任意位置查找首个匹配 | 返回 `Match` 或 `None`               |
+| `re.match(pattern, s)`       | 只从字符串开头匹配   | 返回 `Match` 或 `None`，不是整串验证 |
+| `re.fullmatch(pattern, s)`   | 要求整串匹配         | 返回 `Match` 或 `None`，适合校验     |
+| `re.findall(pattern, s)`     | 找出所有匹配         | 有分组时返回分组内容，不是整段匹配   |
+| `re.finditer(pattern, s)`    | 逐个产出匹配         | 返回迭代器，元素是 `Match`           |
+| `re.sub(pattern, repl, s)`   | 替换匹配             | `repl` 可以是字符串或函数            |
+| `re.subn(pattern, repl, s)`  | 替换并计数           | 返回 `(新字符串, 替换次数)`          |
+| `re.split(pattern, s)`       | 按正则切分           | 分隔符可带分组，分组会保留在结果里   |
+| `re.compile(pattern, flags)` | 预编译模式           | 返回 `Pattern`，可复用且更易读       |
+| `re.escape(text)`            | 转义正则元字符       | 把用户输入当字面量匹配时使用         |
+
+[width(24,30,46)]
+
+| 标志            | 作用                    | 常见坑                               |
+| :-------------- | :---------------------- | :----------------------------------- |
+| `re.IGNORECASE` | 忽略大小写              | 只影响字母，不改变其他元字符         |
+| `re.MULTILINE`  | `^`/`$` 匹配每行首尾    | 不加时只匹配整个字符串的首尾         |
+| `re.DOTALL`     | `.` 匹配换行            | 不加时 `.` 遇到 `\n` 就停            |
+| `re.VERBOSE`    | 允许空白和 `#` 注释     | 模式里的字面空格必须转义或放进字符类 |
+| `re.ASCII`      | `\w`、`\d` 只匹配 ASCII | 默认这些类别支持 Unicode             |
+
+## 5. 总结
+
+- `search` 找任意位置，`match` 只试开头，`fullmatch` 要求整串匹配。
+- 有分组时 `findall` 返回分组内容；需要位置和完整信息用 `finditer`。
+- 重复使用的模式用 `re.compile` 预编译，并给复杂分组起名字。
+- 模式字符串一律用原始字符串 `r'...'`，避免反斜杠被 Python 先转义一次。
+- 贪婪量词 `*`、`+` 会尽量多匹配，需要最短结果时加 `?` 变成非贪婪。
+
+选型建议：简单查找用字符串方法；固定格式提取用正则；嵌套结构交给解析器；对不可信输入限制长度，避免灾难性回溯。
+
+## 6. 常见问题 (FAQ) 与 避坑指南
+
+### 6.1 为什么模式要写成 `r'...'`？
+
+普通字符串里的 `\d`、`\s` 不是合法转义，Python 可能报警告或按字面保留；原始字符串不做转义处理，正则引擎看到的才是你写的反斜杠。匹配字面量元字符时用 `re.escape`。
+
+```python
+import re
+print(re.findall(r'\d+', 'a12'))  # ['12']
+print(re.escape('a.b*c'))         # a\.b\*c
+```
+
+### 6.2 贪婪和非贪婪有什么区别？
+
+`.*` 会尽可能多匹配，`.*?` 则尽可能少。解析成对标签时，贪婪模式往往一口吞到最后一个结束符，非贪婪才会在第一个结束符停下。
+
+```python
+import re
+s = '<b>bold</b>'
+print(re.findall(r'<.*>', s))   # ['<b>bold</b>']
+print(re.findall(r'<.*?>', s))  # ['<b>', '</b>']
+```
+
+### 6.3 什么是灾难性回溯？
+
+嵌套量词（如 `(a+)+`）在匹配失败时会产生指数级回溯，短字符串不明显，长字符串能把 CPU 打满。把模式写得更具体，避免嵌套重复，并限制输入长度。
+
+```python
+import re
+bad = re.compile(r'(a+)+$')   # 长串失败时回溯爆炸
+good = re.compile(r'a+$')     # 等价但线性
+print(bool(bad.match('aaaX')), bool(good.match('aaaX')))  # False False
+```

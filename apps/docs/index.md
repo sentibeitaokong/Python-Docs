@@ -2,9 +2,9 @@
 # https://vitepress.dev/reference/default-theme-home-page
 layout: home
 hero:
-  name: 'Python 3'
+  name: 'Python'
   text: '知识体系与学习笔记'
-  tagline: 从语言基础、数据结构、面向对象到函数与迭代，整理一份可检索的 Python 3 文档。
+  tagline: 从语言基础、数据结构、面向对象到函数与迭代，整理一份可检索的 Python文档。
   image:
     src: /img/xunbei.svg
     alt: Python Docs

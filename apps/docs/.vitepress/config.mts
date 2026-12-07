@@ -67,8 +67,8 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
       },
     },
     base,
-    title: 'Python 3 知识体系',
-    description: 'Python 3 学习笔记与知识体系',
+    title: 'Python知识体系',
+    description: 'Python学习笔记与知识体系',
     head: [
       //性能优化：预连接，预加载
       [
@@ -291,6 +291,10 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   text: '模块与包',
                   link: '/pythonBasics/basic/modulesAndPackages',
                 },
+                {
+                  text: '虚拟环境',
+                  link: '/pythonBasics/basic/virtualEnvironments',
+                },
               ],
             },
             {
@@ -348,6 +352,172 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                 {
                   text: '上下文管理器',
                   link: '/pythonBasics/functions/contextManagers',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          text: '标准库',
+          collapsed: false,
+          items: [
+            {
+              text: '标准库总览',
+              link: '/pythonBasics/standardLibrary/',
+            },
+            {
+              text: '文件与系统',
+              collapsed: false,
+              items: [
+                {
+                  text: '操作系统接口 (os)',
+                  link: '/pythonBasics/standardLibrary/os',
+                },
+                {
+                  text: '解释器与运行时 (sys)',
+                  link: '/pythonBasics/standardLibrary/sys',
+                },
+                {
+                  text: '路径处理 (pathlib)',
+                  link: '/pythonBasics/standardLibrary/pathlib',
+                },
+                {
+                  text: '文件操作 (shutil)',
+                  link: '/pythonBasics/standardLibrary/shutil',
+                },
+                {
+                  text: '临时文件 (tempfile)',
+                  link: '/pythonBasics/standardLibrary/tempfile',
+                },
+                {
+                  text: '内存流 (io)',
+                  link: '/pythonBasics/standardLibrary/io',
+                },
+                {
+                  text: '文件名匹配 (glob)',
+                  link: '/pythonBasics/standardLibrary/glob',
+                },
+              ],
+            },
+            {
+              text: '文本与数据',
+              collapsed: false,
+              items: [
+                {
+                  text: 'JSON 序列化 (json)',
+                  link: '/pythonBasics/standardLibrary/json',
+                },
+                {
+                  text: 'CSV 读写 (csv)',
+                  link: '/pythonBasics/standardLibrary/csv',
+                },
+                {
+                  text: '对象序列化 (pickle)',
+                  link: '/pythonBasics/standardLibrary/pickle',
+                },
+                {
+                  text: 'Base64 编码 (base64)',
+                  link: '/pythonBasics/standardLibrary/base64',
+                },
+                {
+                  text: '正则表达式 (re)',
+                  link: '/pythonBasics/standardLibrary/re',
+                },
+                {
+                  text: '容器扩展 (collections)',
+                  link: '/pythonBasics/standardLibrary/collections',
+                },
+                {
+                  text: '迭代器工具 (itertools)',
+                  link: '/pythonBasics/standardLibrary/itertools',
+                },
+                {
+                  text: '函数工具 (functools)',
+                  link: '/pythonBasics/standardLibrary/functools',
+                },
+              ],
+            },
+            {
+              text: '时间与数学',
+              collapsed: false,
+              items: [
+                {
+                  text: '日期与时间 (datetime)',
+                  link: '/pythonBasics/standardLibrary/datetime',
+                },
+                {
+                  text: '时间与计时 (time)',
+                  link: '/pythonBasics/standardLibrary/time',
+                },
+                {
+                  text: '数学函数 (math)',
+                  link: '/pythonBasics/standardLibrary/math',
+                },
+                {
+                  text: '随机数 (random)',
+                  link: '/pythonBasics/standardLibrary/random',
+                },
+                {
+                  text: '哈希摘要 (hashlib)',
+                  link: '/pythonBasics/standardLibrary/hashlib',
+                },
+              ],
+            },
+            {
+              text: '并发与进程',
+              collapsed: false,
+              items: [
+                {
+                  text: '线程 (threading)',
+                  link: '/pythonBasics/standardLibrary/threading',
+                },
+                {
+                  text: '异步 I/O (asyncio)',
+                  link: '/pythonBasics/standardLibrary/asyncio',
+                },
+                {
+                  text: '子进程 (subprocess)',
+                  link: '/pythonBasics/standardLibrary/subprocess',
+                },
+              ],
+            },
+            {
+              text: '日志与命令行',
+              collapsed: false,
+              items: [
+                {
+                  text: '日志 (logging)',
+                  link: '/pythonBasics/standardLibrary/logging',
+                },
+                {
+                  text: '命令行参数 (argparse)',
+                  link: '/pythonBasics/standardLibrary/argparse',
+                },
+              ],
+            },
+            {
+              text: '语言工具',
+              collapsed: false,
+              items: [
+                {
+                  text: '上下文管理 (contextlib)',
+                  link: '/pythonBasics/standardLibrary/contextlib',
+                },
+                {
+                  text: '数据类 (dataclasses)',
+                  link: '/pythonBasics/standardLibrary/dataclasses',
+                },
+                {
+                  text: '枚举 (enum)',
+                  link: '/pythonBasics/standardLibrary/enum',
+                },
+                {
+                  text: '类型注解 (typing)',
+                  link: '/pythonBasics/standardLibrary/typing',
+                },
+                {
+                  text: '复制对象 (copy)',
+                  link: '/pythonBasics/standardLibrary/copy',
                 },
               ],
             },

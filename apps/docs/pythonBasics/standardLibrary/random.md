@@ -1,0 +1,171 @@
+---
+outline: [2, 3]
+---
+
+# 随机数 (random)
+
+`random` 提供伪随机数生成、随机抽样和洗牌：它由种子确定序列，适合模拟、游戏和数据划分，但**不适合密码学**。
+
+> [!TIP] 相关阅读
+> 列表、字典的索引与切片见 [列表](/pythonBasics/dataStructures/list) 和 [字典](/pythonBasics/dataStructures/dict)；加权抽样后的数值处理可配合 [数学函数](/pythonBasics/standardLibrary/math)。
+
+## 1. 模块概览
+
+需要“看起来无规律”的数值时用 `random`：抽奖、洗牌、生成测试数据、蒙特卡洛模拟、划分训练集和测试集。它基于 Mersenne Twister 算法，速度快、分布好，但输出可被预测，绝不能用于密码、令牌或密钥。
+
+[width(13,46,41)]
+
+| 用途       | 代表 API                                 | 说明                                                 |
+| :--------- | :--------------------------------------- | :--------------------------------------------------- |
+| 均匀实数   | `random`、`uniform`                      | `random()` 是 `[0.0, 1.0)`；`uniform` 两端都可能取到 |
+| 随机整数   | `randint`、`randrange`、`getrandbits`    | `randint` 含右端点，`randrange` 不含                 |
+| 序列抽样   | `choice`、`choices`、`sample`、`shuffle` | 有无放回、是否加权要分清                             |
+| 概率分布   | `gauss`、`normalvariate`                 | 正态分布；`gauss` 稍快但不保证尾部精度               |
+| 可控与隔离 | `seed`、`Random`、`SystemRandom`         | 模块级函数共享全局状态；实例互不干扰                 |
+
+模块级函数（`random.random()`、`random.randint()`）共用同一个全局生成器，任何一处调用都会推进它的状态。需要可复现又互不干扰时，创建独立的 `Random(seed)` 实例。真随机或安全场景用 `secrets` 模块或 `SystemRandom`，不要用 `random`。
+
+## 2. 基础使用
+
+**种子与均匀分布。** 固定种子后序列可复现；`random()` 返回左闭右开的浮点数，`uniform(a, b)` 返回区间内的浮点数：
+
+```python
+import random
+random.seed(42)
+print(random.random())            # 0.6394267984578837
+print(random.randint(1, 6))       # 1，含 1 和 6
+print(random.randrange(0, 10, 2)) # 4，从 0、2、4、6、8 中选
+print(random.uniform(1, 3))       # 1.4897837076069524
+```
+
+`seed()` 只影响后续序列；相同种子、相同调用顺序才得到相同结果。`randint(a, b)` 等价于 `randrange(a, b + 1)`，所以右端点包含在内。
+
+**从序列抽样。** `choice` 取一个，`choices` 有放回且可加权，`sample` 无放回，`shuffle` 原地洗牌：
+
+```python
+import random
+items = ['a', 'b', 'c', 'd']
+rng = random.Random(7)
+print(rng.choice(items))                              # c
+print(rng.choices(items, weights=[4, 3, 2, 1], k=3))  # ['d', 'a', 'a']
+print(rng.sample(items, k=2))                         # ['a', 'b']
+rng.shuffle(items)
+print(items)                                          # ['b', 'd', 'c', 'a']
+```
+
+`choices` 允许 `k` 大于序列长度，因为元素可重复；`sample` 要求 `k <= len(序列)`，否则抛 `ValueError`。`shuffle` 返回 `None`，修改的是原列表。
+
+**独立生成器与分布。** 用 `Random` 实例隔离状态，用 `getrandbits` 取指定位数的随机整数，用 `gauss` 生成正态分布样本：
+
+```python
+import random
+rng = random.Random(2024)
+print(rng.randint(1, 100))                     # 61
+print(random.Random(1).getrandbits(8))         # 34，0..255
+print(round(random.Random(1).gauss(0, 1), 3))  # 1.288
+```
+
+`getrandbits(k)` 返回 `k` 位无符号整数，适合生成 ID 或做位运算；它仍然不是密码学安全的。
+
+## 3. 高频应用场景
+
+**场景一：可复现的训练集/测试集划分。** 固定种子，保证每次运行得到同一划分：
+
+```python
+import random
+rows = list(range(10))
+rng = random.Random(2024)
+test = set(rng.sample(rows, 3))
+train = [x for x in rows if x not in test]
+print(sorted(test), train)  # [2, 4, 7] [0, 1, 3, 5, 6, 8, 9]
+```
+
+取舍：`seed` 只能保证同版本、同调用顺序下复现；生产划分应把种子写进配置并记录版本。
+
+**场景二：按权重模拟抽样。** `choices` 的 `weights` 不必归一化，内部会按比例处理：
+
+```python
+import random
+rng = random.Random(3)
+counts = {}
+for _ in range(1000):
+    item = rng.choices(['a', 'b'], weights=[3, 1])[0]
+    counts[item] = counts.get(item, 0) + 1
+print(counts)  # 大约 {'a': 750, 'b': 250}
+```
+
+取舍：权重抽样适合模拟和推荐冷启动；需要严格配额时，用无放回的 `sample` 或按权重分配名额。
+
+**场景三：抽奖不重复。** 中奖名单不能重复，用 `sample`；如果允许重复中奖，用 `choices`：
+
+```python
+import random
+people = ['金', '木', '水', '火', '土']
+rng = random.Random(42)
+print(rng.sample(people, 2))                 # ['金', '土']
+print(rng.choices(people, k=2))              # 可重复
+```
+
+取舍：`sample` 适合抽奖、分组、随机座位；`choices` 适合独立重复试验。
+
+## 4. 高频属性与函数
+
+[width(30,24,46)]
+
+| API                                      | 返回/参数             | 常见坑                                                 |
+| :--------------------------------------- | :-------------------- | :----------------------------------------------------- |
+| `random()`                               | `[0.0, 1.0)` 的浮点数 | 不是 `[0, 1]`，理论上取不到 1.0                        |
+| `uniform(a, b)`                          | 区间内浮点数          | 端点是否取到依赖浮点舍入，别依赖                       |
+| `randint(a, b)`                          | 闭区间整数            | 含 `b`；参数顺序写反会得到意外范围                     |
+| `randrange(start, stop, step)`           | 左闭右开整数          | 不含 `stop`；`step` 不能为 0                           |
+| `choice(seq)`                            | 一个元素              | 空序列抛 `IndexError`；只支持可索引序列                |
+| `choices(population, weights=None, k=1)` | 长度为 `k` 的列表     | 有放回；`weights` 长度必须与总体一致                   |
+| `sample(population, k)`                  | 长度为 `k` 的列表     | 无放回；`k` 超长抛 `ValueError`                        |
+| `shuffle(x)`                             | 返回 `None`           | 原地修改；需要保留原序先用 `list.copy()`               |
+| `seed(a=None)`                           | 无                    | 影响全局生成器；不传时用系统熵源                       |
+| `getrandbits(k)`                         | `k` 位无符号整数      | 非密码学安全；`k` 必须是正整数                         |
+| `gauss(mu, sigma)`                       | 正态分布浮点数        | `sigma` 为 0 时返回 `mu`；尾部精度不如 `normalvariate` |
+| `Random(seed)`                           | 独立生成器实例        | 实例方法同名；不要与模块级函数混用                     |
+| `SystemRandom()`                         | 使用系统熵源的实例    | 不可复现；仍建议密码场景直接用 `secrets`               |
+
+## 5. 总结
+
+- 可复现实验用 `Random(seed)` 实例，不要依赖全局 `seed()` 的隐式状态。
+- `randint` 含右端点，`randrange` 不含；`sample` 无放回，`choices` 有放回。
+- `shuffle` 原地修改并返回 `None`，需要保留原数据时先复制。
+- 权重抽样用 `choices(weights=...)`，权重无需手动归一化。
+- 密码、令牌、验证码一律用 `secrets`，`random` 的输出可被预测。
+
+## 6. 常见问题 (FAQ) 与 避坑指南
+
+### 6.1 固定了 `seed`，为什么结果还是和教程不同？
+
+教程可能用了不同的 Python 版本、不同的调用顺序，或中途有其他代码消耗了全局生成器。可复现逻辑应封装成独立实例：
+
+```python
+import random
+rng = random.Random(2024)
+print(rng.randint(1, 100))  # 61
+# 不要写成 random.seed(2024) 后依赖全局状态
+```
+
+### 6.2 `randint(1, 6)` 和 `randrange(1, 6)` 有什么区别？
+
+`randint` 是闭区间，包含右端点；`randrange` 是左闭右开，不包含右端点。掷骰子要 1 到 6 用 `randint(1, 6)`：
+
+```python
+import random
+rng = random.Random(1)
+print(rng.randint(1, 6))    # 可能取到 6
+print(rng.randrange(1, 6))  # 只到 5
+```
+
+### 6.3 为什么不能用 `random` 生成密码或令牌？
+
+Mersenne Twister 不是密码学安全的，攻击者拿到足够输出后可推断内部状态。密码、会话令牌、验证码用 `secrets`：
+
+```python
+import secrets
+token = secrets.token_urlsafe(16)
+print(len(token) >= 16)  # True
+```
