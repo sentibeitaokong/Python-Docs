@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
 target.unlink()
 ```
 
-取舍：临时目录必须和目标在同一文件系统，`replace` 才能原子生效；把暂存文件放到系统临时目录，跨盘时会失败。
+临时目录必须和目标在同一文件系统，`replace` 才能原子生效；把暂存文件放到系统临时目录，跨盘时会失败。
 
 ### 3.2 把临时文件交给外部命令
 
@@ -112,7 +112,7 @@ finally:
     Path(name).unlink(missing_ok=True)
 ```
 
-取舍：`delete=False` 并先关闭文件，孩子进程才能可靠打开；Windows 对已打开文件的重开有共享限制。用 `sys.executable` 启动同版本解释器，避免依赖系统里的 `python`。
+`delete=False` 并先关闭文件，孩子进程才能可靠打开；Windows 对已打开文件的重开有共享限制。用 `sys.executable` 启动同版本解释器，避免依赖系统里的 `python`。
 
 ### 3.3 用 `SpooledTemporaryFile` 缓冲结果
 
@@ -126,7 +126,7 @@ with tempfile.SpooledTemporaryFile(max_size=64 * 1024, mode='w+', encoding='utf-
     print(sum(1 for _ in spool))      # 文件可逐行迭代，统计总行数
 ```
 
-取舍：小结果留在内存，超过 `max_size` 才自动落盘，兼顾速度和内存；它没有路径，不能交给外部命令，默认是二进制模式，文本模式要显式写 `mode='w+'` 和编码。
+小结果留在内存，超过 `max_size` 才自动落盘，兼顾速度和内存；它没有路径，不能交给外部命令，默认是二进制模式，文本模式要显式写 `mode='w+'` 和编码。
 
 ## 4. 高频属性与函数
 
@@ -154,7 +154,8 @@ with tempfile.SpooledTemporaryFile(max_size=64 * 1024, mode='w+', encoding='utf-
 - `mkstemp`/`mkdtemp` 只负责创建，fd 和目录都要调用方清理；临时目录不能当持久化存储。
 - 跨平台重开临时文件时先关闭；Windows 对已打开文件有共享限制。
 
-选型建议：能 `with` 就不要手动删；需要原子替换时让临时目录和目标同盘；需要外部命令读文件时用 `NamedTemporaryFile(delete=False)` 并 `try/finally` 清理。
+> [!TIP] 选型建议
+> 能 `with` 就不要手动删；需要原子替换时让临时目录和目标同盘；需要外部命令读文件时用 `NamedTemporaryFile(delete=False)` 并 `try/finally` 清理。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

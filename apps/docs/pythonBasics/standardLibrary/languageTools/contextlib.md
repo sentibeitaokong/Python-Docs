@@ -128,7 +128,7 @@ with redirect_stdout(buffer):
 print(buffer.getvalue().strip())   # 你好
 ```
 
-取舍：测试里捕获输出很方便；业务代码更推荐把结果作为返回值，而不是解析标准输出。
+测试里捕获输出很方便；业务代码更推荐把结果作为返回值，而不是解析标准输出。
 
 ### 3.2 临时切换工作目录
 
@@ -157,13 +157,13 @@ with tempfile.TemporaryDirectory() as tmp:
     print(os.getcwd() != tmp)        # True，已还原
 ```
 
-取舍：`chdir` 是进程级状态，多线程下不安全；需要并发处理多个目录时用绝对路径。
+`chdir` 是进程级状态，多线程下不安全；需要并发处理多个目录时用绝对路径。
 
 ## 4. 高频属性与函数
 
 [width(34,26,40)]
 
-| API                         | 用途                 | 要点                                           |
+| API                         | 用途                 | 返回值与常见坑                                 |
 | :-------------------------- | :------------------- | :--------------------------------------------- |
 | `contextmanager(fn)`        | 生成器转上下文管理器 | `fn` 必须恰好 `yield` 一次。                   |
 | `asynccontextmanager(fn)`   | 异步上下文管理器     | 用于 `async with`。                            |
@@ -180,6 +180,9 @@ with tempfile.TemporaryDirectory() as tmp:
 - 清理逻辑放 `try/finally`，生成器上下文管理器只能进入一次。
 - `suppress`、`closing`、`redirect_stdout` 覆盖常见小需求；资源数量动态时用 `ExitStack`。
 - 只需要捕获异常时，`try/except` 比自定义上下文管理器更直接。
+
+> [!TIP] 选型建议
+> 临时改变全局状态、成对清理的少量逻辑用 `@contextmanager`；只是捕获异常直接 `try/except`；资源数量动态变化用 `ExitStack`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

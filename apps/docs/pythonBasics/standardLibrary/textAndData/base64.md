@@ -82,7 +82,7 @@ uri = 'data:image/png;base64,' + base64.b64encode(png).decode('ascii')
 print(uri)
 ```
 
-取舍：小图标嵌入 HTML/CSS 很方便；大文件不要用 data URI，会显著增大页面体积。
+小图标嵌入 HTML/CSS 很方便；大文件不要用 data URI，会显著增大页面体积。
 
 ### 3.2 HTTP Basic Auth
 
@@ -94,13 +94,13 @@ credentials = base64.b64encode(b'user:pass').decode('ascii')
 print('Basic ' + credentials)  # 结果是 "Basic dXNlcjpwYXNz"
 ```
 
-取舍：Basic Auth 只是把用户名和密码编码后放进请求头，必须配合 HTTPS 使用，否则等同于明文传输。
+Basic Auth 只是把用户名和密码编码后放进请求头，必须配合 HTTPS 使用，否则等同于明文传输。
 
 ## 4. 高频属性与函数
 
 [width(39,18,43)]
 
-| API                              | 用途            | 要点                                 |
+| API                              | 用途            | 返回值与常见坑                       |
 | :------------------------------- | :-------------- | :----------------------------------- |
 | `b64encode(data)`                | 标准编码        | 输入 `bytes`，输出带填充的 `bytes`。 |
 | `b64decode(data)`                | 标准解码        | 非法字符会抛 `binascii.Error`。      |
@@ -117,6 +117,9 @@ print('Basic ' + credentials)  # 结果是 "Basic dXNlcjpwYXNz"
 - 输入和输出都是 `bytes`；字符串先 `encode()`，结果再 `decode()`。
 - URL、JWT 等场景用 `urlsafe_*`，解码时配对使用。
 - 体积会增加约三分之一，大文件不适合放进文本字段。
+
+> [!TIP] 选型建议
+> 需要把二进制塞进文本协议（JSON、URL、邮件）时用 Base64；要保密请用加密，不要拿编码当安全措施。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

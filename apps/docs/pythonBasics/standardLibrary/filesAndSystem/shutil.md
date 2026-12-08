@@ -195,7 +195,7 @@ print(f'{free_gb:.1f} GiB free, python={python}', shutil.get_terminal_size(fallb
 
 [width(28,20,52)]
 
-| API                               | 用途           | 返回值与平台坑                               |
+| API                               | 用途           | 返回值与常见坑                               |
 | :-------------------------------- | :------------- | :------------------------------------------- |
 | `copy` / `copy2` / `copyfile`     | 复制文件       | 返回目标 `str`；元数据保留程度递增。         |
 | `copymode` / `copystat`           | 复制权限/状态  | 只改元数据；权限失败可能抛 `OSError`。       |

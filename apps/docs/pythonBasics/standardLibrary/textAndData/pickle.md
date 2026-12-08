@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     print(pickle.loads(path.read_bytes()))
 ```
 
-取舍：只缓存自己生成、自己读取的数据；缓存文件要带版本号，结构变化后旧缓存可能无法还原。
+只缓存自己生成、自己读取的数据；缓存文件要带版本号，结构变化后旧缓存可能无法还原。
 
 ### 3.2 在进程间传递对象
 
@@ -116,13 +116,13 @@ print(len(blob))               # 字节数
 print(pickle.loads(blob))
 ```
 
-取舍：多进程、消息队列等场景常用 pickle 传递 Python 对象；跨语言或跨团队时改用 JSON。
+多进程、消息队列等场景常用 pickle 传递 Python 对象；跨语言或跨团队时改用 JSON。
 
 ## 4. 高频属性与函数
 
 [width(36,22,42)]
 
-| API                            | 用途             | 要点                                   |
+| API                            | 用途             | 返回值与常见坑                         |
 | :----------------------------- | :--------------- | :------------------------------------- |
 | `pickle.dump(obj, file)`       | 写入二进制文件   | 文件需 `wb` 模式。                     |
 | `pickle.load(file)`            | 从文件读取       | 文件需 `rb` 模式。                     |
@@ -138,6 +138,9 @@ print(pickle.loads(blob))
 - `dump` / `load` 面向文件，`dumps` / `loads` 面向字节串。
 - 文件必须用二进制模式；新代码显式指定 `HIGHEST_PROTOCOL`。
 - 只在可信环境使用；对外交换用 JSON，跨语言用通用格式。
+
+> [!TIP] 选型建议
+> 进程内或可信环境保存 Python 对象用 `pickle`；对外交换用 `json`，跨语言用通用格式，绝不对不可信数据 `loads`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

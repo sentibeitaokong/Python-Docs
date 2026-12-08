@@ -121,7 +121,9 @@ print(sh.timestamp(), datetime.fromtimestamp(0, tz=timezone.utc))
 
 ## 3. 高频应用场景
 
-**场景一：统一 UTC 日志时间戳。** 存储和传输用 UTC，输出 ISO 字符串；需要毫秒时用 `timespec`：
+### 3.1 统一 UTC 日志时间戳
+
+存储和传输用 UTC，输出 ISO 字符串；需要毫秒时用 `timespec`：
 
 ```python
 from datetime import datetime, timezone
@@ -130,9 +132,11 @@ now = datetime.now(timezone.utc)   # 显式取 UTC aware 时间
 print(now.isoformat(timespec='milliseconds'))
 ```
 
-取舍：UTC 便于排序和跨时区排查；展示给用户时再转本地时区，不要直接存本地时间。
+UTC 便于排序和跨时区排查；展示给用户时再转本地时区，不要直接存本地时间。
 
-**场景二：跨时区会议时间。** 先确定 UTC 时刻，再分别转换到参会者所在时区：
+### 3.2 跨时区会议时间
+
+先确定 UTC 时刻，再分别转换到参会者所在时区：
 
 ```python
 from datetime import datetime, timezone
@@ -143,9 +147,11 @@ for zone in ('Asia/Shanghai', 'America/New_York'):
     print(zone, meeting.astimezone(ZoneInfo(zone)))
 ```
 
-取舍：`ZoneInfo` 会自动处理夏令时；固定偏移时区在 DST 切换日会差一小时。
+`ZoneInfo` 会自动处理夏令时；固定偏移时区在 DST 切换日会差一小时。
 
-**场景三：计算账期与剩余天数。** 只关心日期时用 `date`，两者相减得到 `timedelta`：
+### 3.3 计算账期与剩余天数
+
+只关心日期时用 `date`，两者相减得到 `timedelta`：
 
 ```python
 from datetime import date
@@ -155,13 +161,13 @@ due = date(2024, 5, 31)
 print((due - today).days)       # 30
 ```
 
-取舍：日期差按“**日历天**”计算，不涉及时区和夏令时；需要精确到小时就用 aware `datetime`。
+日期差按“**日历天**”计算，不涉及时区和夏令时；需要精确到小时就用 aware `datetime`。
 
 ## 4. 高频属性与函数
 
 [width(35,18,47)]
 
-| API                                           | 用途          | 要点与常见坑                                       |
+| API                                           | 用途          | 返回值与常见坑                                     |
 | :-------------------------------------------- | :------------ | :------------------------------------------------- |
 | `date.today()`                                | 本地当前日期  | 依赖系统时区；跨时区服务要显式换算                 |
 | `datetime.now(tz=None)`                       | 当前时间      | 不传 `tz` 得到 naive；传 `timezone.utc` 得到 aware |
@@ -181,6 +187,9 @@ print((due - today).days)       # 30
 - 存储和传输统一用 UTC aware；`utcnow()` 已弃用，改用 `now(timezone.utc)`。
 - naive 与 aware 不能直接相减或比较，先统一时区。
 - `replace(tzinfo=...)` 只改标签，`astimezone()` 才换算；`timedelta` 没有月年，跨 DST 用 `ZoneInfo`。
+
+> [!TIP] 选型建议
+> 需要日期运算、时区换算用 `datetime`；只测耗时用 `time.perf_counter()`；只关心日历日期可用 `date`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

@@ -13,10 +13,14 @@ outline: [2, 3]
 
 `print()` 只能往标准输出写一段文本：没有级别、没有时间、无法按模块关闭，也不能同时写终端和轮转文件。`logging` 把这些需求拆成可组合的组件，并且被绝大多数第三方库采用，配置一次就能收拢所有日志。
 
-- **Logger**：程序调用的入口，用点分名字构成树（`app.db` → `app` → root）。
-- **Handler**：输出目标，如 `StreamHandler`、`FileHandler`、`RotatingFileHandler`。
-- **Formatter**：把 `LogRecord` 渲染成一行文本或 JSON。
-- **Filter**：在记录进入 handler 前做过滤或补充字段。
+[width(15,39,46)]
+
+| 组件      | 代表                                                  | 职责                                                   |
+| :-------- | :---------------------------------------------------- | :----------------------------------------------------- |
+| Logger    | `getLogger(name)`                                     | 程序调用的入口，点分名字构成 `app.db` → `app` → root。 |
+| Handler   | `StreamHandler`、`FileHandler`、`RotatingFileHandler` | 决定日志写往终端、文件或轮转文件。                     |
+| Formatter | `Formatter`、`dictConfig`                             | 决定每条记录的最终文本或 JSON 结构。                   |
+| Filter    | `Filter`                                              | 在记录进入 Handler 前过滤或补充字段。                  |
 
 级别从低到高是 `DEBUG`、`INFO`、`WARNING`、`ERROR`、`CRITICAL`。Logger 和 Handler 各有一道级别门槛，**两边都放行**才会输出。Logger 默认把记录沿树向上传播（`propagate=True`），最终到达 root；这也是重复输出的常见来源。
 
@@ -194,7 +198,7 @@ logging.getLogger().setLevel(logging.INFO); logging.getLogger('app').setLevel(lo
 
 [width(37,20,43)]
 
-| API                             | 用途            | 要点与坑                                 |
+| API                             | 用途            | 返回值与常见坑                           |
 | :------------------------------ | :-------------- | :--------------------------------------- |
 | `getLogger(name)`               | 获取命名 logger | 同名返回同一对象，通常传 `__name__`      |
 | `basicConfig()`                 | 快速配置 root   | 已有 handler 时无效，必要时 `force=True` |
@@ -213,6 +217,9 @@ logging.getLogger().setLevel(logging.INFO); logging.getLogger('app').setLevel(lo
 - 级别是 Logger 与 Handler 的双重门槛，任一处过高都会看不到日志。
 - 脚本可以用 `basicConfig()`；库代码只 `getLogger(__name__)`，加 `NullHandler`。
 - 复杂项目用 `dictConfig()` 集中配置；多进程写文件避免共享轮转，结构化日志按环境选 Formatter。
+
+> [!TIP] 选型建议
+> 任何需要保留运行痕迹的程序都该用 `logging`；临时调试才用 `print()`；库代码只 `getLogger(__name__)` 并加 `NullHandler`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

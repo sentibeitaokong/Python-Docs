@@ -13,6 +13,15 @@ outline: [2, 3]
 
 命令行参数到手时全是字符串，还要处理可选值、默认值、类型转换和帮助文本。手写 `sys.argv` 解析很快会变成一堆 `if`，而 `argparse` 把这些声明集中到 `add_argument()`。核心对象是 `ArgumentParser`、`add_argument()` 返回的 `Action`、解析结果 `Namespace`，以及用于子命令的 `add_subparsers()`。参数分为位置参数（`src`）和可选参数（`--output` / `-o`）；`parse_args()` 负责校验并返回命名空间，`parse_known_args()` 则把不认识的参数留给你。
 
+[width(18,30,52)]
+
+| 组件     | 代表               | 用途                                            |
+| :------- | :----------------- | :---------------------------------------------- |
+| 解析器   | `ArgumentParser`   | 收集参数声明，生成 `--help` 并解析 `sys.argv`。 |
+| 参数声明 | `add_argument()`   | 定义位置参数、可选参数、类型、默认值与动作。    |
+| 子命令   | `add_subparsers()` | 把 `git commit` 这类多级命令拆成独立解析器。    |
+| 解析结果 | `Namespace`        | 用属性访问参数；`set_defaults` 可挂处理函数。   |
+
 它是标准库中功能最完整的 CLI 解析器，`getopt` 和 `optparse` 更老、能力更弱。**该用**：脚本、运维工具、需要稳定 `--help` 与退出码的入口。**别用**：需要复杂交互或自动补全的大型 CLI（用 `click` / `typer`）；参数已经完全由框架（如 pytest、uvicorn）接管时。
 
 ## 2. 基础使用
@@ -192,7 +201,7 @@ mytool = "mypkg.cli:main"
 
 [width(27,20,53)]
 
-| API                   | 用途            | 要点与坑                             |
+| API                   | 用途            | 返回值与常见坑                       |
 | :-------------------- | :-------------- | :----------------------------------- |
 | `ArgumentParser()`    | 创建解析器      | `description`、`prog` 影响帮助文本   |
 | `add_argument()`      | 声明参数        | 名字决定 `dest`，连字符转下划线      |
@@ -208,6 +217,9 @@ mytool = "mypkg.cli:main"
 - 用 `add_argument()` 声明参数，位置参数放必需输入，可选参数放开关；小型 CLI 用 argparse 足够，复杂交互再换 click/typer。
 - 子命令用 `subparsers`，配合 `set_defaults(func=...)` 分发，主流程更干净。
 - 入口写成 `main(argv=None)` 方便安装与测试；参数错误以状态码 2 退出是 CLI 约定，不要吞掉。
+
+> [!TIP] 选型建议
+> 标准库脚本、需要稳定 `--help` 和退出码时用 `argparse`；复杂交互或自动补全改用 `click` / `typer`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

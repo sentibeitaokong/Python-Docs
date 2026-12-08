@@ -98,7 +98,7 @@ with tempfile.TemporaryDirectory() as tmp:
         print(Path(path).name)
 ```
 
-取舍：`glob` 只负责找路径，删除或改写前最好再确认一次文件类型和范围。
+`glob` 只负责找路径，删除或改写前最好再确认一次文件类型和范围。
 
 ### 3.2 生成可复用的匹配模式
 
@@ -108,13 +108,13 @@ import glob
 print(glob.escape('data[1]/*.csv'))   # data[[]1]/[*].csv
 ```
 
-取舍：文件名里本身带 `[`、`*`、`?` 时，先用 `glob.escape` 转义，否则 `[1]` 会被当成字符集合。
+文件名里本身带 `[`、`*`、`?` 时，先用 `glob.escape` 转义，否则 `[1]` 会被当成字符集合。
 
 ## 4. 高频属性与函数
 
 [width(33,22,45)]
 
-| API                        | 用途             | 要点                           |
+| API                        | 用途             | 返回值与常见坑                 |
 | :------------------------- | :--------------- | :----------------------------- |
 | `glob.glob(pattern)`       | 返回匹配路径列表 | 顺序不保证；不匹配返回空列表。 |
 | `glob.iglob(pattern)`      | 返回迭代器       | 适合文件很多的场景。           |
@@ -128,6 +128,9 @@ print(glob.escape('data[1]/*.csv'))   # data[[]1]/[*].csv
 - `**` 递归必须显式传 `recursive=True`。
 - 返回顺序不保证，需要稳定顺序时自己 `sorted()`。
 - 文件很多用 `iglob`；需要更多筛选条件用 `pathlib` 或 `os.scandir`。
+
+> [!TIP] 选型建议
+> 按文件名模式快速筛选用 `glob`；递归且需要更多条件用 `pathlib.Path.glob`；需要元数据或剪枝用 `os.scandir` / `os.walk`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

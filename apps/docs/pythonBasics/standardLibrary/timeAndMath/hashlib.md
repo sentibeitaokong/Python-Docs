@@ -112,7 +112,9 @@ print(h.hexdigest() == hashlib.sha256(b'hello').hexdigest())  # True
 
 ## 3. 高频应用场景
 
-**场景一：大文件完整性校验。** 固定块大小循环读取，避免把几 GB 文件一次性载入内存：
+### 3.1 大文件完整性校验
+
+固定块大小循环读取，避免把几 GB 文件一次性载入内存：
 
 ```python
 import hashlib
@@ -129,9 +131,11 @@ with path.open('rb') as f:
 print(h.hexdigest()[:16])            # 只打印摘要前 16 个十六进制字符
 ```
 
-取舍：块大小在 8 KB 到 1 MB 之间都合理；校验只能发现传输损坏，不能防御恶意篡改，后者需要签名或 HMAC。
+块大小在 8 KB 到 1 MB 之间都合理；校验只能发现传输损坏，不能防御恶意篡改，后者需要签名或 HMAC。
 
-**场景二：给缓存生成稳定键。** 把请求参数规范化后哈希，避免超长键和敏感原文进入缓存：
+### 3.2 给缓存生成稳定键
+
+把请求参数规范化后哈希，避免超长键和敏感原文进入缓存：
 
 ```python
 import hashlib
@@ -142,9 +146,11 @@ key = hashlib.sha256(payload).hexdigest()   # 用摘要充当稳定缓存键
 print(key[:16])                             # 截短展示，实际可保留完整摘要
 ```
 
-取舍：字典必须先排序再序列化，否则键顺序不同会得到不同摘要；需要抗碰撞攻击时加盐或改用 HMAC。
+字典必须先排序再序列化，否则键顺序不同会得到不同摘要；需要抗碰撞攻击时加盐或改用 HMAC。
 
-**场景三：密码存储的最小示例。** 每个用户独立随机盐，使用慢速 KDF，并用常量时间比较：
+### 3.3 密码存储的最小示例
+
+每个用户独立随机盐，使用慢速 KDF，并用常量时间比较：
 
 ```python
 import hashlib
@@ -157,13 +163,13 @@ digest = hashlib.pbkdf2_hmac('sha256', b'correct horse', salt, 200_000)
 print(hmac.compare_digest(digest, hashlib.pbkdf2_hmac('sha256', b'correct horse', salt, 200_000)))
 ```
 
-取舍：`pbkdf2_hmac` 比一次 SHA-256 慢得多，能提高暴力破解成本；迭代次数要随硬件调整，生产环境优先 Argon2id。
+`pbkdf2_hmac` 比一次 SHA-256 慢得多，能提高暴力破解成本；迭代次数要随硬件调整，生产环境优先 Argon2id。
 
 ## 4. 高频属性与函数
 
 [width(37,20,43)]
 
-| API                                             | 用途                | 要点与常见坑                                                   |
+| API                                             | 用途                | 返回值与常见坑                                                 |
 | :---------------------------------------------- | :------------------ | :------------------------------------------------------------- |
 | `md5(data)` / `sha1(data)`                      | 创建旧算法哈希对象  | 碰撞已可行；安全场景禁用，非安全场景加 `usedforsecurity=False` |
 | `sha256(data)` / `sha512(data)`                 | 创建 SHA-2 哈希对象 | 默认选 `sha256`；`data` 必须是字节                             |
@@ -182,6 +188,9 @@ print(hmac.compare_digest(digest, hashlib.pbkdf2_hmac('sha256', b'correct horse'
 - 大文件用 `update()` 分块或 3.11 的 `file_digest()`，不要整文件读入内存。
 - `hexdigest()` 是字符串，`digest()` 是字节；MD5/SHA-1 只做非安全校验。
 - 密码不要直接 SHA-256，用带盐的慢速 KDF，并用 `compare_digest` 比较。
+
+> [!TIP] 选型建议
+> 完整性校验和内容寻址用 `hashlib`；密码存储用 `pbkdf2_hmac` / `scrypt` 等慢速 KDF；需要加密请用 `cryptography`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

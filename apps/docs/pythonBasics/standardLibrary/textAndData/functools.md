@@ -69,7 +69,9 @@ print(fib.cache_info())     # CacheInfo(hits=28, misses=31, ...)
 
 ## 3. 高频应用场景
 
-**场景一：缓存带规范化参数的查询。** 把影响结果的参数统一成可哈希的元组，再交给 `lru_cache`：
+### 3.1 缓存带规范化参数的查询
+
+把影响结果的参数统一成可哈希的元组，再交给 `lru_cache`：
 
 ```python
 from functools import lru_cache
@@ -82,9 +84,11 @@ def search(keyword, page):
 print(search('python', 1) is search('python', 1))  # True
 ```
 
-取舍：只缓存幂等查询；数据更新后必须 `search.cache_clear()`，否则会返回旧结果。
+只缓存幂等查询；数据更新后必须 `search.cache_clear()`，否则会返回旧结果。
 
-**场景二：`singledispatch` 按类型分派。** 比一长串 `isinstance` 清晰，注册新类型时不用改动原函数：
+### 3.2 `singledispatch` 按类型分派
+
+比一长串 `isinstance` 清晰，注册新类型时不用改动原函数：
 
 ```python
 from functools import singledispatch
@@ -101,9 +105,11 @@ def _(value: int):
 print(render(42), render('x'))  # 整数: 42 对象: 'x'
 ```
 
-取舍：分派只看第一个参数的类型，子类会匹配最近的注册项；复杂规则仍应写显式分支。
+分派只看第一个参数的类型，子类会匹配最近的注册项；复杂规则仍应写显式分支。
 
-**场景三：`total_ordering` 补齐比较方法。** 只实现 `__eq__` 和 `__lt__`，其余比较由装饰器生成：
+### 3.3 `total_ordering` 补齐比较方法
+
+只实现 `__eq__` 和 `__lt__`，其余比较由装饰器生成：
 
 ```python
 from functools import total_ordering
@@ -120,13 +126,13 @@ class Version:
 print(Version(1, 2) <= Version(1, 2))  # True
 ```
 
-取舍：生成的方法性能略低于手写，且要求 `__eq__` 与 `__lt__` 语义一致；大对象的热路径比较可以手写全部方法。
+生成的方法性能略低于手写，且要求 `__eq__` 与 `__lt__` 语义一致；大对象的热路径比较可以手写全部方法。
 
 ## 4. 高频属性与函数
 
 [width(25,26,49)]
 
-| API                                   | 用途                               | 要点与常见坑                                       |
+| API                                   | 用途                               | 返回值与常见坑                                     |
 | :------------------------------------ | :--------------------------------- | :------------------------------------------------- |
 | `wraps(func)`                         | 装饰器复制元信息                   | 必须紧贴内层函数；不复制签名，只设置 `__wrapped__` |
 | `lru_cache(maxsize=128, typed=False)` | 有上限的结果缓存                   | 参数必须可哈希；`typed=True` 区分 `1` 与 `1.0`     |
@@ -145,6 +151,9 @@ print(Version(1, 2) <= Version(1, 2))  # True
 - 缓存只用于纯函数，参数必须可哈希，并关注 `maxsize` 与内存增长。
 - `cache` 无上限，长期运行优先 `lru_cache(maxsize=...)`；`partial` 固化配置，`reduce` 只做简单归约。
 - 选型顺序：先判断是否需要缓存或分派，再选具体工具，不要为了“**函数式**”而函数式。
+
+> [!TIP] 选型建议
+> 装饰器一律加 `wraps`；纯函数复用结果用缓存；参数固化用 `partial`；类型分派用 `singledispatch`，简单需求别硬套函数式工具。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

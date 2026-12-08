@@ -115,7 +115,7 @@ config = {**DEFAULTS, **json.loads(Path('app.json').read_text(encoding='utf-8'))
 print(config)  # {'host': '127.0.0.1', 'port': 9000}
 ```
 
-取舍：JSON 配置没有注释和类型校验，复杂项目应配合 `pydantic` 之类的校验层。
+JSON 配置没有注释和类型校验，复杂项目应配合 `pydantic` 之类的校验层。
 
 ### 3.2 逐行处理 JSONL 日志
 
@@ -130,7 +130,7 @@ errors = sum(json.loads(s).get('level') == 'ERROR' for s in lines if s.strip())
 print(errors)  # 1
 ```
 
-取舍：逐行解析对单个超大对象无能为力；一行几 MB 时，应改用流式 JSON 解析器或先切分数据。
+逐行解析对单个超大对象无能为力；一行几 MB 时，应改用流式 JSON 解析器或先切分数据。
 
 ### 3.3 数据类与字典互转
 
@@ -148,13 +148,13 @@ print(json.dumps(asdict(User('张三', 30)), ensure_ascii=False))
 # {"name": "张三", "age": 30}
 ```
 
-取舍：`asdict` 只处理数据类；反向从字典构造对象要自己写 `object_hook` 或校验逻辑。
+`asdict` 只处理数据类；反向从字典构造对象要自己写 `object_hook` 或校验逻辑。
 
 ## 4. 高频属性与函数
 
 [width(33,26,41)]
 
-| API                        | 用途                 | 返回值与要点                               |
+| API                        | 用途                 | 返回值与常见坑                             |
 | :------------------------- | :------------------- | :----------------------------------------- |
 | `json.dumps(obj, **kw)`    | 对象编码为字符串     | 返回 `str`；参数最多，日常首选             |
 | `json.loads(s, **kw)`      | 解析 JSON 字符串     | 返回 Python 对象；失败抛 `JSONDecodeError` |
@@ -184,7 +184,8 @@ print(json.dumps(asdict(User('张三', 30)), ensure_ascii=False))
 - `default` 负责编码未知对象，`object_hook` 负责解码后构造对象；JSON 只保证基本类型，`tuple` 变数组、整数键变字符串、`datetime` 需要自己转换。
 - 保存 Python 私有类型、循环引用或二进制时考虑 pickle；跨语言交换时坚持 JSON。
 
-选型建议：配置和接口优先 JSON；日志用 JSONL 逐行写；性能极敏感时再评估 `orjson` 等第三方库。
+> [!TIP] 选型建议
+> 配置和接口优先 JSON；日志用 JSONL 逐行写；性能极敏感时再评估 `orjson` 等第三方库。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

@@ -149,7 +149,9 @@ print(round(rng.gauss(0, 1), 3))  # 1.288
 
 ## 3. 高频应用场景
 
-**场景一：可复现的训练集/测试集划分。** 固定种子，保证每次运行得到同一划分：
+### 3.1 可复现的训练集/测试集划分
+
+固定种子，保证每次运行得到同一划分：
 
 ```python
 import random
@@ -164,9 +166,11 @@ train = [x for x in rows if x not in test]
 print(sorted(test), train)  # [2, 4, 7] [0, 1, 3, 5, 6, 8, 9]
 ```
 
-取舍：`seed` 只能保证同版本、同调用顺序下复现；生产划分应把种子写进配置并记录版本。
+`seed` 只能保证同版本、同调用顺序下复现；生产划分应把种子写进配置并记录版本。
 
-**场景二：按权重模拟抽样。** `choices` 的 `weights` 不必归一化，内部会按比例处理：
+### 3.2 按权重模拟抽样
+
+`choices` 的 `weights` 不必归一化，内部会按比例处理：
 
 ```python
 import random
@@ -183,9 +187,11 @@ for _ in range(1000):
 print(counts)  # 大约 {'a': 750, 'b': 250}
 ```
 
-取舍：权重抽样适合模拟和推荐冷启动；需要严格配额时，用无放回的 `sample` 或按权重分配名额。
+权重抽样适合模拟和推荐冷启动；需要严格配额时，用无放回的 `sample` 或按权重分配名额。
 
-**场景三：抽奖不重复。** 中奖名单不能重复，用 `sample`；如果允许重复中奖，用 `choices`：
+### 3.3 抽奖不重复
+
+中奖名单不能重复，用 `sample`；如果允许重复中奖，用 `choices`：
 
 ```python
 import random
@@ -198,7 +204,7 @@ print(rng.sample(people, 2))                 # ['金', '土']
 print(rng.choices(people, k=2))              # 可重复
 ```
 
-取舍：`sample` 适合抽奖、分组、随机座位；`choices` 适合独立重复试验。
+`sample` 适合抽奖、分组、随机座位；`choices` 适合独立重复试验。
 
 ## 4. 高频属性与函数
 
@@ -227,6 +233,9 @@ print(rng.choices(people, k=2))              # 可重复
 - `shuffle` 原地修改并返回 `None`，需要保留原数据时先复制。
 - 权重抽样用 `choices(weights=...)`，权重无需手动归一化。
 - 密码、令牌、验证码一律用 `secrets`，`random` 的输出可被预测。
+
+> [!TIP] 选型建议
+> 可复现的模拟和抽样用 `random`；令牌、密码、验证码等安全敏感场景一律用 `secrets`。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 
