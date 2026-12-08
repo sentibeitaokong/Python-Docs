@@ -229,6 +229,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
       }, //支持使用 Algolia DocSearch 搜索站点文档
       lightModeSwitchTitle: '切换到白天主题', //用于自定义悬停时显示的浅色模式开关标题。
       darkModeSwitchTitle: '切换到黑夜主题', //用于自定义悬停时显示的深色模式开关标题。
+      langMenuLabel: '切换语言',
       outline: {
         level: [2, 4],
         label: '页面导航',
@@ -240,7 +241,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
       },
       nav: [
         { text: '简介', link: '/intro' },
-        { text: '基础语法', link: '/pythonBasics/basic/syntaxAndVariables' },
         {
           text: '相关链接',
           items: [
@@ -255,6 +255,21 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
             {
               text: 'PEP 索引',
               link: 'https://peps.python.org/',
+            },
+          ],
+        },
+        {
+          text: '切换语言',
+          items: [
+            {
+              // 该部分的标题
+              items: [
+                {
+                  text: '简体中文',
+                  link: '',
+                  activeMatch: `^/`,
+                },
+              ],
             },
           ],
         },
@@ -371,31 +386,31 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '操作系统接口 (os)',
-                  link: '/pythonBasics/standardLibrary/os',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/os',
                 },
                 {
                   text: '解释器与运行时 (sys)',
-                  link: '/pythonBasics/standardLibrary/sys',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/sys',
                 },
                 {
                   text: '路径处理 (pathlib)',
-                  link: '/pythonBasics/standardLibrary/pathlib',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/pathlib',
                 },
                 {
                   text: '文件操作 (shutil)',
-                  link: '/pythonBasics/standardLibrary/shutil',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/shutil',
                 },
                 {
                   text: '临时文件 (tempfile)',
-                  link: '/pythonBasics/standardLibrary/tempfile',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/tempfile',
                 },
                 {
                   text: '内存流 (io)',
-                  link: '/pythonBasics/standardLibrary/io',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/io',
                 },
                 {
                   text: '文件名匹配 (glob)',
-                  link: '/pythonBasics/standardLibrary/glob',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/glob',
                 },
               ],
             },
@@ -405,35 +420,35 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: 'JSON 序列化 (json)',
-                  link: '/pythonBasics/standardLibrary/json',
+                  link: '/pythonBasics/standardLibrary/textAndData/json',
                 },
                 {
                   text: 'CSV 读写 (csv)',
-                  link: '/pythonBasics/standardLibrary/csv',
+                  link: '/pythonBasics/standardLibrary/textAndData/csv',
                 },
                 {
                   text: '对象序列化 (pickle)',
-                  link: '/pythonBasics/standardLibrary/pickle',
+                  link: '/pythonBasics/standardLibrary/textAndData/pickle',
                 },
                 {
                   text: 'Base64 编码 (base64)',
-                  link: '/pythonBasics/standardLibrary/base64',
+                  link: '/pythonBasics/standardLibrary/textAndData/base64',
                 },
                 {
                   text: '正则表达式 (re)',
-                  link: '/pythonBasics/standardLibrary/re',
+                  link: '/pythonBasics/standardLibrary/textAndData/re',
                 },
                 {
                   text: '容器扩展 (collections)',
-                  link: '/pythonBasics/standardLibrary/collections',
+                  link: '/pythonBasics/standardLibrary/textAndData/collections',
                 },
                 {
                   text: '迭代器工具 (itertools)',
-                  link: '/pythonBasics/standardLibrary/itertools',
+                  link: '/pythonBasics/standardLibrary/textAndData/itertools',
                 },
                 {
                   text: '函数工具 (functools)',
-                  link: '/pythonBasics/standardLibrary/functools',
+                  link: '/pythonBasics/standardLibrary/textAndData/functools',
                 },
               ],
             },
@@ -443,23 +458,23 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '日期与时间 (datetime)',
-                  link: '/pythonBasics/standardLibrary/datetime',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/datetime',
                 },
                 {
                   text: '时间与计时 (time)',
-                  link: '/pythonBasics/standardLibrary/time',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/time',
                 },
                 {
                   text: '数学函数 (math)',
-                  link: '/pythonBasics/standardLibrary/math',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/math',
                 },
                 {
                   text: '随机数 (random)',
-                  link: '/pythonBasics/standardLibrary/random',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/random',
                 },
                 {
                   text: '哈希摘要 (hashlib)',
-                  link: '/pythonBasics/standardLibrary/hashlib',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/hashlib',
                 },
               ],
             },
@@ -469,15 +484,15 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '线程 (threading)',
-                  link: '/pythonBasics/standardLibrary/threading',
+                  link: '/pythonBasics/standardLibrary/concurrency/threading',
                 },
                 {
                   text: '异步 I/O (asyncio)',
-                  link: '/pythonBasics/standardLibrary/asyncio',
+                  link: '/pythonBasics/standardLibrary/concurrency/asyncio',
                 },
                 {
                   text: '子进程 (subprocess)',
-                  link: '/pythonBasics/standardLibrary/subprocess',
+                  link: '/pythonBasics/standardLibrary/concurrency/subprocess',
                 },
               ],
             },
@@ -487,11 +502,11 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '日志 (logging)',
-                  link: '/pythonBasics/standardLibrary/logging',
+                  link: '/pythonBasics/standardLibrary/loggingAndCli/logging',
                 },
                 {
                   text: '命令行参数 (argparse)',
-                  link: '/pythonBasics/standardLibrary/argparse',
+                  link: '/pythonBasics/standardLibrary/loggingAndCli/argparse',
                 },
               ],
             },
@@ -501,23 +516,23 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '上下文管理 (contextlib)',
-                  link: '/pythonBasics/standardLibrary/contextlib',
+                  link: '/pythonBasics/standardLibrary/languageTools/contextlib',
                 },
                 {
                   text: '数据类 (dataclasses)',
-                  link: '/pythonBasics/standardLibrary/dataclasses',
+                  link: '/pythonBasics/standardLibrary/languageTools/dataclasses',
                 },
                 {
                   text: '枚举 (enum)',
-                  link: '/pythonBasics/standardLibrary/enum',
+                  link: '/pythonBasics/standardLibrary/languageTools/enum',
                 },
                 {
                   text: '类型注解 (typing)',
-                  link: '/pythonBasics/standardLibrary/typing',
+                  link: '/pythonBasics/standardLibrary/languageTools/typing',
                 },
                 {
                   text: '复制对象 (copy)',
-                  link: '/pythonBasics/standardLibrary/copy',
+                  link: '/pythonBasics/standardLibrary/languageTools/copy',
                 },
               ],
             },

@@ -22,20 +22,6 @@ outline: [2, 3]
 | 标准库   | `os`、`json`、`asyncio` | `import`      | 随解释器安装，版本与解释器绑定。       |
 | 第三方库 | `requests`、`numpy`     | `pip install` | 单独发布、单独升级，需要自己管理依赖。 |
 
-`sys.stdlib_module_names` 可以列出当前解释器认为属于标准库的顶层模块名。它不包含内置函数和内置类型，也不保证这些模块都已经导入：
-
-```python
-import sys
-
-names = sys.stdlib_module_names
-print(len(names))          # 3.12 上约 300 个，随版本变化
-print('json' in names)     # True
-print('os' in names)       # True
-print('numpy' in names)    # False，第三方库不在其中
-```
-
-标准库内部并非同一种实现：`math`、`_json`、`_hashlib` 等大量模块由 C 实现，追求性能；`pathlib`、`argparse`、`asyncio` 等主要是纯 Python，便于阅读和扩展。对使用者来说，接口一致，差别主要体现在性能和可移植性上。
-
 ## 2. 标准库的常见分类
 
 按日常任务可以把标准库粗分为几类。同一个模块可能横跨多类，例如 `os` 既管文件也管环境变量，这里按最常用的场景归类：
@@ -51,7 +37,8 @@ print('numpy' in names)    # False，第三方库不在其中
 | 日志与命令行 | `logging`、`argparse`                                        | 分级日志、参数解析、CLI 工具。                 |
 | 语言工具     | `contextlib`、`dataclasses`、`enum`、`typing`、`copy`        | 上下文管理、数据类、枚举、类型注解、复制。     |
 
-还有大量模块没有单独成篇，例如 `sqlite3`、`socket`、`urllib`、`unittest`、`decimal`、`statistics`、`uuid`、`secrets`、`zoneinfo`。需要时查官方文档即可，本模块优先覆盖日常开发出现频率最高的一批。
+> [!IMPORTANT]
+> 还有大量模块没有单独成篇，例如 `sqlite3`、`socket`、`urllib`、`unittest`、`decimal`、`statistics`、`uuid`、`secrets`、`zoneinfo`。需要时查官方文档即可，本模块优先覆盖日常开发出现频率最高的一批。
 
 ## 3. 如何导入与探索标准库
 
@@ -61,8 +48,10 @@ print('numpy' in names)    # False，第三方库不在其中
 import json
 from pathlib import Path
 
+# json.loads 把 JSON 字符串解析成 Python 对象（这里是 dict）
 data = json.loads('{"name": "Ada"}')
 print(data['name'])       # Ada
+# Path 把路径字符串包装成对象，.stem 取不带扩展名的文件名
 print(Path('a.txt').stem) # a
 ```
 
@@ -71,14 +60,16 @@ print(Path('a.txt').stem) # a
 ```python
 import json
 
+# 列表推导式筛掉下划线开头的内部名字，再用切片取前 10 个
 print([name for name in dir(json) if not name.startswith('_')][:10])
 help(json.dumps)          # 查看签名与说明，交互式环境里会分页显示
-print(json.__doc__[:40])  # 模块文档字符串的开头
+print(json.__doc__[:40])  # __doc__ 是模块文档字符串，[:40] 取前 40 个字符
 ```
 
 命令行里可以用 `pydoc` 直接查文档，不需要联网：
 
 ```bash
+# -m 把模块当脚本运行；pydoc 是 Python 自带的离线文档工具
 python -m pydoc json
 python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 ```
@@ -86,9 +77,10 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 > [!TIP]
 > 标准库文档与当前解释器版本绑定。判断某个 API 能不能用，优先在运行时检查 `sys.version_info`，而不是凭记忆：
 >
-> ```python
+> ```py
 > import sys
 >
+> # sys.version_info 是可比较的版本元组，只有 3.12+ 才有 batched
 > if sys.version_info >= (3, 12):
 >     from itertools import batched
 > ```
@@ -113,44 +105,42 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 > [!WARNING]
 > 不要为了“**少一个依赖**”把标准库用成脚手架。标准库适合胶水代码和小工具；需要复杂协议、性能优化或长期维护时，成熟的第三方库通常更划算。
 
-## 5. 本模块文档索引
-
-下面 30 篇文档覆盖日常最常用的标准库模块。每篇都按“**模块概览 → 基础使用 → 高频场景 → 高频 API → 总结 → 常见问题**”组织，可以直接当手册查。
+## 5. 文档索引
 
 [width(15,11,34,40)]
 
-| 分类         | 文档                                                     | 一句话说明                                     | 高频 API                                        |
-| :----------- | :------------------------------------------------------- | :--------------------------------------------- | :---------------------------------------------- |
-| 文件与系统   | [os](/pythonBasics/standardLibrary/os)                   | 环境变量、工作目录、目录遍历与 `os.path`。     | `environ`、`getcwd`、`walk`、`path.join`        |
-| 文件与系统   | [sys](/pythonBasics/standardLibrary/sys)                 | 解释器信息、命令行参数、模块路径与标准流。     | `argv`、`path`、`modules`、`version_info`       |
-| 文件与系统   | [pathlib](/pythonBasics/standardLibrary/pathlib)         | 面向对象的路径操作，跨平台拼接与文件读写。     | `Path`、`/`、`read_text`、`glob`、`resolve`     |
-| 文件与系统   | [shutil](/pythonBasics/standardLibrary/shutil)           | 高层文件复制、移动、删除与打包解包。           | `copy2`、`copytree`、`rmtree`、`make_archive`   |
-| 文件与系统   | [tempfile](/pythonBasics/standardLibrary/tempfile)       | 安全的临时文件与临时目录。                     | `TemporaryDirectory`、`NamedTemporaryFile`      |
-| 文件与系统   | [io](/pythonBasics/standardLibrary/io)                   | 内存中的文本流与二进制流。                     | `StringIO`、`BytesIO`、`seek`                   |
-| 文件与系统   | [glob](/pythonBasics/standardLibrary/glob)               | 用通配符按文件名查找路径。                     | `glob`、`iglob`、`escape`                       |
-| 文本与数据   | [json](/pythonBasics/standardLibrary/json)               | JSON 编解码与配置文件读写。                    | `dumps`、`loads`、`dump`、`load`                |
-| 文本与数据   | [csv](/pythonBasics/standardLibrary/csv)                 | CSV 流式读写与 `DictReader` / `DictWriter`。   | `reader`、`writer`、`DictReader`                |
-| 文本与数据   | [pickle](/pythonBasics/standardLibrary/pickle)           | Python 对象序列化与缓存。                      | `dump`、`load`、`dumps`、`loads`                |
-| 文本与数据   | [base64](/pythonBasics/standardLibrary/base64)           | 二进制转 ASCII 编码。                          | `b64encode`、`b64decode`、`urlsafe_*`           |
-| 文本与数据   | [re](/pythonBasics/standardLibrary/re)                   | 正则匹配、提取、替换与预编译。                 | `search`、`findall`、`sub`、`compile`           |
-| 文本与数据   | [collections](/pythonBasics/standardLibrary/collections) | `Counter`、`deque`、`defaultdict` 等容器扩展。 | `Counter`、`defaultdict`、`deque`、`namedtuple` |
-| 文本与数据   | [itertools](/pythonBasics/standardLibrary/itertools)     | 惰性迭代器组合、切片、分组与笛卡尔积。         | `chain`、`islice`、`groupby`、`product`         |
-| 文本与数据   | [functools](/pythonBasics/standardLibrary/functools)     | 缓存、偏函数、装饰器辅助与单分派。             | `lru_cache`、`wraps`、`partial`、`reduce`       |
-| 时间与数学   | [datetime](/pythonBasics/standardLibrary/datetime)       | 日期时间、时区、格式化与时间差。               | `datetime`、`timedelta`、`strftime`、`zoneinfo` |
-| 时间与数学   | [time](/pythonBasics/standardLibrary/time)               | 时间戳、单调时钟、睡眠与格式化。               | `time`、`monotonic`、`sleep`、`strftime`        |
-| 时间与数学   | [math](/pythonBasics/standardLibrary/math)               | 数值计算、取整、对数与组合数学。               | `sqrt`、`floor`、`isclose`、`prod`              |
-| 时间与数学   | [random](/pythonBasics/standardLibrary/random)           | 伪随机数、抽样、洗牌与可复现实验。             | `random`、`randint`、`choice`、`shuffle`        |
-| 时间与数学   | [hashlib](/pythonBasics/standardLibrary/hashlib)         | 哈希摘要、文件校验与安全相关说明。             | `sha256`、`md5`、`file_digest`、`hexdigest`     |
-| 并发与进程   | [threading](/pythonBasics/standardLibrary/threading)     | 线程、锁与线程池，适合 I/O 密集任务。          | `Thread`、`Lock`、`Event`、`ThreadPoolExecutor` |
-| 并发与进程   | [asyncio](/pythonBasics/standardLibrary/asyncio)         | 事件循环、协程并发与异步 I/O。                 | `run`、`create_task`、`gather`、`sleep`         |
-| 并发与进程   | [subprocess](/pythonBasics/standardLibrary/subprocess)   | 调用外部命令、捕获输出与退出码。               | `run`、`Popen`、`check_output`、`communicate`   |
-| 日志与命令行 | [logging](/pythonBasics/standardLibrary/logging)         | 分级日志、Handler、格式化与轮转。              | `getLogger`、`basicConfig`、`dictConfig`        |
-| 日志与命令行 | [argparse](/pythonBasics/standardLibrary/argparse)       | 命令行参数解析与子命令。                       | `ArgumentParser`、`add_argument`、`subparsers`  |
-| 语言工具     | [contextlib](/pythonBasics/standardLibrary/contextlib)   | 上下文管理器、忽略异常与资源栈。               | `contextmanager`、`suppress`、`ExitStack`       |
-| 语言工具     | [dataclasses](/pythonBasics/standardLibrary/dataclasses) | 自动生成初始化、打印与比较的数据类。           | `dataclass`、`field`、`asdict`、`replace`       |
-| 语言工具     | [enum](/pythonBasics/standardLibrary/enum)               | 有名字的有限常量与位标志。                     | `Enum`、`IntEnum`、`Flag`、`auto`               |
-| 语言工具     | [typing](/pythonBasics/standardLibrary/typing)           | 类型注解与静态检查辅助类型。                   | `Optional`、`Literal`、`TypedDict`、`Protocol`  |
-| 语言工具     | [copy](/pythonBasics/standardLibrary/copy)               | 浅复制与深复制。                               | `copy`、`deepcopy`                              |
+| 分类         | 文档                                                                   | 一句话说明                                     | 高频 API                                        |
+| :----------- | :--------------------------------------------------------------------- | :--------------------------------------------- | :---------------------------------------------- |
+| 文件与系统   | [os](/pythonBasics/standardLibrary/filesAndSystem/os)                  | 环境变量、工作目录、目录遍历与 `os.path`。     | `environ`、`getcwd`、`walk`、`path.join`        |
+| 文件与系统   | [sys](/pythonBasics/standardLibrary/filesAndSystem/sys)                | 解释器信息、命令行参数、模块路径与标准流。     | `argv`、`path`、`modules`、`version_info`       |
+| 文件与系统   | [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)        | 面向对象的路径操作，跨平台拼接与文件读写。     | `Path`、`/`、`read_text`、`glob`、`resolve`     |
+| 文件与系统   | [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil)          | 高层文件复制、移动、删除与打包解包。           | `copy2`、`copytree`、`rmtree`、`make_archive`   |
+| 文件与系统   | [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile)      | 安全的临时文件与临时目录。                     | `TemporaryDirectory`、`NamedTemporaryFile`      |
+| 文件与系统   | [io](/pythonBasics/standardLibrary/filesAndSystem/io)                  | 内存中的文本流与二进制流。                     | `StringIO`、`BytesIO`、`seek`                   |
+| 文件与系统   | [glob](/pythonBasics/standardLibrary/filesAndSystem/glob)              | 用通配符按文件名查找路径。                     | `glob`、`iglob`、`escape`                       |
+| 文本与数据   | [json](/pythonBasics/standardLibrary/textAndData/json)                 | JSON 编解码与配置文件读写。                    | `dumps`、`loads`、`dump`、`load`                |
+| 文本与数据   | [csv](/pythonBasics/standardLibrary/textAndData/csv)                   | CSV 流式读写与 `DictReader` / `DictWriter`。   | `reader`、`writer`、`DictReader`                |
+| 文本与数据   | [pickle](/pythonBasics/standardLibrary/textAndData/pickle)             | Python 对象序列化与缓存。                      | `dump`、`load`、`dumps`、`loads`                |
+| 文本与数据   | [base64](/pythonBasics/standardLibrary/textAndData/base64)             | 二进制转 ASCII 编码。                          | `b64encode`、`b64decode`、`urlsafe_*`           |
+| 文本与数据   | [re](/pythonBasics/standardLibrary/textAndData/re)                     | 正则匹配、提取、替换与预编译。                 | `search`、`findall`、`sub`、`compile`           |
+| 文本与数据   | [collections](/pythonBasics/standardLibrary/textAndData/collections)   | `Counter`、`deque`、`defaultdict` 等容器扩展。 | `Counter`、`defaultdict`、`deque`、`namedtuple` |
+| 文本与数据   | [itertools](/pythonBasics/standardLibrary/textAndData/itertools)       | 惰性迭代器组合、切片、分组与笛卡尔积。         | `chain`、`islice`、`groupby`、`product`         |
+| 文本与数据   | [functools](/pythonBasics/standardLibrary/textAndData/functools)       | 缓存、偏函数、装饰器辅助与单分派。             | `lru_cache`、`wraps`、`partial`、`reduce`       |
+| 时间与数学   | [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime)         | 日期时间、时区、格式化与时间差。               | `datetime`、`timedelta`、`strftime`、`zoneinfo` |
+| 时间与数学   | [time](/pythonBasics/standardLibrary/timeAndMath/time)                 | 时间戳、单调时钟、睡眠与格式化。               | `time`、`monotonic`、`sleep`、`strftime`        |
+| 时间与数学   | [math](/pythonBasics/standardLibrary/timeAndMath/math)                 | 数值计算、取整、对数与组合数学。               | `sqrt`、`floor`、`isclose`、`prod`              |
+| 时间与数学   | [random](/pythonBasics/standardLibrary/timeAndMath/random)             | 伪随机数、抽样、洗牌与可复现实验。             | `random`、`randint`、`choice`、`shuffle`        |
+| 时间与数学   | [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)           | 哈希摘要、文件校验与安全相关说明。             | `sha256`、`md5`、`file_digest`、`hexdigest`     |
+| 并发与进程   | [threading](/pythonBasics/standardLibrary/concurrency/threading)       | 线程、锁与线程池，适合 I/O 密集任务。          | `Thread`、`Lock`、`Event`、`ThreadPoolExecutor` |
+| 并发与进程   | [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio)           | 事件循环、协程并发与异步 I/O。                 | `run`、`create_task`、`gather`、`sleep`         |
+| 并发与进程   | [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)     | 调用外部命令、捕获输出与退出码。               | `run`、`Popen`、`check_output`、`communicate`   |
+| 日志与命令行 | [logging](/pythonBasics/standardLibrary/loggingAndCli/logging)         | 分级日志、Handler、格式化与轮转。              | `getLogger`、`basicConfig`、`dictConfig`        |
+| 日志与命令行 | [argparse](/pythonBasics/standardLibrary/loggingAndCli/argparse)       | 命令行参数解析与子命令。                       | `ArgumentParser`、`add_argument`、`subparsers`  |
+| 语言工具     | [contextlib](/pythonBasics/standardLibrary/languageTools/contextlib)   | 上下文管理器、忽略异常与资源栈。               | `contextmanager`、`suppress`、`ExitStack`       |
+| 语言工具     | [dataclasses](/pythonBasics/standardLibrary/languageTools/dataclasses) | 自动生成初始化、打印与比较的数据类。           | `dataclass`、`field`、`asdict`、`replace`       |
+| 语言工具     | [enum](/pythonBasics/standardLibrary/languageTools/enum)               | 有名字的有限常量与位标志。                     | `Enum`、`IntEnum`、`Flag`、`auto`               |
+| 语言工具     | [typing](/pythonBasics/standardLibrary/languageTools/typing)           | 类型注解与静态检查辅助类型。                   | `Optional`、`Literal`、`TypedDict`、`Protocol`  |
+| 语言工具     | [copy](/pythonBasics/standardLibrary/languageTools/copy)               | 浅复制与深复制。                               | `copy`、`deepcopy`                              |
 
 ## 6. 总结
 
@@ -159,9 +149,6 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 - 并发选型先看任务类型：I/O 密集用 `threading` 或 `asyncio`，CPU 密集考虑 `multiprocessing`，调用外部程序用 `subprocess`。
 - 标准库遵循向后兼容策略，但不是永不变化：废弃分阶段进行，删除通常会跨多个版本，并用 `DeprecationWarning` 提前提示。
 - 遇到需要复杂协议、性能优化或更友好的 API 时，优先选成熟第三方库；标准库负责兜底和基础设施。
-
-> [!NOTE]
-> Python 3.13 按 PEP 594 移除了一批长期无人维护的模块，例如 `cgi`、`telnetlib`、`crypt`、`imghdr`、`nntplib`、`pipes`。老代码迁移前先查对应版本的“**Removed**”清单。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -172,17 +159,19 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 ```python
 import sys
 
+# dir(__builtins__) 列出内置名字；stdlib_module_names 是标准库模块名集合
 print('len' in dir(__builtins__))          # 内置函数
 print('json' in sys.stdlib_module_names)   # 标准库
 ```
 
 ### 7.2 标准库会不会被删除或改名？
 
-会，但流程很保守。标准库遵循 PEP 387 的向后兼容策略，废弃通常先发 `DeprecationWarning`，保留多个版本后才移除。跨大版本升级时，先看官方 “What's New” 的 Removed 部分，再跑测试确认。
+会，但流程很保守。标准库遵循 PEP 387 的向后兼容策略，废弃通常先发 `DeprecationWarning`，保留多个版本后才移除。跨大版本升级时，先看官方 “**What's New**” 的 Removed 部分，再跑测试确认。
 
-```python
+```py
 import warnings
 
+# filterwarnings 按类别设置过滤规则：这里把废弃警告升级为异常
 warnings.filterwarnings('error', category=DeprecationWarning)
 # 在测试里把废弃警告变成错误，提前发现将来会失效的用法
 ```
@@ -192,11 +181,11 @@ warnings.filterwarnings('error', category=DeprecationWarning)
 `import module` 让名字来源清晰，也不会因为模块内部重新绑定而拿到旧值；`from module import *` 会污染命名空间，还可能覆盖同名变量。需要短名字时用别名：
 
 ```python
-import json as js
-from pathlib import Path
+import json as js          # as 给模块起别名，之后用 js 访问
+from pathlib import Path   # from 只导入指定名字，不用再加模块前缀
 
-print(js.dumps({'a': 1}))  # {"a": 1}
-print(Path('x.txt').suffix)
+print(js.dumps({'a': 1}))  # dumps 把 Python 对象转成 JSON 字符串 → {"a": 1}
+print(Path('x.txt').suffix)  # suffix 取扩展名 .txt
 ```
 
 ### 7.4 标准库能直接用于生产吗？
@@ -205,6 +194,7 @@ print(Path('x.txt').suffix)
 
 ```bash
 python --version
+# -c 直接执行后面这段代码，适合在命令行里临时检查
 python -c "import sys; print(sys.version_info)"
 ```
 
@@ -213,6 +203,6 @@ python -c "import sys; print(sys.version_info)"
 不会。虚拟环境只隔离 `site-packages` 里的第三方包，标准库仍然来自创建该环境时使用的解释器。换 Python 版本要重建虚拟环境，标准库的可用模块也会随之变化。
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/python -c "import sys; print(sys.version)"
+python3.12 -m venv .venv   # 用指定版本创建隔离环境到 .venv 目录
+.venv/bin/python -c "import sys; print(sys.version)"  # 用环境内的解释器
 ```

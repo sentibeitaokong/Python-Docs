@@ -23,6 +23,16 @@ node .claude/skills/docs-check/scripts/check.mjs --all
 
 退出码 0 通过，1 有问题。全仓库约 30 秒，单文件毫秒级。
 
+## 抽查示例输出
+
+结构检查不执行代码。想确认 `print` 行尾的 `# 输出` 是否还对，跑：
+
+```bash
+python3 -I .claude/skills/docs-check/scripts/check-example-outputs.py
+```
+
+它只跑没有副作用、输出确定的代码块，保守比较；不同 Python 版本/平台有正常差异，所以**不挂 pre-commit**，只用于人工抽查。
+
 ## error 和 warning 的区别
 
 **error 会拦提交，且必须零误报**——只有确定无疑的问题才是 error。有判断余地的一律是
@@ -36,6 +46,7 @@ warning，否则你迟早学会忽略这个检查，那它就白做了。
 | ✖   | 内部链接指向不存在的页面                  | 链接写错了，或目标页还没建            |
 | ✖   | `/img/x.png` 在 `public/img/` 下不存在    | 图片路径写错了                        |
 | ⚠   | 代码块**语法回归**                        | 见下                                  |
+| ⚠   | 新增/改动的 Python 代码块只有输出注释     | 按 `references/conventions.md` 补解释 |
 | ⚠   | 中文引号 `“ ”` 成批变成直引号             | `git diff` 找出来，改回弯引号         |
 | ⚠   | 行首 ASI guard 不见了                     | 见下                                  |
 | ⚠   | 新增表格没有 `[width]`、图片 alt 是占位词 | 按提示补                              |

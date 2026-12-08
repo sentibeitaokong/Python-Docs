@@ -71,16 +71,16 @@ Python 的面向对象比语法层面看到的更深：属性查找、描述符�
 标准库是随解释器安装的零依赖工具箱。这一部分先给总览，再按文件、数据、时间、并发、日志等主题逐个模块拆解。
 
 - [标准库总览](/pythonBasics/standardLibrary/)：标准库的边界、分类、探索方式与选型建议。
-- [os](/pythonBasics/standardLibrary/os)：环境变量、工作目录、目录遍历与 `os.path`。
-- [sys](/pythonBasics/standardLibrary/sys)：命令行参数、模块路径、解释器信息与标准流。
-- [pathlib](/pythonBasics/standardLibrary/pathlib)：面向对象的路径拼接、读写与遍历。
-- [shutil](/pythonBasics/standardLibrary/shutil) / [tempfile](/pythonBasics/standardLibrary/tempfile)：复制、移动、删除与临时文件。
-- [json](/pythonBasics/standardLibrary/json) / [csv](/pythonBasics/standardLibrary/csv)：配置与表格数据的序列化。
-- [re](/pythonBasics/standardLibrary/re)：正则匹配、提取与替换。
-- [collections](/pythonBasics/standardLibrary/collections) / [itertools](/pythonBasics/standardLibrary/itertools) / [functools](/pythonBasics/standardLibrary/functools)：容器、迭代器与高阶函数工具。
-- [datetime](/pythonBasics/standardLibrary/datetime) / [math](/pythonBasics/standardLibrary/math) / [random](/pythonBasics/standardLibrary/random) / [hashlib](/pythonBasics/standardLibrary/hashlib)：时间、数值、随机与摘要。
-- [threading](/pythonBasics/standardLibrary/threading) / [asyncio](/pythonBasics/standardLibrary/asyncio) / [subprocess](/pythonBasics/standardLibrary/subprocess)：线程、异步与子进程。
-- [logging](/pythonBasics/standardLibrary/logging) / [argparse](/pythonBasics/standardLibrary/argparse)：日志与命令行。
+- [os](/pythonBasics/standardLibrary/filesAndSystem/os)：环境变量、工作目录、目录遍历与 `os.path`。
+- [sys](/pythonBasics/standardLibrary/filesAndSystem/sys)：命令行参数、模块路径、解释器信息与标准流。
+- [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)：面向对象的路径拼接、读写与遍历。
+- [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil) / [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile)：复制、移动、删除与临时文件。
+- [json](/pythonBasics/standardLibrary/textAndData/json) / [csv](/pythonBasics/standardLibrary/textAndData/csv)：配置与表格数据的序列化。
+- [re](/pythonBasics/standardLibrary/textAndData/re)：正则匹配、提取与替换。
+- [collections](/pythonBasics/standardLibrary/textAndData/collections) / [itertools](/pythonBasics/standardLibrary/textAndData/itertools) / [functools](/pythonBasics/standardLibrary/textAndData/functools)：容器、迭代器与高阶函数工具。
+- [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime) / [math](/pythonBasics/standardLibrary/timeAndMath/math) / [random](/pythonBasics/standardLibrary/timeAndMath/random) / [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)：时间、数值、随机与摘要。
+- [threading](/pythonBasics/standardLibrary/concurrency/threading) / [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio) / [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)：线程、异步与子进程。
+- [logging](/pythonBasics/standardLibrary/loggingAndCli/logging) / [argparse](/pythonBasics/standardLibrary/loggingAndCli/argparse)：日志与命令行。
 
 ## 3. 目录结构
 
@@ -95,7 +95,13 @@ apps/docs
 │   ├── dataStructures/           # 分类：数据结构
 │   ├── oop/                      # 分类：面向对象
 │   ├── functions/                # 分类：函数与迭代
-│   └── standardLibrary/          # 分类：Python 标准库
+│   └── standardLibrary/          # Python 标准库
+│       ├── filesAndSystem/       # 文件与系统
+│       ├── textAndData/          # 文本与数据
+│       ├── timeAndMath/          # 时间与数学
+│       ├── concurrency/          # 并发与进程
+│       ├── loggingAndCli/        # 日志与命令行
+│       └── languageTools/        # 语言工具
 └── ...                           # 后续模块，如 frameworks/、advanced/、practice/
 ```
 
