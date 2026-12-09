@@ -11,7 +11,7 @@ JSON 是一种跨语言、纯文本的数据交换格式，`json` 模块负责�
 
 ## 1. 模块概览
 
-程序之间传数据时，需要一种双方都能读的格式。JSON 用对象、数组、字符串、数字、布尔和 `null` 六种结构描述数据，`json` 模块把它们映射成 Python 的 `dict`、`list`、`str`、`int`/`float`、`bool` 和 `None`。
+程序之间传数据时，需要一种双方都能读的格式。JSON 用对象、数组、字符串、数字、布尔和 `null` 六种结构描述数据，`json` 模块把它们映射成 Python 的`dict`、`list`、`str`、`int`/`float`、`bool`和`None`。
 
 核心对象分两层：`dumps`/`loads` 处理字符串，`dump`/`load` 直接读写文件对象；底层由 `JSONEncoder` 和 `JSONDecoder` 完成转换。Python 与 JSON 的类型并非一一对应：`tuple` 会编码成数组，`int` 作键时会变成字符串，`datetime`、`set`、`Decimal` 默认直接报 `TypeError`。
 
@@ -54,7 +54,7 @@ print(json.loads(text)['name'])  # 张三
 
 `dump`/`load` 只是把结果接到文件对象。文件读写要显式指定编码，否则中文环境可能按 GBK 处理。
 
-```python
+```py
 import json
 # with 打开文件，块结束时自动关闭；'w' 是写入模式
 with open('config.json', 'w', encoding='utf-8') as f:
@@ -71,7 +71,7 @@ import json
 # 再次 with 打开，默认 'r' 读取，load 从文件对象解析 JSON
 with open('config.json', encoding='utf-8') as f:
     # config.json 是上一步 dump 写出的文件
-    print(json.load(f)['name'])  # 示例
+    print(json.load(f)) # {'debug': False, 'name': '示例'}
 ```
 
 ### 2.5 编码未知对象：`default`
@@ -150,7 +150,9 @@ print(json.dumps(asdict(User('张三', 30)), ensure_ascii=False))
 
 `asdict` 只处理数据类；反向从字典构造对象要自己写 `object_hook` 或校验逻辑。
 
-## 4. 高频属性与函数
+## 4. 属性与函数
+
+### 4.1 高频函数
 
 [width(33,26,41)]
 
@@ -162,6 +164,8 @@ print(json.dumps(asdict(User('张三', 30)), ensure_ascii=False))
 | `json.load(fp, **kw)`      | 从文件对象读取并解析 | 返回 Python 对象；编码由 `open` 决定       |
 | `json.JSONEncoder`         | 自定义编码器基类     | 重写 `default` 可集中处理类型              |
 | `json.JSONDecoder`         | 自定义解码器基类     | 配合 `object_hook`/`object_pairs_hook`     |
+
+### 4.2 高频属性
 
 [width(31,22,47)]
 
@@ -230,4 +234,4 @@ print(pickle.dumps({'a': 1})[:2])  # b'\x80\x04'
 ```
 
 > [!WARNING]
-> 永远不要 `pickle.loads` 来自网络或用户上传的数据。攻击者可以构造在反序列化时执行任意代码的载荷。
+> 不要`pickle.loads`来自网络或用户上传的数据。攻击者可以构造在反序列化时执行任意代码的载荷。

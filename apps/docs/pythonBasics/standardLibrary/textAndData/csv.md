@@ -21,10 +21,6 @@ CSV 常见于报表导出、数据导入和日志归档。它的“**格式**”
 | 表头读写 | `DictReader`、`DictWriter` | 按列名读写，字段顺序不敏感。       |
 | 方言     | `Dialect`、`Sniffer`       | 保存或猜测分隔符、引号与换行规则。 |
 
-核心对象有四类：`reader`/`writer` 按行处理列表，`DictReader`/`DictWriter` 按表头处理字典，`Sniffer` 尝试猜测分隔符，`Dialect` 保存分隔符、引号等规则。模块只做文本层面的切分与转义，所有字段读出来都是 `str`。
-
-CSV 没有类型和 schema：`"007"` 和 `7` 读出来都是字符串，空字段与缺失字段也可能无法区分。需要强约束时，应在读取后立刻校验和转换，而不是让脏数据流进业务逻辑。
-
 ## 2. 基础使用
 
 ### 2.1 写入：`writer`
@@ -42,9 +38,9 @@ with open('people.csv', 'w', encoding='utf-8', newline='') as f:
 
 ### 2.2 读取：`reader`
 
-下面读取上一步写出的 `people.csv`。`reader` 是惰性迭代器，每次产出一行列表，不会一次性读入整个文件。
+`reader` 是惰性迭代器，每次产出一行列表，不会一次性读入整个文件。
 
-```python
+```py
 import csv
 # 读取同样用 with 管理文件句柄
 with open('people.csv', encoding='utf-8', newline='') as f:
@@ -56,7 +52,7 @@ with open('people.csv', encoding='utf-8', newline='') as f:
 
 带表头的数据用 `DictReader`/`DictWriter` 更直观。`DictReader` 用首行作键，缺列时值为 `None`。
 
-```python
+```py
 import csv
 with open('people.csv', encoding='utf-8', newline='') as f:
     # DictReader 用首行作键，每行变成 dict
@@ -68,7 +64,7 @@ with open('people.csv', encoding='utf-8', newline='') as f:
 
 `DictWriter` 必须提供 `fieldnames`，遇到多余键默认抛 `ValueError`。
 
-```python
+```py
 import csv
 with open('out.csv', 'w', encoding='utf-8', newline='') as f:
     # fieldnames 指定列顺序，DictWriter 据此写表头和数据
@@ -130,8 +126,6 @@ with open('report.csv', 'w', encoding='utf-8', newline='') as f:
 print(Path('report.csv').read_text(encoding='utf-8'))
 ```
 
-忽略多余字段很省事，却会掩盖上游 schema 变化；对内报表建议保持严格模式，让问题在导出阶段暴露。
-
 ### 3.3 流式处理大文件
 
 `reader` 本身是迭代器，但真正的内存优势来自“**读一行、处理一行、不保留结果**”。把读取封装成生成器，调用方可以继续用 `for` 或 `sum` 组合，文件也会在结束后自动关闭。
@@ -151,7 +145,9 @@ print(sum(int(row[1]) for row in iter_rows('big.csv')))  # 30
 
 生成器只能消费一次，且文件在整个迭代期间保持打开；要多次遍历就重新调用函数，或把结果落到数据库。
 
-## 4. 高频属性与函数
+## 4. 属性与函数
+
+### 4.1 高频函数
 
 [width(31,24,45)]
 
@@ -163,6 +159,8 @@ print(sum(int(row[1]) for row in iter_rows('big.csv')))  # 30
 | `csv.DictWriter(f, fieldnames)` | 按表头写字典       | 需先 `writeheader()`；多余键默认报错   |
 | `csv.Sniffer()`                 | 猜测 dialect       | `sniff(sample)` 可能失败，样本要足够长 |
 | `csv.field_size_limit()`        | 调整单字段上限     | 默认 131072 字节，超长字段会报错       |
+
+### 4.2 高频属性
 
 [width(22,32,46)]
 
@@ -189,7 +187,7 @@ print(sum(int(row[1]) for row in iter_rows('big.csv')))  # 30
 
 `csv.writer` 默认用 `\r\n` 作为行结束符，文本模式又会把 `\n` 再翻译一次，于是出现空行。打开文件时传 `newline=''`，把换行控制完全交给 csv 模块。
 
-```python
+```py
 import csv
 # newline='' 把换行控制交给 csv 模块，避免 Windows 上多空行
 with open('ok.csv', 'w', encoding='utf-8', newline='') as f:
@@ -218,7 +216,8 @@ with open('excel.csv', encoding='utf-8-sig', newline='') as f:
 import csv
 row = {'name': '张三', 'age': 30, 'note': '多余'}  # note 不在 fieldnames 里
 with open('strict.csv', 'w', encoding='utf-8', newline='') as f:
-    # ignore 让多余键被跳过，默认 raise 会抛 ValueError
+    # ignore 让多余键被跳过，默认 extrasaction = ‘raise’ 有多余的键会抛 ValueError
+    # 参数 restval= 'N/A' 缺键时会填入 N/A
     writer = csv.DictWriter(f, fieldnames=['name', 'age'], extrasaction='ignore')
     writer.writeheader()
     writer.writerow(row)  # 写入单个字典

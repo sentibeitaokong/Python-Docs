@@ -7,7 +7,7 @@ outline: [2, 3]
 正则表达式用一小段模式描述一类字符串，`re` 模块负责匹配、提取、替换和切分。它适合格式固定的日志、表单校验和文本清洗，但不适合解析嵌套结构，更不能拿来当 HTML 解析器。
 
 > [!TIP] 相关阅读
-> 字符串的查找与格式化见 [字符串](/pythonBasics/basic/strings)；列表推导与生成式的组合见 [推导式](/pythonBasics/dataStructures/comprehensions)；逐个产出匹配结果的方式见 [迭代器](/pythonBasics/functions/iterators)。
+> 字符串的查找与格式化见 [字符串](/pythonBasics/basic/strings);列表推导与生成式的组合见 [推导式](/pythonBasics/dataStructures/comprehensions);逐个产出匹配结果的方式见 [迭代器](/pythonBasics/functions/iterators)。
 
 ## 1. 模块概览
 
@@ -23,15 +23,11 @@ outline: [2, 3]
 | 替换切分  | `sub`、`split`                 | 按模式替换文本或切分字符串。       |
 | 分组结果  | `group`、`groupdict`           | 取编号分组、命名分组和位置。       |
 
-核心对象是 `Pattern` 和 `Match`：`re.compile()` 返回可复用的 `Pattern`，匹配成功后得到 `Match`，通过 `group()`、`groupdict()`、`start()` 取结果。模块级函数 `search`、`findall` 等内部也走编译，只是带缓存。
-
-匹配是“**在字符串上找符合模式的片段**”，不是“**验证整个字符串**”。要验证整体，用 `fullmatch` 或在模式两端加 `^`、`$`；只判断是否出现，用 `search`。
-
 ## 2. 基础使用
 
 ### 2.1 匹配入口：`match`、`search`、`fullmatch`
 
-三个入口最容易混：`match` 只从开头试，`search` 扫描任意位置，`fullmatch` 要求整个字符串都匹配。
+`match` 只从开头试，`search` 扫描任意位置，`fullmatch` 要求整个字符串都匹配。
 
 ```python
 import re
