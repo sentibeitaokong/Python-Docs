@@ -23,8 +23,6 @@ outline: [2, 3]
 | `[!abc]` | 不在集合中的任意一个            | `[!a].txt` 排除 `a.txt`。            |
 | `**`     | 任意层目录，需 `recursive=True` | `**/*.py` 递归匹配所有 Python 文件。 |
 
-**该用**：按文件名模式快速筛选、脚本里做批量处理。**不该用**：需要复杂条件、排序或元数据筛选时，用 `pathlib.Path.glob` 或 `os.scandir` 自己判断更灵活。
-
 ## 2. 基础使用
 
 ### 2.1 单层匹配
@@ -62,7 +60,8 @@ with tempfile.TemporaryDirectory() as tmp:
     print(sorted(glob.glob(pattern, recursive=True)))
 ```
 
-`**` 只有在 `recursive=True` 时才表示“**任意层目录**”；否则它和普通 `*` 一样只匹配一层。
+> [!TIP]
+> `**` 只有在 `recursive=True` 时才表示“**任意层目录**”；否则它和普通 `*` 一样只匹配一层。
 
 ### 2.3 `iglob` 惰性迭代
 

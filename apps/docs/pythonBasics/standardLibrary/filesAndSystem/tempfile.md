@@ -23,8 +23,6 @@ outline: [2, 3]
 | `SpooledTemporaryFile` | 没有       | 先放内存，超过阈值再落盘。                   |
 | `mkstemp` / `mkdtemp`  | 有         | 只创建，不自动删，调用方负责清理。           |
 
-**该用 `tempfile`**：导出前的暂存文件、需要路径的外部命令、测试用的临时目录、可能很大的中间结果。**不该用**：需要长期保存的文件；需要可预测名字的缓存；`mktemp()` 已弃用且不安全，不要再用。
-
 ## 2. 基础使用
 
 ### 2.1 `TemporaryDirectory`
@@ -62,7 +60,7 @@ with tempfile.TemporaryFile(mode='w+', encoding='utf-8') as f:
 import tempfile
 from pathlib import Path
 # delete=False 保留文件，退出 with 后路径仍然有效
-with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8') as f:
+with tempfile.NamedTemporaryFile('w',suffix='.txt',delete=False,encoding='utf-8') as f:
     f.write('报告')
     name = f.name
 with open(name, encoding='utf-8') as f:   # 关闭后再按路径打开
@@ -84,17 +82,17 @@ with tempfile.TemporaryDirectory(dir='.') as tmp:
     target = Path('result.csv')
     staging = Path(tmp) / 'result.csv'   # 在临时目录里准备新内容
     staging.write_text('a,b\n1,2\n', encoding='utf-8')
-    staging.replace(target)   # 同一文件系统内原子替换
+    staging.replace(target)   # 同一文件系统内原子替换，新文件覆盖旧文件，旧文件删除
     print(target.read_text(encoding='utf-8'))
 # 清理演示留在当前目录的 result.csv
 target.unlink()
 ```
 
-临时目录必须和目标在同一文件系统，`replace` 才能原子生效；把暂存文件放到系统临时目录，跨盘时会失败。
+临时目录必须和目标在同一文件系统, `replace`才能原子生效;把暂存文件放到系统临时目录，跨盘时会失败。
 
 ### 3.2 把临时文件交给外部命令
 
-```python
+```py
 import subprocess, sys, tempfile
 from pathlib import Path
 # delete=False：离开 with 后文件仍在，可交给外部命令读取
@@ -123,7 +121,7 @@ with tempfile.SpooledTemporaryFile(max_size=64 * 1024, mode='w+', encoding='utf-
     for i in range(10_000):
         spool.write(f'row {i}\n')     # f-string 把循环变量插入字符串
     spool.seek(0)                     # 读之前把位置移回开头
-    print(sum(1 for _ in spool))      # 文件可逐行迭代，统计总行数
+    print(sum(1 for _ in spool))      # 文件可逐行迭代，统计总行数，每遍历到一个元素，产出一个 1
 ```
 
 小结果留在内存，超过 `max_size` 才自动落盘，兼顾速度和内存；它没有路径，不能交给外部命令，默认是二进制模式，文本模式要显式写 `mode='w+'` 和编码。
@@ -200,5 +198,5 @@ fd, name = tempfile.mkstemp()   # 返回 (文件描述符, 路径)，不自动�
 # 用文件对象接管 fd，with 退出时自动关闭
 with os.fdopen(fd, 'w', encoding='utf-8') as f:
     f.write('ok')
-Path(name).unlink(missing_ok=True)   # 调用方负责清理文件
+Path(name).unlink(missing_ok=True)   # missing_ok=True 清理文件，文件不存在时不报错，静默返回
 ```

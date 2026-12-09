@@ -433,13 +433,13 @@ onBeforeUnmount(() => {
 
 .py-playground__editor :deep(.cm-gutters::-webkit-scrollbar),
 .py-playground__editor :deep(.cm-scroller::-webkit-scrollbar) {
-  width: 4px;
-  height: 4px;
+  width: 3px;
+  height: 3px;
 }
 
 .py-playground__editor :deep(.cm-scroller::-webkit-scrollbar-thumb) {
-  background: #8b5cf6;
-  border-radius: 2px;
+  background: #c4b5fd; /* 与静态代码块保持一致的淡紫色 */
+  border-radius: 999px;
 }
 
 /* ── 运行结果 ─────────────────────────────────────── */

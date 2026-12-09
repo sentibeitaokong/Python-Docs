@@ -56,8 +56,6 @@ with tempfile.TemporaryDirectory() as tmp:
 
 ### 2.3 遍历目录：`iterdir`
 
-`iterdir()` 只返回当前一层的条目，不递归；顺序依赖文件系统，需要稳定输出时自己排序。
-
 ```python
 import tempfile
 from pathlib import Path
@@ -69,6 +67,8 @@ with tempfile.TemporaryDirectory() as tmp:
     # iterdir 只列当前一层；生成器取 name 后排序
     print(sorted(p.name for p in root.iterdir()))        # ['x.txt', 'y.log']
 ```
+
+`iterdir()` 只返回当前一层的条目，不递归；顺序依赖文件系统，需要稳定输出时自己排序。
 
 ### 2.4 `glob` 与 `rglob` 递归匹配
 

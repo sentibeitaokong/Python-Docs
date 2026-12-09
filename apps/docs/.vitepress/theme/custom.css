@@ -89,60 +89,66 @@ i[class*=' fa-'] {
 
 /* ── 代码块滚动条样式 ─────────────────────── */
 
-/* 代码块容器滚动条 - Webkit (Chrome/Safari/Edge) */
+/* Python 代码块会经 config.mts 的 fence 渲染器变成 PythonPlayground，
+   横向滚动发生在 .py-playground__static pre 上，不再匹配 div[class*='language-']；
+   bash/text 等代码块仍是 VitePress 默认结构，所以两组选择器都要覆盖。 */
+
+/* 代码块滚动条尺寸 - Webkit (Chrome/Safari/Edge) */
 div[class*='language-']::-webkit-scrollbar,
-div[class*='language-'] pre::-webkit-scrollbar {
-  width: 2px;
-  height: 2px;
+div[class*='language-'] pre::-webkit-scrollbar,
+.py-playground__static pre::-webkit-scrollbar,
+.py-playground__stdout::-webkit-scrollbar,
+.py-playground__stderr::-webkit-scrollbar,
+.py-playground__error::-webkit-scrollbar,
+.vp-code-group .tabs::-webkit-scrollbar {
+  width: 3px; /* 纵向滚动条 */
+  height: 3px; /* 横向滚动条，保持细条 */
 }
 
 div[class*='language-']::-webkit-scrollbar-track,
-div[class*='language-'] pre::-webkit-scrollbar-track {
+div[class*='language-'] pre::-webkit-scrollbar-track,
+.py-playground__static pre::-webkit-scrollbar-track,
+.py-playground__stdout::-webkit-scrollbar-track,
+.py-playground__stderr::-webkit-scrollbar-track,
+.py-playground__error::-webkit-scrollbar-track,
+.vp-code-group .tabs::-webkit-scrollbar-track {
   background: #0d1117; /* 与代码块背景一致 */
 }
 
 div[class*='language-']::-webkit-scrollbar-thumb,
-div[class*='language-'] pre::-webkit-scrollbar-thumb {
-  background: #8b5cf6; /* 紫色滑块 */
-  border-radius: 1px;
+div[class*='language-'] pre::-webkit-scrollbar-thumb,
+.py-playground__static pre::-webkit-scrollbar-thumb,
+.py-playground__stdout::-webkit-scrollbar-thumb,
+.py-playground__stderr::-webkit-scrollbar-thumb,
+.py-playground__error::-webkit-scrollbar-thumb,
+.vp-code-group .tabs::-webkit-scrollbar-thumb {
+  background: #8b5cf6; /* 淡紫色滑块 */
+  border-radius: 999px;
 }
 
 div[class*='language-']::-webkit-scrollbar-thumb:hover,
-div[class*='language-'] pre::-webkit-scrollbar-thumb:hover {
-  background: #a78bfa; /* hover 时更浅的紫色 */
+div[class*='language-'] pre::-webkit-scrollbar-thumb:hover,
+.py-playground__static pre::-webkit-scrollbar-thumb:hover,
+.py-playground__stdout::-webkit-scrollbar-thumb:hover,
+.py-playground__stderr::-webkit-scrollbar-thumb:hover,
+.py-playground__error::-webkit-scrollbar-thumb:hover,
+.vp-code-group .tabs::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6; /* hover 时更浅的紫色 */
 }
 
 div[class*='language-']::-webkit-scrollbar-corner,
-div[class*='language-'] pre::-webkit-scrollbar-corner {
+div[class*='language-'] pre::-webkit-scrollbar-corner,
+.py-playground__static pre::-webkit-scrollbar-corner {
   background: #0d1117;
 }
 
-/* 代码块容器滚动条 - Firefox */
+/* 代码块滚动条颜色 - Firefox */
 div[class*='language-'],
-div[class*='language-'] pre {
-  scrollbar-width: thin;
-  scrollbar-color: #8b5cf6 #0d1117;
-}
-
-/* 代码组 tabs 滚动条 - Webkit */
-.vp-code-group .tabs::-webkit-scrollbar {
-  height: 2px;
-}
-
-.vp-code-group .tabs::-webkit-scrollbar-track {
-  background: #0d1117;
-}
-
-.vp-code-group .tabs::-webkit-scrollbar-thumb {
-  background: #8b5cf6;
-  border-radius: 1px;
-}
-
-.vp-code-group .tabs::-webkit-scrollbar-thumb:hover {
-  background: #a78bfa;
-}
-
-/* 代码组 tabs 滚动条 - Firefox */
+div[class*='language-'] pre,
+.py-playground__static pre,
+.py-playground__stdout,
+.py-playground__stderr,
+.py-playground__error,
 .vp-code-group .tabs {
   scrollbar-width: thin;
   scrollbar-color: #8b5cf6 #0d1117;
