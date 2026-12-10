@@ -90,7 +90,7 @@ class ManagedFile:
 
 ### 3.2 锁
 
-`threading.Lock` 本身就是一个实现了协议的类：`with lock:` 进入时调用 `acquire()`，离开时调用 `release()`，所以临界区即使抛异常也会释放锁。`acquire()` 默认阻塞，拿不到锁就一直等待。
+`threading.Lock()` 返回的锁对象本身就实现了上下文管理器协议：`with lock:` 进入时调用 `acquire()`，离开时调用 `release()`，所以临界区即使抛异常也会释放锁。`acquire()` 默认阻塞，拿不到锁就一直等待。
 
 ```python
 import threading
@@ -176,6 +176,8 @@ with tag('div') as name:
 **退出逻辑必须放在 `try/finally` 里。** 代码块抛异常时，异常会在 `yield` 处被重新抛进生成器；没有 `try/finally`，`yield` 后面的清理代码根本不会执行：
 
 ```python
+from contextlib import contextmanager
+
 @contextmanager
 def broken():
     print('进入')
@@ -215,7 +217,7 @@ def copy_all(paths, target):
                 out.write(f.read())
 ```
 
-`stack.callback(func, *args)` 还能注册任意清理函数，同样逆序执行。`ExitStack` 是一次性的：离开 `with` 后不能再 `enter_context`。
+`stack.callback(func, *args)` 还能注册任意清理函数，同样逆序执行。离开 `with` 后栈内回调会被清空，`ExitStack` 可以再次通过 `with stack:` 复用；但如果在 `with` 外调用 `enter_context`，必须手动调用 `stack.close()` 才会释放。
 
 ## 6. contextlib 工具箱
 

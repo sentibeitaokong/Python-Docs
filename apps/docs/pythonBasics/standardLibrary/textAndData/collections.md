@@ -240,7 +240,7 @@ dq = deque(range(5))
 # 支持下标访问，但底层不是连续数组，复杂度 O(n)
 print(dq[2])       # 2，随机访问 O(n)
 # rotate(1) 把所有元素整体右移一位，移出的补到开头
-dq.rotate(1)       # 整体右移一位，O(n)
+dq.rotate(1)       # 整体右移一位，O(1)（旋转 k 步为 O(k)）
 # list() 把 deque 转成普通列表再打印
 print(list(dq))    # [4, 0, 1, 2, 3]
 ```

@@ -85,8 +85,9 @@ class CountdownIterator:
         self.current -= 1
         return value
 
-print(list(Countdown(3)))  # [3, 2, 1]
-print(list(Countdown(3)))  # [3, 2, 1]，每次 __iter__ 都新建迭代器
+countdown = Countdown(3)
+print(list(countdown))  # [3, 2, 1]
+print(list(countdown))  # [3, 2, 1]，同一对象每次 __iter__ 都新建迭代器
 ```
 
 如果不需要复用，`__iter__` 直接写成生成器函数更短：`def __iter__(self): ... yield ...`。生成器的细节见 [生成器](/pythonBasics/functions/generators)。
@@ -117,7 +118,7 @@ for card in Deck():
     print(card)  # A K Q
 ```
 
-`in` 也会走这套协议；但 `len()`、`reversed()` 需要 `__len__`，`reversed()` 还要求对象实现 `__reversed__` 或同时有 `__len__` 和 `__getitem__`。
+`in` 也会走这套协议；但 `len()` 需要 `__len__`，`reversed()` 则要求对象实现 `__reversed__`，或同时实现 `__len__` 和 `__getitem__`。
 
 ## 5. 内置迭代工具
 

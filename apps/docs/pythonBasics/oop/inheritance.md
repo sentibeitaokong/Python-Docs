@@ -127,6 +127,10 @@ u = User('Ada')  # 先设置 created，再由 LoggerMixin 打印 [LOG] 创建 Us
 内置的 `isinstance`、`issubclass` 用来做运行时判断：
 
 ```python
+class Animal: ...
+class Dog(Animal): ...
+
+d = Dog()  # 创建子类实例用于运行时类型判断
 print(isinstance(d, Animal))    # True
 print(issubclass(Dog, Animal))  # True
 print(isinstance(True, int))    # True，bool 是 int 的子类

@@ -110,7 +110,7 @@ finally:
     Path(name).unlink(missing_ok=True)
 ```
 
-`delete=False` 并先关闭文件，孩子进程才能可靠打开；Windows 对已打开文件的重开有共享限制。用 `sys.executable` 启动同版本解释器，避免依赖系统里的 `python`。
+`delete=False` 并先关闭文件，子进程才能可靠打开；Windows 对已打开文件的重开有共享限制。用 `sys.executable` 启动同版本解释器，避免依赖系统里的 `python`。
 
 ### 3.3 用 `SpooledTemporaryFile` 缓冲结果
 
@@ -138,7 +138,7 @@ with tempfile.SpooledTemporaryFile(max_size=64 * 1024, mode='w+', encoding='utf-
 | `SpooledTemporaryFile`       | 文件对象        | 内存转磁盘；无路径；默认二进制模式。                |
 | `mkstemp`                    | `(fd, path)`    | 不自动删；必须关闭或 `fdopen`。                     |
 | `mkdtemp`                    | `str` 路径      | 不自动删；用 `shutil.rmtree` 清理。                 |
-| `gettempdir` / `gettempdirb` | `str` / `bytes` | 读环境变量并缓存；可用 `dir=` 覆盖。                |
+| `gettempdir` / `gettempdirb` | `str` / `bytes` | 读环境变量并缓存；各创建函数可用 `dir=` 覆盖。      |
 | `mktemp`                     | `str` 路径      | 已弃用，存在竞争和安全风险。                        |
 | `delete` / `delete_on_close` | 参数            | `delete_on_close` 为 3.12+；Windows 行为不同。      |
 
@@ -181,7 +181,7 @@ finally:
 ```python
 import tempfile
 from pathlib import Path
-# 清理失败时只记录错误，不抛异常中断主流程
+# 清理失败时静默忽略错误，不抛异常中断主流程
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     # Path 可接收多个片段拼接路径，等价于 Path(tmp) / 'a.txt'
     Path(tmp, 'a.txt').write_text('x', encoding='utf-8')

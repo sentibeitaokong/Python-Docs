@@ -76,7 +76,7 @@ with open('config.json', encoding='utf-8') as f:
 
 ### 2.5 编码未知对象：`default`
 
-`default` 负责编码未知对象。`default=str` 是最省事的兜底，但会把所有对象变成字符串。
+`default` 负责编码未知对象。`default=str` 是最省事的兜底，但会把所有对象变成字符串；需要保留结构时，就写一个按类型分派的函数，并在不认识的类型上抛 `TypeError`。
 
 ```python
 import json
@@ -88,7 +88,7 @@ print(json.dumps({'at': datetime.now()}, default=str))
 
 ### 2.6 解码后构造对象：`object_hook`
 
-`object_hook` 负责在解码后构造对象。需要保留结构时，就写一个按类型分派的函数，并在不认识的类型上抛 `TypeError`。
+`object_hook` 负责在每个 JSON 对象解码成 `dict` 后构造自定义对象；对不需要转换的普通字典必须原样返回。
 
 ```python
 import json
@@ -169,17 +169,17 @@ print(json.dumps(asdict(User('张三', 30)), ensure_ascii=False))
 
 [width(31,22,47)]
 
-| 参数                     | 作用              | 常见坑                         |
-| :----------------------- | :---------------- | :----------------------------- |
-| `ensure_ascii=False`     | 保留非 ASCII      | 默认 `True` 会把中文转义       |
-| `sort_keys=True`         | 按键排序输出      | 只影响编码，不代表解码顺序稳定 |
-| `default=func`           | 自定义对象兜底    | 函数必须返回可序列化对象       |
-| `object_hook=func`       | 每个对象解码回调  | 对非目标字典要原样返回         |
-| `object_pairs_hook=func` | 用键值对列表解码  | 可检测重复键，需返回字典       |
-| `parse_float=Decimal`    | 精确解析小数      | 后续运算需使用 `Decimal`       |
-| `separators=(',', ':')`  | 紧凑输出          | 同时去掉默认的空格             |
-| `skipkeys=True`          | 跳过非法键        | 默认遇到元组键会抛 `TypeError` |
-| `allow_nan=False`        | 拒绝 NaN/Infinity | 默认允许，但输出不是标准 JSON  |
+| 参数                     | 作用              | 常见坑                                               |
+| :----------------------- | :---------------- | :--------------------------------------------------- |
+| `ensure_ascii=False`     | 保留非 ASCII      | 默认 `True` 会把中文转义                             |
+| `sort_keys=True`         | 按键排序输出      | 只影响编码，不代表解码顺序稳定                       |
+| `default=func`           | 自定义对象兜底    | 函数必须返回可序列化对象                             |
+| `object_hook=func`       | 每个对象解码回调  | 对非目标字典要原样返回                               |
+| `object_pairs_hook=func` | 用键值对列表解码  | 可检测重复键，可返回任意对象（会覆盖 `object_hook`） |
+| `parse_float=Decimal`    | 精确解析小数      | 后续运算需使用 `Decimal`                             |
+| `separators=(',', ':')`  | 紧凑输出          | 同时去掉默认的空格                                   |
+| `skipkeys=True`          | 跳过非法键        | 默认遇到元组键会抛 `TypeError`                       |
+| `allow_nan=False`        | 拒绝 NaN/Infinity | 默认允许，但输出不是标准 JSON                        |
 
 ## 5. 总结
 

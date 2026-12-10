@@ -24,7 +24,7 @@ outline: [2, 3]
 | `sha3_256` | 256 位                | 与 SHA-2 不同的结构，作为备选        |
 | `blake2b`  | 可配置（默认 512 位） | 追求速度，支持密钥和个性化参数       |
 
-它的定位是“**完整性工具**”。它不提供机密性，别把哈希当加密；MD5/SHA-1 只适合非安全校验，安全场景用 `usedforsecurity=False` 显式声明。密码存储应使用带盐、可调成本的 KDF（如 `pbkdf2_hmac`），生产环境优先 Argon2 或 bcrypt，而不是一次 SHA-256。
+它的定位是“**完整性工具**”。它不提供机密性，别把哈希当加密；MD5/SHA-1 只适合非安全校验，非安全场景用 `usedforsecurity=False` 显式声明。密码存储应使用带盐、可调成本的 KDF（如 `pbkdf2_hmac`），生产环境优先 Argon2 或 bcrypt，而不是一次 SHA-256。
 
 ## 2. 基础使用
 
@@ -236,7 +236,7 @@ print(digest.hex()[:16])                # digest 是 bytes，hex() 转十六进�
 ```python
 import hashlib
 import io
-f = io.BytesIO(b'hello world')
+f = io.BufferedReader(io.BytesIO(b'hello world'))  # 模拟普通二进制文件流
 f.read(6)                                # 读取并前移指针，跳过 'hello '
 # file_digest 从当前位置读到末尾，所以只摘要剩余的 'world'
 print(hashlib.file_digest(f, 'sha256').hexdigest())

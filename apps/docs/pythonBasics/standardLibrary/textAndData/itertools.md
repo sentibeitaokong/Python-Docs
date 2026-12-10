@@ -164,7 +164,7 @@ from itertools import islice
 items = list(range(100))
 def page(items, page_no, size):
     start = (page_no - 1) * size      # 第 2 页从下标 10 开始
-    # islice(start, stop) 左闭右开，截取后转成列表返回
+    # islice(iterable, start, stop) 左闭右开，截取后转成列表返回
     return list(islice(items, start, start + size))
 print(page(items, 2, 10))  # [10, 11, ..., 19]
 ```

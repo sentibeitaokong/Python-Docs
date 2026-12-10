@@ -183,7 +183,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='mytool')
     parser.add_argument('--port', type=int, default=8000)
     # 传列表可绕过真实命令行，测试时很方便
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    print(args.port)
+    # 入口点会以返回值作为退出码，成功时应返回 0 或 None
+    return 0
 ```
 
 ```toml [pyproject.toml]
@@ -246,14 +249,14 @@ except SystemExit as e:
     print('退出码', e.code)   # 2
 ```
 
-### 6.3 nargs='*' 的位置参数为什么吞掉了后面的选项？
+### 6.3 nargs='*' 的位置参数和选项混排时为什么报 unrecognized arguments？
 
-可选的位置参数会贪婪匹配，和选项混排时容易产生歧义，出现 `unrecognized arguments`。把选项放在位置参数前面，或用 `parse_intermixed_args()`（3.7+），或把列表改成 `--files` 可选参数（示例假设 `parser` 已创建）。
+`parse_args()` 在遇到选项 `--verbose` 时会打断前面的 `files` 位置参数收集，导致后面的 `b.txt` 无处安放而报 `unrecognized arguments: b.txt`。把选项放在位置参数前面，或用 `parse_intermixed_args()`（3.7+），或把列表改成 `--files` 可选参数（示例假设 `parser` 已创建）。
 
 ```python
-# nargs='*' 表示零个或多个位置参数，会贪婪地往后吞
+# nargs='*' 表示零个或多个位置参数
 parser.add_argument('files', nargs='*')
 parser.add_argument('--verbose', action='store_true')
-# 位置参数与选项混排时容易歧义，b.txt 可能无法识别
-parser.parse_args(['a.txt', '--verbose', 'b.txt'])  # b.txt 可能无法识别
+# --verbose 会截断 files，导致末尾的 b.txt 无法归属任何参数
+parser.parse_args(['a.txt', '--verbose', 'b.txt'])  # 报错：unrecognized arguments: b.txt
 ```

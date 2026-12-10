@@ -154,7 +154,7 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 
 ### 7.1 内置函数、内置类型和标准库是什么关系？
 
-内置函数和内置类型由解释器直接提供，不需要导入；标准库是需要 `import` 的模块集合。三者都可能出现在 `sys.modules` 里，但只有标准库模块名会出现在 `sys.stdlib_module_names` 中。
+内置函数和内置类型由解释器直接提供（挂载在 `builtins` 模块下），不需要导入；标准库是需要 `import` 的模块集合。已加载的模块（包括标准库、第三方库与 `builtins`）会缓存在 `sys.modules` 中，而所有标准库模块名则列在 `sys.stdlib_module_names` 中。
 
 ```python
 import sys

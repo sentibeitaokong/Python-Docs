@@ -207,6 +207,7 @@ import copy
 x = 42
 # int 不可变，deepcopy 无需复制，直接返回原对象
 print(copy.deepcopy(x) is x)    # True
-# str 同样不可变，复制常复用同一对象
-print(copy.copy('abc') is 'abc')  # True（实现可能复用同一对象）
+s = 'abc'
+# str 同样不可变，copy.copy 直接返回原对象
+print(copy.copy(s) is s)          # True
 ```

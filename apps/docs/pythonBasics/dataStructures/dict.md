@@ -51,7 +51,7 @@ print('age' in user)  # True，in 只检查键
 
 ### 2.1 fromkeys 的共享值陷阱
 
-`dict.fromkeys(keys,value)`只创建一个`value`，所有键都指向它。默认值是列表时，改键会影响全部。
+`dict.fromkeys(keys, value)` 只使用同一个 `value` 对象，所有键都指向它。默认值是列表时，修改其中一个键对应的值会影响全部。
 
 ```python
 d = dict.fromkeys(['a', 'b'], [])
@@ -270,12 +270,12 @@ config['host'] = 'example.com'         # 写入第一层
 `defaultdict` 只能在缺键时插入默认值；如果缺键时要查表、计算但不一定写入，可以继承 `dict` 并实现 `__missing__`。它只在 `d[key]` 找不到键时被调用，`get()` 和 `in` 不会触发：
 
 ```python
-class LowerDict(dict):
+class MissingDict(dict):
     def __missing__(self, key):
-        return f'<missing: {key}>'
+        return f'<missing: {key}>'  # 缺键时返回占位文本，不写入字典
 
 
-d = LowerDict({'a': 1})
+d = MissingDict({'a': 1})
 print(d['a'])  # 1
 print(d['b'])  # <missing: b>，不会写入字典
 print(d)       # {'a': 1}

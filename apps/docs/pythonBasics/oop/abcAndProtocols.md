@@ -113,15 +113,15 @@ print(CsvPipeline().run('a, b, c'))  # A|B|C
 
 ## 3. collections.abc 提供的接口
 
-标准库已经把常用容器接口做成 ABC。继承它们，只要实现少量必须方法，就能免费获得一批 mixin 方法：
+标准库已经把常用容器接口做成 ABC。继承高层抽象基类（如 `Sequence`、`Mapping`、`Set`）时，只要实现少量必须方法，就能免费获得一批 mixin 方法：
 
-[width(22,44,34)]
+[width(23,30,47)]
 
-| 接口              | 必须实现                                    | 继承后免费得到                                      |
+| 接口              | 必须实现                                    | 继承后获得                                          |
 | :---------------- | :------------------------------------------ | :-------------------------------------------------- |
-| `Iterable`        | `__iter__`                                  | `for`、`iter()`                                     |
-| `Sized`           | `__len__`                                   | `len()`                                             |
-| `Container`       | `__contains__`                              | `in`                                                |
+| `Iterable`        | `__iter__`                                  | 无 mixin（仅用于 `isinstance` 接口检查）            |
+| `Sized`           | `__len__`                                   | 无 mixin（仅用于 `isinstance` 接口检查）            |
+| `Container`       | `__contains__`                              | 无 mixin（仅用于 `isinstance` 接口检查）            |
 | `Sequence`        | `__getitem__`、`__len__`                    | `__iter__`、`__contains__`、`__reversed__`、`index` |
 | `MutableSequence` | 再加 `__setitem__`、`__delitem__`、`insert` | `append`、`extend`、`pop`、`remove`、`reverse`      |
 | `Mapping`         | `__getitem__`、`__len__`、`__iter__`        | `get`、`keys`、`items`、`values`、`__contains__`    |
@@ -195,7 +195,7 @@ class File:
     def close(self):
         print('关闭')
 
-# 等同于Closeable.__subclasshook__(Closeable,File)
+# 等同于 Closeable.__subclasshook__(File)
 print(issubclass(File, Closeable))  # True
 ```
 
@@ -300,7 +300,11 @@ start(Athlete())  # 静态检查通过；运行时不校验，能跑是因为它
 不能。含有 `@abstractmethod` 的类在实例化时检查，未实现全部抽象方法的子类同样不能实例化；抽象方法可以有实现，子类通过 `super()` 复用。
 
 ```python
+from abc import ABC, abstractmethod
+
+
 class Base(ABC):
+    # 含有抽象方法的类不能直接实例化
     @abstractmethod
     def run(self): ...
 

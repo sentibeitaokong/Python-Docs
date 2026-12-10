@@ -200,7 +200,7 @@ def build():
     return b.helper()
 ```
 
-```py [models.py]
+```py [shipping.py]
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # 只给类型检查器看，运行时不导入
@@ -385,7 +385,7 @@ uv run ruff check .
 ```
 
 > [!IMPORTANT]
-> `uv.lock` 要提交到版本库；CI 和 Docker 构建用 `uv sync --frozen`，确保锁文件与依赖声明一致，不一致直接失败。`.venv/` 不提交，团队成员和 CI 各自生成。
+> `uv.lock` 要提交到版本库；CI 用 `uv sync --locked` 确保锁文件与依赖声明一致（不一致直接失败），Docker 构建可用 `uv sync --frozen` 严格按锁文件安装。`.venv/` 不提交，团队成员和 CI 各自生成。
 
 ### 6.5 质量工具与 CI
 
@@ -408,7 +408,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --frozen
+      - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
@@ -467,7 +467,7 @@ RUN pip install --no-cache-dir uv \
  && uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.12-slim AS runtime
 

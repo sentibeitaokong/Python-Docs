@@ -21,7 +21,7 @@ outline: [2, 3]
 | 匹配入口  | `match`、`search`、`fullmatch` | 从头匹配、任意位置搜索、整串匹配。 |
 | 批量查找  | `findall`、`finditer`          | 一次取全部结果或逐个产出 `Match`。 |
 | 替换切分  | `sub`、`split`                 | 按模式替换文本或切分字符串。       |
-| 分组结果  | `group`、`groupdict`           | 取编号分组、命名分组和位置。       |
+| 分组结果  | `group`、`groupdict`、`span`   | 取编号分组、命名分组和匹配位置。   |
 
 ## 2. 基础使用
 

@@ -347,9 +347,10 @@ python -m pip install requests
 `uv` 用 Rust 实现，把解释器安装、虚拟环境、依赖解析、锁文件和命令执行集中到一个工具里。它默认使用 `pyproject.toml` 声明依赖，并自动生成 `uv.lock`。安装和升级只需要一条命令：
 
 ```bash
-brew install uv          # macOS
-pipx install uv          # 跨平台，隔离安装
-uv self update           # 由 uv 自己升级
+curl -LsSf https://astral.sh/uv/install.sh | sh  # 官方独立安装脚本（macOS / Linux）
+brew install uv          # macOS（升级用 brew upgrade uv）
+pipx install uv          # 跨平台，隔离安装（升级用 pipx upgrade uv）
+uv self update           # 仅独立安装脚本支持由 uv 自己升级
 ```
 
 ### 6.1 初始化项目

@@ -158,12 +158,15 @@ print(list(outer()))
 def search(lines, keyword):
     for number, line in enumerate(lines, start=1):
         if keyword in line:
-            return number
+            return number  # 结束生成器，并把结果放进 StopIteration.value
+        yield line         # 未命中时产出当前行
     return None
 
 gen = search(['a', 'b'], 'b')
 try:
-    next(gen)
+    # 持续驱动生成器直到 return 触发 StopIteration
+    while True:
+        next(gen)
 except StopIteration as exc:
     print(exc.value)  # 2
 ```

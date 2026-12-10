@@ -173,7 +173,7 @@ print((due - today).days)       # 30
 | `datetime.now(tz=None)`                       | 当前时间      | 不传 `tz` 得到 naive；传 `timezone.utc` 得到 aware |
 | `datetime.utcnow()`                           | 当前 UTC 时间 | 3.12 起弃用；返回 naive，改用 `now(timezone.utc)`  |
 | `strftime(format)` / `strptime(text, format)` | 格式化与解析  | 占位符区分大小写；格式不匹配抛 `ValueError`        |
-| `isoformat(timespec=...)`                     | 输出 ISO 8601 | aware 时间带偏移；`Z` 不是所有版本默认输出         |
+| `isoformat(timespec=...)`                     | 输出 ISO 8601 | aware 时间带偏移；UTC 默认输出 `+00:00` 而非 `Z`   |
 | `fromisoformat(text)`                         | 解析 ISO 8601 | 3.11+ 支持 `Z` 和更多格式；解析失败抛 `ValueError` |
 | `replace(...)`                                | 替换字段      | 替换 `tzinfo` 不换算时刻，只改标签                 |
 | `timestamp()` / `fromtimestamp(ts, tz=None)`  | 时间戳互转    | naive 按本地时区解释；建议显式传 UTC               |

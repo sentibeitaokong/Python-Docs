@@ -61,7 +61,7 @@ class Circle:
         return math.pi * self.radius ** 2
 
 
-print(round(Circle(1).area(), 2))  # 3.14
+print(round(Circle(1).area, 2))  # 3.14，@property 像属性一样访问，不加括号
 ```
 
 计算属性每次访问都会执行，适合开销小的派生值。如果计算很贵且结果稳定，用下一节的 `cached_property`，或者手动缓存。
@@ -322,13 +322,14 @@ from functools import cached_property
 
 
 class Config:
+    # 首次访问时计算并缓存到实例 __dict__
     @cached_property
     def data(self):
         print('只计算一次')
         return {'debug': True}
 
 
-print(Config().data)  # 只计算一次 {'debug': True}
+print(Config().data)  # 先打印 只计算一次，再打印 {'debug': True}
 ```
 
 ### 7.4 描述符为什么放在实例上不生效？
@@ -348,7 +349,7 @@ class A:
 a = A()
 print(a.x)        # descriptor
 a.y = Desc()
-print(type(a.y))  # <class 'Desc'>，不会触发 __get__
+print(type(a.y))  # <class '__main__.Desc'>，不会触发 __get__
 ```
 
 ### 7.5 `__getattr__`、`__getattribute__`、`__setattr__` 的边界是什么？

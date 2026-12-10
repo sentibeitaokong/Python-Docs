@@ -20,7 +20,7 @@ outline: [2, 3]
 | 均匀实数   | `random`、`uniform`                      | `random()` 是 `[0.0, 1.0)`；`uniform` 两端都可能取到 |
 | 随机整数   | `randint`、`randrange`、`getrandbits`    | `randint` 含右端点，`randrange` 不含                 |
 | 序列抽样   | `choice`、`choices`、`sample`、`shuffle` | 有无放回、是否加权要分清                             |
-| 概率分布   | `gauss`、`normalvariate`                 | 正态分布；`gauss` 稍快但不保证尾部精度               |
+| 概率分布   | `gauss`、`normalvariate`                 | 正态分布；`gauss` 稍快但非线程安全                   |
 | 可控与隔离 | `seed`、`Random`、`SystemRandom`         | 模块级函数共享全局状态；实例互不干扰                 |
 
 模块级函数（`random.random()`、`random.randint()`）共用同一个全局生成器，任何一处调用都会推进它的状态。需要可复现又互不干扰时，创建独立的 `Random(seed)` 实例。真随机或安全场景用 `secrets` 模块或 `SystemRandom`，不要用 `random`。
@@ -210,21 +210,21 @@ print(rng.choices(people, k=2))              # 可重复
 
 [width(30,24,46)]
 
-| API                                      | 返回/参数             | 常见坑                                                 |
-| :--------------------------------------- | :-------------------- | :----------------------------------------------------- |
-| `random()`                               | `[0.0, 1.0)` 的浮点数 | 不是 `[0, 1]`，理论上取不到 1.0                        |
-| `uniform(a, b)`                          | 区间内浮点数          | 端点是否取到依赖浮点舍入，别依赖                       |
-| `randint(a, b)`                          | 闭区间整数            | 含 `b`；参数顺序写反会得到意外范围                     |
-| `randrange(start, stop, step)`           | 左闭右开整数          | 不含 `stop`；`step` 不能为 0                           |
-| `choice(seq)`                            | 一个元素              | 空序列抛 `IndexError`；只支持可索引序列                |
-| `choices(population, weights=None, k=1)` | 长度为 `k` 的列表     | 有放回；`weights` 长度必须与总体一致                   |
-| `sample(population, k)`                  | 长度为 `k` 的列表     | 无放回；`k` 超长抛 `ValueError`                        |
-| `shuffle(x)`                             | 返回 `None`           | 原地修改；需要保留原序先用 `list.copy()`               |
-| `seed(a=None)`                           | 无                    | 影响全局生成器；不传时用系统熵源                       |
-| `getrandbits(k)`                         | `k` 位无符号整数      | 非密码学安全；`k` 必须是正整数                         |
-| `gauss(mu, sigma)`                       | 正态分布浮点数        | `sigma` 为 0 时返回 `mu`；尾部精度不如 `normalvariate` |
-| `Random(seed)`                           | 独立生成器实例        | 实例方法同名；不要与模块级函数混用                     |
-| `SystemRandom()`                         | 使用系统熵源的实例    | 不可复现；仍建议密码场景直接用 `secrets`               |
+| API                                      | 返回/参数             | 常见坑                                                                           |
+| :--------------------------------------- | :-------------------- | :------------------------------------------------------------------------------- |
+| `random()`                               | `[0.0, 1.0)` 的浮点数 | 不是 `[0, 1]`，理论上取不到 1.0                                                  |
+| `uniform(a, b)`                          | 区间内浮点数          | 端点是否取到依赖浮点舍入，别依赖                                                 |
+| `randint(a, b)`                          | 闭区间整数            | 含 `b`；若 `a > b` 会抛 `ValueError`                                             |
+| `randrange(start, stop, step)`           | 左闭右开整数          | 不含 `stop`；`step` 不能为 0                                                     |
+| `choice(seq)`                            | 一个元素              | 空序列抛 `IndexError`；只支持可索引序列                                          |
+| `choices(population, weights=None, k=1)` | 长度为 `k` 的列表     | 有放回；`weights` 长度必须与总体一致                                             |
+| `sample(population, k)`                  | 长度为 `k` 的列表     | 无放回；`k` 超长抛 `ValueError`                                                  |
+| `shuffle(x)`                             | 返回 `None`           | 原地修改；需要保留原序先用 `list.copy()`                                         |
+| `seed(a=None)`                           | 无                    | 影响全局生成器；不传时用系统熵源                                                 |
+| `getrandbits(k)`                         | `k` 位无符号整数      | 非密码学安全；`k` 必须是非负整数（`k=0` 返回 `0`）                               |
+| `gauss(mu, sigma)`                       | 正态分布浮点数        | `sigma` 为 0 时返回 `mu`；非线程安全，多线程共享实例请加锁或改用 `normalvariate` |
+| `Random(seed)`                           | 独立生成器实例        | 实例方法同名；不要与模块级函数混用                                               |
+| `SystemRandom()`                         | 使用系统熵源的实例    | 不可复现；仍建议密码场景直接用 `secrets`                                         |
 
 ## 5. 总结
 

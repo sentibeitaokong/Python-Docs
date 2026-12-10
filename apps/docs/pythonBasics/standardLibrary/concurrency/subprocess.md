@@ -149,20 +149,20 @@ with subprocess.Popen(
 
 [width(26,20,54)]
 
-| API                  | 用途            | 返回值与常见坑                                  |
-| :------------------- | :-------------- | :---------------------------------------------- |
-| `run(args, ...)`     | 执行并等待      | 返回 `CompletedProcess`，默认不检查退出码       |
-| `Popen(args, ...)`   | 启动不等待      | 必须 `wait()` / `communicate()`，否则可能僵尸   |
-| `check_output()`     | 只取 stdout     | 非零退出码抛异常，等价于 `run(..., check=True)` |
-| `check_call()`       | 只关心成功      | 失败抛异常，成功返回 0                          |
-| `CompletedProcess`   | 结果对象        | `args`、`returncode`、`stdout`、`stderr`        |
-| `PIPE` / `DEVNULL`   | 管道 / 丢弃     | 用 PIPE 就必须读，否则死锁                      |
-| `communicate(input)` | 写输入并读输出  | 避免管道死锁的首选                              |
-| `returncode`         | 退出状态        | 负数表示被信号终止                              |
-| `timeout`            | 超时限制        | 到期杀进程，抛 `TimeoutExpired`                 |
-| `shell=True`         | 交给 shell 解析 | 有注入风险，只传固定字符串                      |
-| `env` / `cwd`        | 环境与目录      | `env` 是整体替换，记得合并 `os.environ`         |
-| `text` / `encoding`  | 文本模式        | 跨平台显式指定 `encoding='utf-8'`               |
+| API                  | 用途            | 返回值与常见坑                                                      |
+| :------------------- | :-------------- | :------------------------------------------------------------------ |
+| `run(args, ...)`     | 执行并等待      | 返回 `CompletedProcess`，默认不检查退出码                           |
+| `Popen(args, ...)`   | 启动不等待      | 必须 `wait()` / `communicate()`，否则可能僵尸                       |
+| `check_output()`     | 只取 stdout     | 非零退出码抛异常，等价于 `run(..., check=True, stdout=PIPE).stdout` |
+| `check_call()`       | 只关心成功      | 失败抛异常，成功返回 0                                              |
+| `CompletedProcess`   | 结果对象        | `args`、`returncode`、`stdout`、`stderr`                            |
+| `PIPE` / `DEVNULL`   | 管道 / 丢弃     | 用 PIPE 就必须读，否则死锁                                          |
+| `communicate(input)` | 写输入并读输出  | 避免管道死锁的首选                                                  |
+| `returncode`         | 退出状态        | 负数表示被信号终止                                                  |
+| `timeout`            | 超时限制        | 到期杀进程，抛 `TimeoutExpired`                                     |
+| `shell=True`         | 交给 shell 解析 | 有注入风险，只传固定字符串                                          |
+| `env` / `cwd`        | 环境与目录      | `env` 是整体替换，记得合并 `os.environ`                             |
+| `text` / `encoding`  | 文本模式        | 跨平台显式指定 `encoding='utf-8'`                                   |
 
 ## 5. 总结
 

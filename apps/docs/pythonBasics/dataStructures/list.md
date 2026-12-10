@@ -33,7 +33,7 @@ nums = [1, 2, 3]
 
 # 2. list() 构造：把任意可迭代对象转成列表
 chars = list('abc')  # ['a', 'b', 'c']
-squares = list(range(1, 6))  # [1, 2, 3, 4, 5]
+seq = list(range(1, 6))  # [1, 2, 3, 4, 5]
 
 # 3. 推导式：带条件的批量生成
 evens = [x for x in range(10) if x % 2 == 0]  # [0, 2, 4, 6, 8]
@@ -198,7 +198,7 @@ print(nums[1:4])  # [1, 2, 3]
 print(nums[:3])  # [0, 1, 2]
 print(nums[3:])  # [3, 4, 5]
 print(nums[::2])  # [0, 2, 4]
-print(nums[::-1])  # [5, 4, 3, 2, 1]
+print(nums[::-1])  # [5, 4, 3, 2, 1, 0]，步长为 -1 表示逆序切片
 print(nums[-2:])  # [4, 5]
 ```
 
@@ -248,7 +248,7 @@ print(low, high)  # 1 4
 
 ## 5. 性能与底层实现
 
-CPython 的 `list` 不是链表，而是一块**连续的 `PyObject*` 指针数组**，额外维护 `ob_size`（已用长度）和分配容量。容量不足时按约 `size + size >> 3 + 6` 的策略扩容，所以 `append` 的摊还复杂度是 $O(1)$。
+CPython 的 `list` 不是链表，而是一块**连续的 `PyObject*` 指针数组**，额外维护 `ob_size`（已用长度）和分配容量。容量不足时按约 `size + (size >> 3) + 6` 的策略扩容，所以 `append` 的摊还复杂度是 $O(1)$。
 
 [width(27,18,55)]
 
@@ -337,7 +337,7 @@ print(a, b, a is b)  # [1, 2] [1] False
 
 ### 6.5 列表为什么头部插入很慢？
 
-列表是连续的引用数组，头部插入、删除要把后面的元素整体后移，复杂度为 `O(n)`。频繁在两端操作改用 `collections.deque`。
+列表是连续的引用数组，头部插入、删除要把后面的元素整体搬移（插入后移、删除前移），复杂度为 `O(n)`。频繁在两端操作改用 `collections.deque`。
 
 ```python
 from collections import deque

@@ -331,7 +331,7 @@ print(message)  # division by zero
 
 ### 8.3 裸 `except` 和 `except Exception` 有什么区别？
 
-裸 `except:` 捕获 `BaseException`，包括 `KeyboardInterrupt`、`SystemExit`、`GeneratorExit`，会让 Ctrl+C 和退出流程失效；业务代码只该捕获 `Exception` 及其子类，确实需要兜底时至少要把 `BaseException` 之外的错误记录下来。
+裸 `except:` 捕获 `BaseException`，包括 `KeyboardInterrupt`、`SystemExit`、`GeneratorExit`，会让 Ctrl+C 和退出流程失效；业务代码只该捕获 `Exception` 及其子类，确实需要兜底时也应捕获 `Exception` 并把错误记录下来。
 
 ```python
 try:

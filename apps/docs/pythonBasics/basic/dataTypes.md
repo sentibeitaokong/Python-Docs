@@ -75,8 +75,10 @@ print(Decimal(1) / Decimal(3))  # 0.3333333333333333333333333333
 浮点还有两个特殊值：`float('inf')` 和 `float('nan')`。`nan` 不等于任何值，包括它自己，判断要用 `math.isnan()`。
 
 ```python
-inf = float('inf')
-nan = float('nan')
+import math
+
+inf = float('inf')  # 正无穷
+nan = float('nan')  # 非数字，与任何值比较（包括自身）都为 False
 print(inf > 10 ** 100)  # True
 print(nan == nan)       # False
 print(math.isnan(nan))  # True
@@ -152,7 +154,7 @@ except TypeError as e:
     print(e)  # unhashable type: 'list'
 ```
 
-`list` 不能当 `dict` 的键或 `set` 的元素，因为它的内容会变，哈希值随之改变，字典就找不到原来的位置了。需要把一组值当键时，转成 `tuple`；需要可变集合当键时，用 `frozenset`。
+`list` 不能当 `dict` 的键或 `set` 的元素，因为它的内容会变，哈希值随之改变，字典就找不到原来的位置了。需要把一组值当键时，转成 `tuple`；需要把集合当键时，转成 `frozenset`。
 
 ```python
 # 错误：TypeError: unhashable type: 'list'
@@ -249,7 +251,7 @@ print(int('0x1f', 16))  # 31，指定进制
 print(int(3.9), int(-3.9))  # 3 -3，向零截断
 print(float('3.14'))    # 3.14
 print(float('inf'))     # inf
-print(str(3.0))         # '3.0'
+print(str(3.0))         # 3.0，转成字符串
 print(bool('False'))    # True，非空字符串都是真
 ```
 

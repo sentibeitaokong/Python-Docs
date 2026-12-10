@@ -38,7 +38,7 @@ print(encoded)                    # b'aGVsbG8='
 print(base64.b64decode(encoded))  # b'hello'，解码后仍是 bytes
 ```
 
-输入必须是 `bytes`，输出也是 `bytes`。编码结果末尾可能带 `=` 作为填充，解码时通常可以省略，但部分严格实现要求补齐。
+编码输入必须是 `bytes`，编解码输出都是 `bytes`（`b64decode` 也接受 ASCII 字符串）。编码结果末尾可能带 `=` 作为填充，Python 的 `b64decode` 要求长度是 4 的倍数，缺 `=` 会报 `binascii.Error`。
 
 ### 2.2 字符串要先编码
 
@@ -98,16 +98,16 @@ Basic Auth 只是把用户名和密码编码后放进请求头，必须配合 HT
 
 [width(39,18,43)]
 
-| API                              | 用途            | 返回值与常见坑                       |
-| :------------------------------- | :-------------- | :----------------------------------- |
-| `b64encode(data)`                | 标准编码        | 输入 `bytes`，输出带填充的 `bytes`。 |
-| `b64decode(data)`                | 标准解码        | 非法字符会抛 `binascii.Error`。      |
-| `urlsafe_b64encode(data)`        | URL 安全编码    | 输出使用 `-` 和 `_`。                |
-| `urlsafe_b64decode(data)`        | URL 安全解码    | 必须与 URL 安全编码配对。            |
-| `b32encode` / `b32decode`        | Base32          | 体积更大，字符集更窄。               |
-| `b16encode` / `b16decode`        | Base16/十六进制 | 体积翻倍，便于人工核对。             |
-| `standard_b64encode(data)`       | 强制标准变体    | 用于需要明确字母表的场景。           |
-| `b64decode(data, validate=True)` | 严格校验        | 遇到非字母表字符直接报错。           |
+| API                              | 用途            | 返回值与常见坑                                           |
+| :------------------------------- | :-------------- | :------------------------------------------------------- |
+| `b64encode(data)`                | 标准编码        | 输入 `bytes`，输出带填充的 `bytes`。                     |
+| `b64decode(data)`                | 标准解码        | 默认忽略非字母表字符，填充/长度错误抛 `binascii.Error`。 |
+| `urlsafe_b64encode(data)`        | URL 安全编码    | 输出使用 `-` 和 `_`。                                    |
+| `urlsafe_b64decode(data)`        | URL 安全解码    | 必须与 URL 安全编码配对。                                |
+| `b32encode` / `b32decode`        | Base32          | 体积更大，字符集更窄。                                   |
+| `b16encode` / `b16decode`        | Base16/十六进制 | 体积翻倍，便于人工核对。                                 |
+| `standard_b64encode(data)`       | 强制标准变体    | 用于需要明确字母表的场景。                               |
+| `b64decode(data, validate=True)` | 严格校验        | 遇到非字母表字符直接报错。                               |
 
 ## 5. 总结
 
@@ -152,7 +152,7 @@ print(len(data), len(base64.b64encode(data)))   # 3 4
 ```python
 import base64
 
-# rstrip('=') 去掉末尾的手动填充，得到长度为 2 的编码
+# rstrip('=') 去掉末尾的填充符 '='，得到长度为 3 的编码
 encoded = base64.b64encode(b'hi').decode('ascii').rstrip('=')
 print(encoded)                                        # aGk
 # -len(encoded) % 4 算出还差几个 =，用字符串乘法补齐后再解码

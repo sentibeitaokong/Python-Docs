@@ -121,7 +121,7 @@ print(welcome(Chinese()))          # 你好
 | `Optional[X]`                 | `X` 或 `None`    | 3.10+ 可写 `X \| None`。             |
 | `Union[A, B]`                 | 多选一           | 3.10+ 可写 `A \| B`。                |
 | `Literal[...]`                | 限定字面量       | 值必须是写出的常量之一。             |
-| `Callable[[A], B]`            | 函数类型         | 第一项是参数元组，第二项是返回类型。 |
+| `Callable[[A], B]`            | 函数类型         | 第一项是参数列表，第二项是返回类型。 |
 | `Iterable[X]` / `Sequence[X]` | 可迭代/序列      | 参数尽量写抽象类型，调用方更自由。   |
 | `TypedDict`                   | 字典结构         | 只做静态检查，运行时是普通 `dict`。  |
 | `Protocol`                    | 结构化接口       | 不要求继承，按方法签名匹配。         |
@@ -149,7 +149,7 @@ print(welcome(Chinese()))          # 你好
 def double(x: int) -> int:   # 注解只是元数据，运行时不校验实参
     return x * 2
 
-print(double('a'))      # 'aa'，运行时不会报错
+print(double('a'))      # aa，运行时不会报错
 ```
 
 ### 6.2 应该写 `list[int]` 还是 `List[int]`？

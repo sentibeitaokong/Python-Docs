@@ -167,7 +167,7 @@ configure('localhost', 9000, '--reload', debug=True, retries=1)
 
 ### 3.4 仅限位置、仅限关键字与解包
 
-Python 3.8 起支持这两个标记。斜杠 `/` 前面的参数只能按位置传，适合参数名没有语义、或者不希望调用方依赖参数名的接口。星号 `*` 后面的参数只能按名字传，适合布尔开关和配置项，避免 `f(True, False, True)` 这种看不出含义的调用。
+斜杠 `/`（Python 3.8 起支持）前面的参数只能按位置传，适合参数名没有语义、或者不希望调用方依赖参数名的接口。星号 `*`（Python 3.0 起支持）后面的参数只能按名字传，适合布尔开关和配置项，避免 `f(True, False, True)` 这种看不出含义的调用。
 
 ```python
 def power(base, exponent, /):
@@ -354,7 +354,7 @@ def factorial_tail(n, acc=1):
 ```python
 from functools import lru_cache
 
-def fib(n):  # 朴素递归：fib(50) 大约要算 2^50 次
+def fib(n):  # 朴素递归：时间复杂度 O(φ^n)，fib(50) 约需 4×10^10 次调用
     if n < 2:
         return n
     return fib(n - 1) + fib(n - 2)

@@ -109,8 +109,11 @@ unstable()  # 打印两次“尝试一次”，然后抛出 ValueError
 多个装饰器从下往上应用，从上往下执行。下面的 `text` 先被 `wrap('i')` 包一层，再被 `wrap('b')` 包一层，所以输出是粗体在外、斜体在内：
 
 ```python
+import functools
+
 def wrap(tag):
     def decorator(func):
+        # 保留原函数的 __name__、__doc__ 等元信息
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             return f'<{tag}>{func(*args, **kwargs)}</{tag}>'
@@ -128,7 +131,10 @@ print(text())  # <b><i>hi</i></b>
 装饰方法时，`wrapper` 的第一个参数是 `self`。如果写成 `def wrapper(self, *args, **kwargs)`，就只能装饰实例方法；写成 `def wrapper(*args, **kwargs)` 更通用，但可读性稍差。
 
 ```python
+import functools
+
 def log_call(func):
+    # 保留原方法的元信息，wrapper 显式接收 self
     @functools.wraps(func)
     def wrapper(self, *args, **kwargs):
         print(f'{type(self).__name__}.{func.__name__}')
@@ -207,8 +213,11 @@ print(fib.cache_info().hits)  # 大于 0，说明命中过缓存
 把角色或权限名作为装饰器参数，在调用原函数之前检查，不通过就抛异常。
 
 ```python
+import functools
+
 def require(role):
     def decorator(func):
+        # 保留原函数元信息，调用前先检查权限
         @functools.wraps(func)
         def wrapper(user, *args, **kwargs):
             if role not in user['roles']:
@@ -264,26 +273,6 @@ print(render({'a': 1}))   # a=1
 | `@staticmethod` | 定义静态方法，不接收 `self` 或 `cls`。 | 逻辑上属于类，但不访问实例状态。                                  |
 | `@classmethod`  | 第一个参数是 `cls`，常用于替代构造器。 | `cls(...)` 可让子类返回自己的实例。                               |
 | `@property`     | 把方法变成属性访问。                   | 详见 [属性与描述符](/pythonBasics/oop/propertiesAndDescriptors)。 |
-
-`functools.singledispatch` 按第一个参数的类型分派，避免写一长串 `isinstance`：
-
-```python
-from functools import singledispatch
-
-@singledispatch
-def render(value):
-    return str(value)
-
-@render.register
-def _(value: int):
-    return f'整数 {value}'
-
-@render.register
-def _(value: list):
-    return '[' + ', '.join(map(str, value)) + ']'
-
-print(render(3), render([1, 2]), render('x'))  # 整数 3 [1, 2] x
-```
 
 ## 7. 异步装饰器
 

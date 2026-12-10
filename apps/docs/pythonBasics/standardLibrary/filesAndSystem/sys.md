@@ -213,6 +213,6 @@ from contextlib import redirect_stdout
 with open('out.log', 'w', encoding='utf-8') as f, redirect_stdout(f):
     # 这条 print 被重定向，写进 out.log
     print('写入文件')
-# with 结束后 sys.stdout 恢复，这条写到 stderr
-print('继续走原来的 stdout', file=sys.stderr)
+# with 结束后 sys.stdout 恢复，这条写回原来的 stdout
+print('继续走原来的 stdout')
 ```

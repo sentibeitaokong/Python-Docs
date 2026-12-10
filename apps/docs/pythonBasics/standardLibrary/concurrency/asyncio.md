@@ -208,7 +208,7 @@ async def main():
 
 ### 6.3 捕获 CancelledError 后不抛出会怎样？
 
-取消被吞掉，调用方的 `await task` 永远等不到结束，超时和关闭流程都会挂住。清理完成后要重新 `raise`（示例需在脚本中 `import asyncio` 并调用 `asyncio.run(job())`）。
+取消被吞掉后，任务不会被标记为已取消（`task.cancelled()` 为 `False`），外层 `asyncio.timeout()` 等机制会失效；如果协程在捕获后继续循环或等待，调用方的 `await task` 与关闭流程还会挂住。清理完成后要重新 `raise`（示例需在脚本中 `import asyncio` 并调用 `asyncio.run(job())`）。
 
 ```python
 async def job():

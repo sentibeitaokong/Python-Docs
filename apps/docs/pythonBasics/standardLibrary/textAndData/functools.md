@@ -44,7 +44,7 @@ def trace(func):
 @trace  # 等价于 add = trace(add)，把 add 包进装饰器
 def add(a, b):
     return a + b
-print(add(1, 2), add.__name__)  # 3 add
+print(add(1, 2), add.__name__)  # 先打印 调用 add，再打印 3 add
 ```
 
 `wraps` 复制 `__module__`、`__name__`、`__qualname__`、`__doc__` 和 `__dict__`，并设置 `__wrapped__`，所以 `inspect.signature(add)` 能顺着它找到原签名。
@@ -132,18 +132,18 @@ print(Version(1, 2) <= Version(1, 2))  # True
 
 [width(25,26,49)]
 
-| API                                   | 用途                               | 返回值与常见坑                                     |
-| :------------------------------------ | :--------------------------------- | :------------------------------------------------- |
-| `wraps(func)`                         | 装饰器复制元信息                   | 必须紧贴内层函数；不复制签名，只设置 `__wrapped__` |
-| `lru_cache(maxsize=128, typed=False)` | 有上限的结果缓存                   | 参数必须可哈希；`typed=True` 区分 `1` 与 `1.0`     |
-| `cache`                               | 无上限缓存                         | 等价 `lru_cache(None)`；长期运行会持续增长         |
-| `cached_property`                     | 实例属性惰性求值并缓存             | 依赖 `__dict__`，`__slots__` 类会报 `TypeError`    |
-| `partial(func, *args, **kwargs)`      | 固化部分参数                       | 返回新对象；关键字可被调用时覆盖                   |
-| `partialmethod(func, *args)`          | 在类里固化方法参数                 | 描述符协议生效，必须放在类属性位置                 |
-| `reduce(func, iterable, initial)`     | 把序列归约为单值                   | 空序列且无初始值抛 `TypeError`                     |
-| `singledispatch`                      | 按第一个参数类型分派               | 用 `@func.register` 注册；无匹配时走基函数         |
-| `total_ordering`                      | 由 `__eq__`、`__lt__` 生成其余比较 | 必须实现这两个之一；语义不一致会排错序             |
-| `cmp_to_key(func)`                    | 把旧式比较函数转成 key             | 仅用于兼容旧代码，新代码优先写 key                 |
+| API                                   | 用途                                   | 返回值与常见坑                                                                                   |
+| :------------------------------------ | :------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `wraps(func)`                         | 装饰器复制元信息                       | 必须紧贴内层函数；不复制签名，只设置 `__wrapped__`                                               |
+| `lru_cache(maxsize=128, typed=False)` | 有上限的结果缓存                       | 参数必须可哈希；`typed=True` 区分 `1` 与 `1.0`                                                   |
+| `cache`                               | 无上限缓存                             | 等价 `lru_cache(None)`；长期运行会持续增长                                                       |
+| `cached_property`                     | 实例属性惰性求值并缓存                 | 依赖 `__dict__`，`__slots__` 类会报 `TypeError`                                                  |
+| `partial(func, *args, **kwargs)`      | 固化部分参数                           | 返回新对象；关键字可被调用时覆盖                                                                 |
+| `partialmethod(func, *args)`          | 在类里固化方法参数                     | 描述符协议生效，必须放在类属性位置                                                               |
+| `reduce(func, iterable, initial)`     | 把序列归约为单值                       | 空序列且无初始值抛 `TypeError`                                                                   |
+| `singledispatch`                      | 按第一个参数类型分派                   | 用 `@func.register` 注册；无匹配时走基函数                                                       |
+| `total_ordering`                      | 由 `__eq__` 和一个排序方法生成其余比较 | 必须至少实现 `__lt__`/`__le__`/`__gt__`/`__ge__` 之一（并建议实现 `__eq__`）；语义不一致会排错序 |
+| `cmp_to_key(func)`                    | 把旧式比较函数转成 key                 | 仅用于兼容旧代码，新代码优先写 key                                                               |
 
 ## 5. 总结
 

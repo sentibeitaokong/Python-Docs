@@ -19,7 +19,7 @@ outline: [2, 3]
 | :-------- | :---------------------------------------------------- | :----------------------------------------------------- |
 | Logger    | `getLogger(name)`                                     | 程序调用的入口，点分名字构成 `app.db` → `app` → root。 |
 | Handler   | `StreamHandler`、`FileHandler`、`RotatingFileHandler` | 决定日志写往终端、文件或轮转文件。                     |
-| Formatter | `Formatter`、`dictConfig`                             | 决定每条记录的最终文本或 JSON 结构。                   |
+| Formatter | `Formatter`                                           | 决定每条记录的最终文本或 JSON 结构。                   |
 | Filter    | `Filter`                                              | 在记录进入 Handler 前过滤或补充字段。                  |
 
 级别从低到高是 `DEBUG`、`INFO`、`WARNING`、`ERROR`、`CRITICAL`。Logger 和 Handler 各有一道级别门槛，**两边都放行**才会输出。Logger 默认把记录沿树向上传播（`propagate=True`），最终到达 root；这也是重复输出的常见来源。
@@ -87,7 +87,7 @@ handler.setFormatter(logging.Formatter('%(levelname)s %(message)s'))
 logger.addHandler(handler)
 # 子 logger 默认还会把记录交给父级 root 的 handler
 logger.propagate = False               # 不再交给 root，避免重复输出
-# 级别不够时直接丢弃，不会进入格式化
+# 只由自己的 handler 输出一次，不再向上传播给 root
 logger.debug('查询开始')
 ```
 
@@ -236,13 +236,13 @@ logger.propagate = False   # 不再交给 root
 
 ### 6.2 库代码为什么不能调用 basicConfig？
 
-`basicConfig()` 改的是全局 root，库在 import 时调用会覆盖宿主的日志配置，还可能重复添加 handler。库只获取自己的 logger 并加 `NullHandler`，把配置权留给应用。
+`basicConfig()` 改的是全局 root，库通常在宿主配置之前被 import，提前调用会抢先配置 root，导致宿主后续的 `basicConfig()` 不生效（传 `force=True` 更会直接覆盖宿主配置）。库只获取自己的 logger 并加 `NullHandler`，把配置权留给应用。
 
 ```python
 import logging
 # __name__ 是当前模块名，库内 logger 与他人互不冲突
 logger = logging.getLogger(__name__)
-# NullHandler 吞掉记录，未配置时也不会报“找不到 handler”
+# NullHandler 兜底，避免宿主未配置日志时触发 lastResort 把 WARNING+ 输出到 stderr
 logger.addHandler(logging.NullHandler())  # 没有配置时静默丢弃
 ```
 
@@ -251,7 +251,11 @@ logger.addHandler(logging.NullHandler())  # 没有配置时静默丢弃
 Logger 和 Handler 各有一道级别门槛，且 `basicConfig()` 在已有 handler 时不生效。检查两者的 `level`，必要时用 `force=True` 重建 root。
 
 ```python
-import logging; logger = logging.getLogger('app'); logger.setLevel(logging.DEBUG)
-# handler 的 level 是第二道门槛，两边都放行才会输出
-handler = logging.StreamHandler(); handler.setLevel(logging.DEBUG)  # 少这一行，debug 仍被丢弃
+import logging
+logger = logging.getLogger('app')
+logger.setLevel(logging.DEBUG)
+# handler 默认级别为 NOTSET（全部放行）；若曾调高为 INFO/WARNING，需同步调低才会放行 debug
+handler = logging.StreamHandler()
+handler.setLevel(logging.DEBUG)
+logger.addHandler(handler)
 ```

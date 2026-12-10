@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
     print([p.name for p in sorted(Path(tmp).iterdir())])   # ['a.txt', 'b.txt']
 ```
 
-`copy` 要求目标是文件路径，复制内容的同时复制权限位。源和目标相同会抛 `SameFileError`；返回值是目标路径字符串。
+`copy` 的目标可以是文件路径或已存在的目录（传目录时沿用源文件名），复制内容的同时复制权限位。源和目标相同会抛 `SameFileError`；返回目标路径。
 
 ### 2.2 `copy2`：额外保留时间戳
 
@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as tmp:
     print([p.name for p in sorted(Path(tmp).iterdir())])   # ['a.txt', 'd.txt']
 ```
 
-`copyfile` 只搬字节，不复制任何元数据(**描述文件本身的信息**)。它同样要求目标是文件路径，源和目标相同会抛 `SameFileError`。
+`copyfile` 只搬字节，不复制任何元数据(**描述文件本身的信息**)。与 `copy` 不同，它要求目标必须是文件路径（传目录会抛 `IsADirectoryError`），源和目标相同会抛 `SameFileError`。
 
 ### 2.4 `copytree`：递归复制目录树
 
@@ -197,7 +197,7 @@ print(f'{free_gb:.1f} GiB free, python={python}', shutil.get_terminal_size(fallb
 
 | API                               | 用途           | 返回值与常见坑                               |
 | :-------------------------------- | :------------- | :------------------------------------------- |
-| `copy` / `copy2` / `copyfile`     | 复制文件       | 返回目标 `str`；元数据保留程度递增。         |
+| `copyfile` / `copy` / `copy2`     | 复制文件       | 返回目标路径；元数据保留程度递增。           |
 | `copymode` / `copystat`           | 复制权限/状态  | 只改元数据；权限失败可能抛 `OSError`。       |
 | `copytree`                        | 复制目录树     | 目标默认须不存在；3.8+ 有 `dirs_exist_ok`。  |
 | `move`                            | 移动文件或目录 | 同盘改名，跨盘复制后删除。                   |

@@ -7,7 +7,7 @@ outline: [2, 3]
 CSV 是用逗号分隔字段的纯文本表格格式，`csv` 模块负责在文件的行与 Python 的列表、字典之间转换。它只处理“**一行记录、若干文本字段**”的结构，不负责类型推断、编码检测或复杂嵌套数据。
 
 > [!TIP] 相关阅读
-> 文件读写与编码基础见 [异常处理](/pythonBasics/basic/exceptions)；表格数据的字典映射见 [字典](/pythonBasics/dataStructures/dict)；需要结构化配置时看 [JSON 序列化](/pythonBasics/standardLibrary/textAndData/json)。
+> 路径与文本读写见 [路径处理 (pathlib)](/pythonBasics/standardLibrary/filesAndSystem/pathlib)；文件读写错误处理见 [异常处理](/pythonBasics/basic/exceptions)；表格数据的字典映射见 [字典](/pythonBasics/dataStructures/dict)；需要结构化配置时看 [JSON 序列化](/pythonBasics/standardLibrary/textAndData/json)。
 
 ## 1. 模块概览
 
@@ -158,7 +158,7 @@ print(sum(int(row[1]) for row in iter_rows('big.csv')))  # 30
 | `csv.DictReader(f)`             | 以首行为键读取字典 | 行是 `dict`；缺列为 `None`             |
 | `csv.DictWriter(f, fieldnames)` | 按表头写字典       | 需先 `writeheader()`；多余键默认报错   |
 | `csv.Sniffer()`                 | 猜测 dialect       | `sniff(sample)` 可能失败，样本要足够长 |
-| `csv.field_size_limit()`        | 调整单字段上限     | 默认 131072 字节，超长字段会报错       |
+| `csv.field_size_limit()`        | 调整单字段上限     | 默认 131072 字符，超长字段会报错       |
 
 ### 4.2 高频属性
 
@@ -216,7 +216,7 @@ with open('excel.csv', encoding='utf-8-sig', newline='') as f:
 import csv
 row = {'name': '张三', 'age': 30, 'note': '多余'}  # note 不在 fieldnames 里
 with open('strict.csv', 'w', encoding='utf-8', newline='') as f:
-    # ignore 让多余键被跳过，默认 extrasaction = ‘raise’ 有多余的键会抛 ValueError
+    # ignore 让多余键被跳过，默认 extrasaction='raise' 有多余的键会抛 ValueError
     # 参数 restval= 'N/A' 缺键时会填入 N/A
     writer = csv.DictWriter(f, fieldnames=['name', 'age'], extrasaction='ignore')
     writer.writeheader()
