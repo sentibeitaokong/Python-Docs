@@ -24,8 +24,6 @@ outline: [2, 3]
 | `ChainMap`    | 多层映射查找链  | 配置覆盖、作用域链。            |
 | `OrderedDict` | 显式顺序操作    | 需要 `move_to_end` 等顺序语义。 |
 
-核心对象各有分工：`Counter` 计数，`defaultdict` 分组和补默认值，`deque` 双端队列，`namedtuple` 带字段名的轻量记录，`OrderedDict` 强调顺序操作，`ChainMap` 把多个映射串成查找链，`UserDict`/`UserList` 适合被继承扩展。简单场景直接用内置类型：只需要一个字典就用 `dict`，只需要一个栈就用 `list`；引入扩展容器应当换来更清晰的意图或更好的复杂度。
-
 ## 2. 基础使用
 
 ### 2.1 计数：`Counter`
@@ -175,21 +173,13 @@ def moving_average(values, size):
 print(moving_average([1, 2, 3, 4, 5], 3))  # [2.0, 3.0, 4.0]
 ```
 
-这里每一步都 `sum(window)`，窗口很大时是 O(n·k)；可以额外维护运行和，把每步降到 O(1)。
-
 ## 4. 高频属性与函数
-
-[width(31,22,47)]
-
-| API                      | 用途              | 返回值与常见坑                         |
-| :----------------------- | :---------------- | :------------------------------------- |
-| `Counter(iterable)`      | 统计元素出现次数  | 缺失键返回 `0`；`update` 累加          |
-| `Counter.most_common(n)` | 取出现最多的 n 个 | 返回 `[(元素, 次数)]`，省略 n 返回全部 |
 
 [width(35,26,39)]
 
 | API                          | 用途                 | 返回值与常见坑                   |
 | :--------------------------- | :------------------- | :------------------------------- |
+| `Counter(iterable)`          | 统计元素出现次数     | 缺失键返回 `0`；`update` 累加    |
 | `defaultdict(factory)`       | 缺失键自动创建       | `factory` 必须是可调用对象       |
 | `deque(iterable, maxlen=n)`  | 双端队列             | 两端操作 O(1)；满时自动丢另一端  |
 | `namedtuple(name, fields)`   | 带字段名的元组       | 不可变；`_replace` 返回新实例    |

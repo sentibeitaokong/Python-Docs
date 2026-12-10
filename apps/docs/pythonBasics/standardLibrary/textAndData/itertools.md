@@ -104,12 +104,11 @@ for dept, group in groupby(records, key=lambda r: r[0]):
 
 ```python
 from itertools import product
-
+# 笛卡尔积：两个集合“所有可能的配对组合”
 # product 求笛卡尔积，repeat=2 表示输入和自己组合两次
-print(list(product('AB', repeat=2)))                    # [('A', 'A'), ('A', 'B'), ('B', 'A'), ('B', 'B')]
+print(list(product('AB', repeat=2)))
+# [('A', 'A'), ('A', 'B'), ('B', 'A'), ('B', 'B')]
 ```
-
-组合类工具返回的是元组迭代器，结果数量随 r 增长很快；`product` 求各输入序列的笛卡尔积。
 
 ### 2.8 有序排列：`permutations`
 
@@ -117,10 +116,9 @@ print(list(product('AB', repeat=2)))                    # [('A', 'A'), ('A', 'B'
 from itertools import permutations
 
 # permutations 讲顺序，(A,B) 与 (B,A) 算两个不同结果
-print(list(permutations('ABC', 2)))                     # [('A', 'B'), ('A', 'C'), ('B', 'A'), ('B', 'C'), ('C', 'A'), ('C', 'B')]
+print(list(permutations('ABC', 2)))
+# [('A', 'B'), ('A', 'C'), ('B', 'A'), ('B', 'C'), ('C', 'A'), ('C', 'B')]
 ```
-
-`permutations` 讲顺序，`(A,B)` 与 `(B,A)` 算两个不同结果。
 
 ### 2.9 无序组合：`combinations`
 
@@ -128,10 +126,9 @@ print(list(permutations('ABC', 2)))                     # [('A', 'B'), ('A', 'C'
 from itertools import combinations
 
 # combinations 不讲顺序且元素不重复使用
-print(list(combinations('ABC', 2)))                     # [('A', 'B'), ('A', 'C'), ('B', 'C')]
+print(list(combinations('ABC', 2)))
+# [('A', 'B'), ('A', 'C'), ('B', 'C')]
 ```
-
-`combinations` 不讲顺序且元素不重复使用。
 
 ### 2.10 可重复组合：`combinations_with_replacement`
 
@@ -139,10 +136,9 @@ print(list(combinations('ABC', 2)))                     # [('A', 'B'), ('A', 'C'
 from itertools import combinations_with_replacement
 
 # with_replacement 允许同一个元素被重复选中
-print(list(combinations_with_replacement('AB', 2)))     # [('A', 'A'), ('A', 'B'), ('B', 'B')]
+print(list(combinations_with_replacement('AB', 2)))
+# [('A', 'A'), ('A', 'B'), ('B', 'B')]
 ```
-
-`combinations_with_replacement` 允许同一个元素重复选。
 
 ## 3. 高频应用场景
 
@@ -192,32 +188,22 @@ print(list(accumulate([1, 2, 3, 4], max)))           # [1, 2, 3, 4]，自定义�
 
 ## 4. 高频属性与函数
 
-[width(38,18,44)]
+[width(38,20,42)]
 
-| API                             | 用途         | 返回值与常见坑                      |
-| :------------------------------ | :----------- | :---------------------------------- |
-| `count(start, step)`            | 无限递增序列 | 必须截断；支持浮点步长              |
-| `cycle(iterable)`               | 无限循环序列 | 会缓存输入元素，输入不能无限        |
-| `repeat(obj, times)`            | 重复同一对象 | 省略 times 时无限；共享同一对象引用 |
-| `islice(it, start, stop, step)` | 按位置截取   | 返回迭代器；不支持负索引            |
-
-[width(30,13,57)]
-
-| API                     | 用途     | 返回值与常见坑                 |
-| :---------------------- | :------- | :----------------------------- |
-| `product(*its, repeat)` | 笛卡尔积 | 结果数等于各输入长度之积       |
-| `permutations(it, r)`   | 有序排列 | 元素不重复使用；结果数 P(n, r) |
-| `combinations(it, r)`   | 无序组合 | 元素不重复使用；结果数 C(n, r) |
-
-[width(29,20,51)]
-
-| API                    | 用途                   | 返回值与常见坑                             |
-| :--------------------- | :--------------------- | :----------------------------------------- |
-| `chain(*its)`          | 首尾拼接多个可迭代对象 | `chain.from_iterable` 接收嵌套可迭代对象   |
-| `groupby(it, key)`     | 按相邻键分组           | 必须先排序；group 也是迭代器               |
-| `accumulate(it, func)` | 前缀聚合               | 默认求和；`initial` 可指定起点             |
-| `starmap(func, it)`    | 用参数元组调用函数     | 等价于 `map(lambda args: func(*args), it)` |
-| `batched(it, n)`       | 按固定大小分批         | Python 3.12+；返回元组迭代器               |
+| API                             | 用途                   | 返回值与常见坑                             |
+| :------------------------------ | :--------------------- | :----------------------------------------- |
+| `count(start, step)`            | 无限递增序列           | 必须截断；支持浮点步长                     |
+| `cycle(iterable)`               | 无限循环序列           | 会缓存输入元素，输入不能无限               |
+| `repeat(obj, times)`            | 重复同一对象           | 省略 times 时无限；共享同一对象引用        |
+| `islice(it, start, stop, step)` | 按位置截取             | 返回迭代器；不支持负索引                   |
+| `product(*its, repeat)`         | 笛卡尔积               | 结果数等于各输入长度之积                   |
+| `permutations(it, r)`           | 有序排列               | 元素不重复使用；结果数 P(n, r)             |
+| `combinations(it, r)`           | 无序组合               | 元素不重复使用；结果数 C(n, r)             |
+| `chain(*its)`                   | 首尾拼接多个可迭代对象 | `chain.from_iterable` 接收嵌套可迭代对象   |
+| `groupby(it, key)`              | 按相邻键分组           | 必须先排序；group 也是迭代器               |
+| `accumulate(it, func)`          | 前缀聚合               | 默认求和；`initial` 可指定起点             |
+| `starmap(func, it)`             | 用参数元组调用函数     | 等价于 `map(lambda args: func(*args), it)` |
+| `batched(it, n)`                | 按固定大小分批         | Python 3.12+；返回元组迭代器               |
 
 ## 5. 总结
 
@@ -266,15 +252,4 @@ except ValueError as e:
     print(type(e).__name__)  # ValueError
 # 正索引从下标 2 取到末尾，左闭右开
 print(list(islice([1, 2, 3, 4], 2, None)))  # [3, 4]
-```
-
-### 6.4 `tee` 会复制整个序列吗？
-
-不会立刻复制，但它要为每个分支缓存“**已产出但尚未被该分支消费**”的元素。两个分支消费速度差很大时，缓存会持续增长；大流或慢消费者场景不要滥用 `tee`。
-
-```python
-from itertools import tee
-# tee 把一个迭代器复制成 2 个独立分支，解包给 a、b
-a, b = tee(iter([1, 2, 3]), 2)
-print(list(a), list(b))  # [1, 2, 3] [1, 2, 3]
 ```
