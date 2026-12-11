@@ -27,8 +27,6 @@ outline: [2, 3]
 | `strftime()`     | `struct_time` 转字符串 | 格式码如 `%Y-%m-%d %H:%M:%S`。 |
 | `strptime()`     | 字符串转 `struct_time` | 格式必须和输入完全匹配。       |
 
-**该用**：计时、睡眠、时间戳转换、简单格式化。**不该用**：日期加减、时区换算、月份边界，用 `datetime` 和 `zoneinfo`。
-
 ## 2. 基础使用
 
 ### 2.1 时间戳：`time`
@@ -96,8 +94,6 @@ def log(message: str) -> None:   # 参数注解 str，-> None 表示无返回
 
 log('任务开始')
 ```
-
-简单脚本够用；正式项目用 `logging`，它自带时间格式化和分级。
 
 ### 3.2 限速与重试等待
 

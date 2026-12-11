@@ -72,6 +72,98 @@ asyncio.run(main())   # 约 1 秒，而不是 3 秒
 
 `create_task()` 立即把协程排入循环，`gather()` 等待全部完成并按传入顺序返回结果；`return_exceptions=True` 会把异常当作结果收集，否则第一个异常就向外抛。任务对象要保留引用，否则可能被垃圾回收，出现“**任务凭空消失**”。需要结构化并发、整体超时或失败级联取消时，用 `TaskGroup` 配合 `asyncio.timeout()` 或指定绝对时间的 `timeout_at()`（见 3.1）。
 
+### 2.3 事件循环、协程、Task 与 Future
+
+[width(19,15,66)]
+
+| 概念                   | 角色定位             | 与其他对象的关系                                                                |
+| :--------------------- | :------------------- | :------------------------------------------------------------------------------ |
+| 事件循环（Event Loop） | 单线程调度器         | 负责驱动所有已注册的 `Task` 与 I/O 回调，由 `asyncio.run()` 创建并关闭。        |
+| 协程（Coroutine）      | 可挂起的函数调用     | 调用 `async def` 函数得到协程对象；必须被 `await` 或包装成 `Task` 才会执行。    |
+| `Task`                 | 被事件循环调度的协程 | `create_task()` 把协程包装成 `Task` 并立即排入循环，可并发运行与取消。          |
+| `Future`               | 底层异步结果占位符   | `Task` 是 `Future` 的子类；日常业务直接用协程与 `Task`，很少手动创建 `Future`。 |
+
+日常开发可以按“**定义协程 → 用 `create_task` / `TaskGroup` 变成任务 → 交给事件循环调度**”来理解。`Future` 主要用于把回调式底层 API 桥接到 `await` 语法。
+
+### 2.4 超时控制：`wait_for` 与 `timeout`
+
+```python
+import asyncio
+
+async def slow_job() -> str:
+    await asyncio.sleep(2)   # 模拟耗时 2 秒的异步 I/O
+    return '完成'
+
+async def main() -> None:
+    # wait_for 给单个可等待对象设超时，超时会自动取消任务并抛 TimeoutError
+    try:
+        await asyncio.wait_for(slow_job(), timeout=0.5)
+    except TimeoutError:
+        print('wait_for 超时')
+
+    # timeout（Python 3.11+）用上下文管理器给整段异步代码块设截止时间
+    try:
+        async with asyncio.timeout(0.5):
+            await slow_job()
+    except TimeoutError:
+        print('timeout 超时')
+
+asyncio.run(main())
+```
+
+`asyncio.wait_for()` 适合给单个协程加时限，兼容所有 Python 3 版本；Python 3.11+ 新增的 `asyncio.timeout()` 可以把多次 `await` 放进同一个时间预算里，代码更清晰。两者在超时后都会取消内部未完成的任务并抛出 `TimeoutError`。
+
+### 2.5 结构化并发：`TaskGroup`
+
+```python
+import asyncio
+
+async def worker(name: str, delay: float) -> str:
+    await asyncio.sleep(delay)   # 模拟异步等待
+    return f'{name} 完成'
+
+async def main() -> None:
+    # TaskGroup（Python 3.11+）保证退出 async with 时所有子任务都已结束
+    async with asyncio.TaskGroup() as tg:
+        t1 = tg.create_task(worker('A', 0.2))
+        t2 = tg.create_task(worker('B', 0.1))
+
+    # 离开块后任务一定已完成，可直接用 result() 取返回值
+    print(t1.result(), t2.result())
+
+asyncio.run(main())
+```
+
+`TaskGroup` 是 Python 3.11+ 推荐的并发写法：所有子任务的生命周期都绑定在 `async with` 块内，不会遗留“**孤儿任务**”。一旦任意子任务抛出异常，`TaskGroup` 会自动取消同组其他任务，并将异常打包为 `ExceptionGroup` 抛出（可用 `except*` 按类型捕获）。
+
+### 2.6 阻塞桥接 `to_thread` 与并发限流 `Semaphore`
+
+```python
+import asyncio
+import time
+
+def blocking_io(task_id: int) -> str:
+    # 同步阻塞调用，直接写在协程里会卡住事件循环
+    time.sleep(0.2)
+    return f'任务 {task_id} 完成'
+
+async def run_limited(sem: asyncio.Semaphore, task_id: int) -> str:
+    # Semaphore 限制同时进入临界区的协程数量，防止压垮下游
+    async with sem:
+        # to_thread 把阻塞函数丢到默认线程池执行，避免阻塞事件循环
+        return await asyncio.to_thread(blocking_io, task_id)
+
+async def main() -> None:
+    sem = asyncio.Semaphore(2)   # 最多同时运行 2 个任务
+    async with asyncio.TaskGroup() as tg:
+        tasks = [tg.create_task(run_limited(sem, i)) for i in range(4)]
+    print([t.result() for t in tasks])
+
+asyncio.run(main())
+```
+
+`asyncio.to_thread()` 用于在不改写旧同步库的前提下保持事件循环畅通；`asyncio.Semaphore(n)` 则常用来控制对外部接口、数据库或线程池的最大并发数，防止瞬时发起过多请求。
+
 ## 3. 高频应用场景
 
 ### 3.1 并发抓取多个 URL
@@ -155,7 +247,7 @@ asyncio.run(main())
 
 ## 4. 高频属性与函数
 
-[width(29,22,49)]
+[width(34,22,44)]
 
 | API                            | 用途             | 返回值与常见坑                                          |
 | :----------------------------- | :--------------- | :------------------------------------------------------ |
@@ -165,10 +257,14 @@ asyncio.run(main())
 | `TaskGroup()`                  | 结构化并发       | 子任务失败会取消其余并抛 `ExceptionGroup`               |
 | `asyncio.sleep(n)`             | 异步等待         | 不要用 `time.sleep` 代替                                |
 | `asyncio.timeout(n)`           | 超时取消代码块   | 3.11+；超时抛 `TimeoutError`                            |
+| `asyncio.wait_for(aw, t)`      | 单任务超时控制   | 超时取消任务并抛 `TimeoutError`                         |
+| `asyncio.timeout_at(when)`     | 绝对时间超时     | 3.11+；`when` 基于事件循环时钟 `loop.time()`            |
 | `asyncio.Queue`                | 协程安全队列     | 阻塞的 `queue.Queue` 会卡住循环                         |
 | `Lock` / `Event` / `Semaphore` | 同步原语         | Lock/Semaphore 用 `async with`，Event 用 `await wait()` |
 | `to_thread(fn, *args)`         | 包装阻塞函数     | 默认线程池，容量有限                                    |
 | `CancelledError`               | 取消信号         | 继承 `BaseException`，清理后应继续抛                    |
+| `asyncio.Future`               | 底层结果占位符   | `Task` 的父类，业务代码通常不直接构造                   |
+| `get_running_loop()`           | 获取当前事件循环 | 必须在运行中的协程内调用                                |
 | `current_task()`               | 当前任务         | 必须在运行中的循环里调用                                |
 
 ## 5. 总结

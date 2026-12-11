@@ -26,19 +26,19 @@ outline: [2, 3]
 
 按日常任务可以把标准库粗分为几类。同一个模块可能横跨多类，例如 `os` 既管文件也管环境变量，这里按最常用的场景归类：
 
-[width(18,45,37)]
+[width(18,52,30)]
 
-| 分类         | 代表模块                                                     | 典型任务                                       |
-| :----------- | :----------------------------------------------------------- | :--------------------------------------------- |
-| 文件与系统   | `os`、`sys`、`pathlib`、`shutil`、`tempfile`                 | 路径拼接、目录遍历、文件复制、临时文件。       |
-| 文本与数据   | `json`、`csv`、`re`、`collections`、`itertools`、`functools` | 序列化、表格读写、模式匹配、容器与迭代器扩展。 |
-| 时间与数学   | `datetime`、`math`、`random`、`hashlib`                      | 时间计算、数值运算、随机抽样、摘要校验。       |
-| 并发与进程   | `threading`、`asyncio`、`subprocess`                         | 线程并发、异步 I/O、调用外部命令。             |
-| 日志与命令行 | `logging`、`argparse`                                        | 分级日志、参数解析、CLI 工具。                 |
-| 语言工具     | `contextlib`、`dataclasses`、`enum`、`typing`、`copy`        | 上下文管理、数据类、枚举、类型注解、复制。     |
+| 分类         | 代表模块                                                                          | 典型任务                                       |
+| :----------- | :-------------------------------------------------------------------------------- | :--------------------------------------------- |
+| 文件与系统   | `os`、`sys`、`pathlib`、`shutil`、`tempfile`                                      | 路径拼接、目录遍历、文件复制、临时文件。       |
+| 文本与数据   | `json`、`csv`、`re`、`collections`、`itertools`、`functools`、`urllib`、`sqlite3` | 序列化、表格与配置读写、正则、URL、嵌入式库。  |
+| 时间与数学   | `datetime`、`math`、`decimal`、`random`、`uuid`、`secrets`、`hashlib`             | 时间计算、精确小数、安全随机、唯一标识与校验。 |
+| 并发与进程   | `threading`、`multiprocessing`、`asyncio`、`subprocess`                           | 线程、多进程、异步 I/O、调用外部命令。         |
+| 日志与命令行 | `logging`、`argparse`                                                             | 分级日志、参数解析、CLI 工具。                 |
+| 语言工具     | `contextlib`、`dataclasses`、`enum`、`typing`、`copy`、`unittest`                 | 上下文管理、数据类、枚举、类型注解与单元测试。 |
 
 > [!IMPORTANT]
-> 还有大量模块没有单独成篇，例如 `sqlite3`、`socket`、`urllib`、`unittest`、`decimal`、`statistics`、`uuid`、`secrets`、`zoneinfo`。需要时查官方文档即可，本模块优先覆盖日常开发出现频率最高的一批。
+> 还有部分模块没有单独成篇，例如 `socket`、`http.server`、`statistics`、`fractions`、`zoneinfo`、`zipfile`、`tarfile`。需要时查官方文档即可，本模块优先覆盖日常开发出现频率最高的一批。
 
 ## 3. 如何导入与探索标准库
 
@@ -107,40 +107,47 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 
 ## 5. 文档索引
 
-[width(15,11,34,40)]
+[width(15,12,33,40)]
 
-| 分类         | 文档                                                                   | 一句话说明                                     | 高频 API                                        |
-| :----------- | :--------------------------------------------------------------------- | :--------------------------------------------- | :---------------------------------------------- |
-| 文件与系统   | [os](/pythonBasics/standardLibrary/filesAndSystem/os)                  | 环境变量、工作目录、目录遍历与 `os.path`。     | `environ`、`getcwd`、`walk`、`path.join`        |
-| 文件与系统   | [sys](/pythonBasics/standardLibrary/filesAndSystem/sys)                | 解释器信息、命令行参数、模块路径与标准流。     | `argv`、`path`、`modules`、`version_info`       |
-| 文件与系统   | [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)        | 面向对象的路径操作，跨平台拼接与文件读写。     | `Path`、`/`、`read_text`、`glob`、`resolve`     |
-| 文件与系统   | [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil)          | 高层文件复制、移动、删除与打包解包。           | `copy2`、`copytree`、`rmtree`、`make_archive`   |
-| 文件与系统   | [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile)      | 安全的临时文件与临时目录。                     | `TemporaryDirectory`、`NamedTemporaryFile`      |
-| 文件与系统   | [io](/pythonBasics/standardLibrary/filesAndSystem/io)                  | 内存中的文本流与二进制流。                     | `StringIO`、`BytesIO`、`seek`                   |
-| 文件与系统   | [glob](/pythonBasics/standardLibrary/filesAndSystem/glob)              | 用通配符按文件名查找路径。                     | `glob`、`iglob`、`escape`                       |
-| 文本与数据   | [json](/pythonBasics/standardLibrary/textAndData/json)                 | JSON 编解码与配置文件读写。                    | `dumps`、`loads`、`dump`、`load`                |
-| 文本与数据   | [csv](/pythonBasics/standardLibrary/textAndData/csv)                   | CSV 流式读写与 `DictReader` / `DictWriter`。   | `reader`、`writer`、`DictReader`                |
-| 文本与数据   | [pickle](/pythonBasics/standardLibrary/textAndData/pickle)             | Python 对象序列化与缓存。                      | `dump`、`load`、`dumps`、`loads`                |
-| 文本与数据   | [base64](/pythonBasics/standardLibrary/textAndData/base64)             | 二进制转 ASCII 编码。                          | `b64encode`、`b64decode`、`urlsafe_*`           |
-| 文本与数据   | [re](/pythonBasics/standardLibrary/textAndData/re)                     | 正则匹配、提取、替换与预编译。                 | `search`、`findall`、`sub`、`compile`           |
-| 文本与数据   | [collections](/pythonBasics/standardLibrary/textAndData/collections)   | `Counter`、`deque`、`defaultdict` 等容器扩展。 | `Counter`、`defaultdict`、`deque`、`namedtuple` |
-| 文本与数据   | [itertools](/pythonBasics/standardLibrary/textAndData/itertools)       | 惰性迭代器组合、切片、分组与笛卡尔积。         | `chain`、`islice`、`groupby`、`product`         |
-| 文本与数据   | [functools](/pythonBasics/standardLibrary/textAndData/functools)       | 缓存、偏函数、装饰器辅助与单分派。             | `lru_cache`、`wraps`、`partial`、`reduce`       |
-| 时间与数学   | [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime)         | 日期时间、时区、格式化与时间差。               | `datetime`、`timedelta`、`strftime`、`zoneinfo` |
-| 时间与数学   | [time](/pythonBasics/standardLibrary/timeAndMath/time)                 | 时间戳、单调时钟、睡眠与格式化。               | `time`、`monotonic`、`sleep`、`strftime`        |
-| 时间与数学   | [math](/pythonBasics/standardLibrary/timeAndMath/math)                 | 数值计算、取整、对数与组合数学。               | `sqrt`、`floor`、`isclose`、`prod`              |
-| 时间与数学   | [random](/pythonBasics/standardLibrary/timeAndMath/random)             | 伪随机数、抽样、洗牌与可复现实验。             | `random`、`randint`、`choice`、`shuffle`        |
-| 时间与数学   | [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)           | 哈希摘要、文件校验与安全相关说明。             | `sha256`、`md5`、`file_digest`、`hexdigest`     |
-| 并发与进程   | [threading](/pythonBasics/standardLibrary/concurrency/threading)       | 线程、锁与线程池，适合 I/O 密集任务。          | `Thread`、`Lock`、`Event`、`ThreadPoolExecutor` |
-| 并发与进程   | [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio)           | 事件循环、协程并发与异步 I/O。                 | `run`、`create_task`、`gather`、`sleep`         |
-| 并发与进程   | [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)     | 调用外部命令、捕获输出与退出码。               | `run`、`Popen`、`check_output`、`communicate`   |
-| 日志与命令行 | [logging](/pythonBasics/standardLibrary/loggingAndCli/logging)         | 分级日志、Handler、格式化与轮转。              | `getLogger`、`basicConfig`、`dictConfig`        |
-| 日志与命令行 | [argparse](/pythonBasics/standardLibrary/loggingAndCli/argparse)       | 命令行参数解析与子命令。                       | `ArgumentParser`、`add_argument`、`subparsers`  |
-| 语言工具     | [contextlib](/pythonBasics/standardLibrary/languageTools/contextlib)   | 上下文管理器、忽略异常与资源栈。               | `contextmanager`、`suppress`、`ExitStack`       |
-| 语言工具     | [dataclasses](/pythonBasics/standardLibrary/languageTools/dataclasses) | 自动生成初始化、打印与比较的数据类。           | `dataclass`、`field`、`asdict`、`replace`       |
-| 语言工具     | [enum](/pythonBasics/standardLibrary/languageTools/enum)               | 有名字的有限常量与位标志。                     | `Enum`、`IntEnum`、`Flag`、`auto`               |
-| 语言工具     | [typing](/pythonBasics/standardLibrary/languageTools/typing)           | 类型注解与静态检查辅助类型。                   | `Optional`、`Literal`、`TypedDict`、`Protocol`  |
-| 语言工具     | [copy](/pythonBasics/standardLibrary/languageTools/copy)               | 浅复制与深复制。                               | `copy`、`deepcopy`                              |
+| 分类         | 文档                                                                                       | 一句话说明                                     | 高频 API                                                  |
+| :----------- | :----------------------------------------------------------------------------------------- | :--------------------------------------------- | :-------------------------------------------------------- |
+| 文件与系统   | [os](/pythonBasics/standardLibrary/filesAndSystem/os)                                      | 环境变量、工作目录、目录遍历与 `os.path`。     | `environ`、`getcwd`、`walk`、`path.join`                  |
+| 文件与系统   | [sys](/pythonBasics/standardLibrary/filesAndSystem/sys)                                    | 解释器信息、命令行参数、模块路径与标准流。     | `argv`、`path`、`modules`、`version_info`                 |
+| 文件与系统   | [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)                            | 面向对象的路径操作，跨平台拼接与文件读写。     | `Path`、`/`、`read_text`、`glob`、`resolve`               |
+| 文件与系统   | [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil)                              | 高层文件复制、移动、删除与打包解包。           | `copy2`、`copytree`、`rmtree`、`make_archive`             |
+| 文件与系统   | [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile)                          | 安全的临时文件与临时目录。                     | `TemporaryDirectory`、`NamedTemporaryFile`                |
+| 文件与系统   | [io](/pythonBasics/standardLibrary/filesAndSystem/io)                                      | 内存中的文本流与二进制流。                     | `StringIO`、`BytesIO`、`seek`                             |
+| 文件与系统   | [glob](/pythonBasics/standardLibrary/filesAndSystem/glob)                                  | 用通配符按文件名查找路径。                     | `glob`、`iglob`、`escape`                                 |
+| 文本与数据   | [json](/pythonBasics/standardLibrary/textAndData/json)                                     | JSON 编解码与配置文件读写。                    | `dumps`、`loads`、`dump`、`load`                          |
+| 文本与数据   | [csv](/pythonBasics/standardLibrary/textAndData/csv)                                       | CSV 流式读写与 `DictReader` / `DictWriter`。   | `reader`、`writer`、`DictReader`                          |
+| 文本与数据   | [pickle](/pythonBasics/standardLibrary/textAndData/pickle)                                 | Python 对象序列化与缓存。                      | `dump`、`load`、`dumps`、`loads`                          |
+| 文本与数据   | [base64](/pythonBasics/standardLibrary/textAndData/base64)                                 | 二进制转 ASCII 编码。                          | `b64encode`、`b64decode`、`urlsafe_*`                     |
+| 文本与数据   | [re](/pythonBasics/standardLibrary/textAndData/re)                                         | 正则匹配、提取、替换与预编译。                 | `search`、`findall`、`sub`、`compile`                     |
+| 文本与数据   | [collections](/pythonBasics/standardLibrary/textAndData/collections)                       | `Counter`、`deque`、`defaultdict` 等容器扩展。 | `Counter`、`defaultdict`、`deque`、`namedtuple`           |
+| 文本与数据   | [itertools](/pythonBasics/standardLibrary/textAndData/itertools)                           | 惰性迭代器组合、切片、分组与笛卡尔积。         | `chain`、`islice`、`groupby`、`product`                   |
+| 文本与数据   | [functools](/pythonBasics/standardLibrary/textAndData/functools)                           | 缓存、偏函数、装饰器辅助与单分派。             | `lru_cache`、`wraps`、`partial`、`reduce`                 |
+| 文本与数据   | [urllib](/pythonBasics/standardLibrary/textAndData/urllib)                                 | URL 拆分拼接、查询参数编码与基础 HTTP 请求。   | `urlparse`、`urlencode`、`urljoin`、`urlopen`             |
+| 文本与数据   | [sqlite3](/pythonBasics/standardLibrary/textAndData/sqlite3)                               | 零配置嵌入式关系数据库与参数化查询。           | `connect`、`execute`、`executemany`、`Row`                |
+| 文本与数据   | [tomllib & configparser](/pythonBasics/standardLibrary/textAndData/tomllibAndConfigparser) | 读取 TOML 配置与读写 INI 配置文件。            | `tomllib.load`、`ConfigParser`、`getint`                  |
+| 时间与数学   | [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime)                             | 日期时间、时区、格式化与时间差。               | `datetime`、`timedelta`、`strftime`、`zoneinfo`           |
+| 时间与数学   | [time](/pythonBasics/standardLibrary/timeAndMath/time)                                     | 时间戳、单调时钟、睡眠与格式化。               | `time`、`monotonic`、`sleep`、`strftime`                  |
+| 时间与数学   | [math](/pythonBasics/standardLibrary/timeAndMath/math)                                     | 数值计算、取整、对数与组合数学。               | `sqrt`、`floor`、`isclose`、`prod`                        |
+| 时间与数学   | [random](/pythonBasics/standardLibrary/timeAndMath/random)                                 | 伪随机数、抽样、洗牌与可复现实验。             | `random`、`randint`、`choice`、`shuffle`                  |
+| 时间与数学   | [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)                               | 哈希摘要、文件校验与安全相关说明。             | `sha256`、`md5`、`file_digest`、`hexdigest`               |
+| 时间与数学   | [decimal](/pythonBasics/standardLibrary/timeAndMath/decimal)                               | 十进制精确运算与可控舍入模式。                 | `Decimal`、`quantize`、`ROUND_HALF_UP`、`localcontext`    |
+| 时间与数学   | [uuid & secrets](/pythonBasics/standardLibrary/timeAndMath/uuidAndSecrets)                 | 唯一标识生成与密码学安全随机数/令牌。          | `uuid4`、`uuid5`、`token_urlsafe`、`compare_digest`       |
+| 并发与进程   | [threading](/pythonBasics/standardLibrary/concurrency/threading)                           | 线程、锁与线程池，适合 I/O 密集任务。          | `Thread`、`Lock`、`Event`、`ThreadPoolExecutor`           |
+| 并发与进程   | [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio)                               | 事件循环、协程并发与异步 I/O。                 | `run`、`create_task`、`gather`、`TaskGroup`               |
+| 并发与进程   | [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)                         | 调用外部命令、捕获输出与退出码。               | `run`、`Popen`、`check_output`、`communicate`             |
+| 并发与进程   | [multiprocessing](/pythonBasics/standardLibrary/concurrency/multiprocessing)               | 多进程绕过 GIL 与统一线程池/进程池执行器。     | `Process`、`Queue`、`ProcessPoolExecutor`、`as_completed` |
+| 日志与命令行 | [logging](/pythonBasics/standardLibrary/loggingAndCli/logging)                             | 分级日志、Handler、格式化与轮转。              | `getLogger`、`basicConfig`、`dictConfig`                  |
+| 日志与命令行 | [argparse](/pythonBasics/standardLibrary/loggingAndCli/argparse)                           | 命令行参数解析与子命令。                       | `ArgumentParser`、`add_argument`、`subparsers`            |
+| 语言工具     | [contextlib](/pythonBasics/standardLibrary/languageTools/contextlib)                       | 上下文管理器、忽略异常与资源栈。               | `contextmanager`、`suppress`、`ExitStack`                 |
+| 语言工具     | [dataclasses](/pythonBasics/standardLibrary/languageTools/dataclasses)                     | 自动生成初始化、打印与比较的数据类。           | `dataclass`、`field`、`asdict`、`replace`                 |
+| 语言工具     | [enum](/pythonBasics/standardLibrary/languageTools/enum)                                   | 有名字的有限常量与位标志。                     | `Enum`、`IntEnum`、`Flag`、`auto`                         |
+| 语言工具     | [typing](/pythonBasics/standardLibrary/languageTools/typing)                               | 类型注解与静态检查辅助类型。                   | `Optional`、`Literal`、`TypedDict`、`Protocol`            |
+| 语言工具     | [copy](/pythonBasics/standardLibrary/languageTools/copy)                                   | 浅复制与深复制。                               | `copy`、`deepcopy`                                        |
+| 语言工具     | [unittest](/pythonBasics/standardLibrary/languageTools/unittest)                           | 标准库单元测试框架与 Mock 替身。               | `TestCase`、`subTest`、`Mock`、`patch`                    |
 
 ## 6. 总结
 

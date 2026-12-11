@@ -150,7 +150,7 @@ print(json.dumps(asdict(User('张三', 30)), ensure_ascii=False))
 
 `asdict` 只处理数据类；反向从字典构造对象要自己写 `object_hook` 或校验逻辑。
 
-## 4. 属性与函数
+## 4. 高频属性与函数
 
 ### 4.1 高频函数
 

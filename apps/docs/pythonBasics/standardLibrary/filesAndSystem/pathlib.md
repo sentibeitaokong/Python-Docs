@@ -85,6 +85,38 @@ with tempfile.TemporaryDirectory() as tmp:
     print(sorted(p.name for p in root.rglob('*.txt')))   # ['x.txt']
 ```
 
+### 2.5 创建、删除与重命名
+
+```python
+import tempfile
+from pathlib import Path
+
+# 用临时目录演示文件与目录操作，离开 with 块后自动清理，不污染磁盘
+with tempfile.TemporaryDirectory() as tmp:
+    sub = Path(tmp) / 'a' / 'b'
+    # parents=True 递归创建父目录，exist_ok=True 目录已存在时不报错
+    sub.mkdir(parents=True, exist_ok=True)
+
+    f1 = sub / 'draft.txt'
+    f1.write_text('hello', encoding='utf-8')
+
+    # rename 重命名或移动；返回值是新路径的 Path 对象
+    f2 = f1.rename(sub / 'final.txt')
+    # replace 覆盖式替换目标文件，在 Windows 与 POSIX 上行为一致
+    f3 = f2.replace(sub / 'release.txt')
+    print(f3.name, f3.read_text(encoding='utf-8'))   # release.txt hello
+
+    # unlink 删除文件；missing_ok=True（3.8+）在文件不存在时也不报错
+    f3.unlink(missing_ok=True)
+    f3.unlink(missing_ok=True)   # 重复删除不会抛 FileNotFoundError
+
+    # rmdir 只能删除空目录；删完文件后再删除目录
+    sub.rmdir()
+    print(sub.exists())          # False
+```
+
+`mkdir(parents=True, exist_ok=True)` 是最常用的幂等建目录写法。重命名时要注意区分 `rename()` 和 `replace()`：目标文件已存在时，`rename()` 在 Windows 上会抛 `FileExistsError`，而 `replace()` 在各平台都会直接覆盖目标。删除单个文件用 `unlink(missing_ok=True)`，删除空目录用 `rmdir()`；如果目录非空，需用 `shutil.rmtree()` 递归删除。
+
 ## 3. 高频应用场景
 
 ### 3.1 按扩展名分组文件
@@ -153,19 +185,21 @@ print(safe_join(Path('/srv/data'), 'reports/2026.csv'))
 
 ## 4. 高频属性与函数
 
-[width(39,15,46)]
+[width(34,15,51)]
 
-| API                                            | 用途                 | 返回值与常见坑                                                  |
-| :--------------------------------------------- | :------------------- | :-------------------------------------------------------------- |
-| `Path('...')` / `/`                            | 构造与拼接           | 返回 `Path`；绝对路径操作数会丢弃左边。                         |
-| `name` / `stem` / `suffix` / `parts`           | 取文件名各部分与分段 | 均为 `str` 或元组；`suffix` 可能为空。                          |
-| `exists` / `is_file` / `is_dir` / `is_symlink` | 存在、类型与链接判断 | `bool`；类型判断默认跟随链接。                                  |
-| `resolve` / `absolute` / `relative_to`         | 绝对化与相对路径     | `resolve` 解析链接；`relative_to` 不在基准下抛 `ValueError`。   |
-| `with_suffix()` / `with_name()`                | 替换后缀、文件名     | 返回新 `Path`；不改原对象。                                     |
-| `as_posix()`                                   | 转 POSIX 风格字符串  | 统一用 `/`，适合清单和 URL。                                    |
-| `iterdir()` / `glob` / `rglob`                 | 列目录、模式匹配     | 迭代器；顺序不保证，`glob` 默认不递归。                         |
-| `mkdir` / `unlink` / `rename`                  | 创建、删文件、改名   | `unlink` 有 `missing_ok`；`rmdir` 只删空目录，删树用 `shutil`。 |
-| `read_text` / `write_text`                     | 读写文本             | 整文件操作；始终显式 `encoding`。                               |
+| API                                            | 用途                 | 返回值与常见坑                                                           |
+| :--------------------------------------------- | :------------------- | :----------------------------------------------------------------------- |
+| `Path('...')` / `/`                            | 构造与拼接           | 返回 `Path`；绝对路径操作数会丢弃左边。                                  |
+| `name` / `stem` / `suffix` / `parts`           | 取文件名各部分与分段 | 均为 `str` 或元组；`suffix` 可能为空。                                   |
+| `exists` / `is_file` / `is_dir` / `is_symlink` | 存在、类型与链接判断 | `bool`；类型判断默认跟随链接。                                           |
+| `resolve` / `absolute` / `relative_to`         | 绝对化与相对路径     | `resolve` 解析链接；`relative_to` 不在基准下抛 `ValueError`。            |
+| `with_suffix()` / `with_name()`                | 替换后缀、文件名     | 返回新 `Path`；不改原对象。                                              |
+| `as_posix()`                                   | 转 POSIX 风格字符串  | 统一用 `/`，适合清单和 URL。                                             |
+| `iterdir()` / `glob` / `rglob`                 | 列目录、模式匹配     | 迭代器；顺序不保证，`glob` 默认不递归。                                  |
+| `mkdir` / `unlink` / `rename`                  | 创建、删文件、改名   | `mkdir` 常用 `parents=True, exist_ok=True`；`unlink` 支持 `missing_ok`。 |
+| `replace(target)`                              | 覆盖式重命名/移动    | 跨平台覆盖已有目标；`rename` 在 Windows 目标存在会报错。                 |
+| `rmdir()`                                      | 删除空目录           | 目录非空抛 `OSError`；删除非空目录树用 `shutil.rmtree()`。               |
+| `read_text` / `write_text`                     | 读写文本             | 整文件操作；始终显式 `encoding`。                                        |
 
 > [!WARNING]
 > `Path('a') / 'b'` 得到相对路径，不会自动转成绝对路径；`resolve()` 会访问文件系统并解析链接，`absolute()` 只做字符串层面的绝对化。两者不要混用，也不要在路径不存在时假设 `resolve(strict=True)` 会成功。

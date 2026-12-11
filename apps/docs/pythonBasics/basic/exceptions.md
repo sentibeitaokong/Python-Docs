@@ -153,7 +153,7 @@ def parse_port(text):
     return port
 ```
 
-`raise ... from e` 建立**显式因果链**，新异常的 `__cause__` 指向 `e`，traceback 会显示 “The above exception was the direct cause...”。不写 `from` 时，在 `except` 里抛出的新异常会自动把原异常放进 `__context__`，显示为 “During handling of the above exception...”。
+`raise ... from e` 建立**显式因果链**，新异常的 `__cause__` 指向 `e`，traceback 会显示 “**The above exception was the direct cause...**”。不写 `from` 时，在 `except` 里抛出的新异常会自动把原异常放进 `__context__`，显示为 “**During handling of the above exception...**”。
 
 ```python
 try:

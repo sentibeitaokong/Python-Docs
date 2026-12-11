@@ -90,11 +90,11 @@ print(dt.isoformat())                                    # 2024-05-01T09:30:00
 print(datetime.fromisoformat('2024-05-01T09:30:00+08:00'))
 ```
 
-`isoformat` 与 `fromisoformat` 处理 ISO 8601；`fromisoformat` 在 3.11 起支持更多 ISO 变体，包括末尾的 `Z`。
+`isoformat`与`fromisoformat`处理ISO 8601；`fromisoformat`在3.11起支持更多ISO变体，包括末尾的`Z`。
 
 ### 2.6 时区换算：`astimezone`
 
-```python
+```py
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 # tzinfo=... 构造时就指定时区，得到 aware 时间
@@ -108,13 +108,14 @@ aware 时间用 `astimezone` 转换，`replace(tzinfo=...)` 只是“**贴标签
 
 ### 2.7 时间戳：`timestamp` 与 `fromtimestamp`
 
-```python
+```py
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 # 先转成 aware 时间，再取 Unix 时间戳
-sh = datetime(2024, 5, 1, 1, 0, tzinfo=timezone.utc).astimezone(ZoneInfo('Asia/Shanghai'))
+sh = datetime(2024,5,1,1,0,tzinfo=timezone.utc).astimezone(ZoneInfo('Asia/Shanghai'))
 # timestamp() 返回 Unix 时间戳；fromtimestamp(0) 是 1970-01-01 UTC
 print(sh.timestamp(), datetime.fromtimestamp(0, tz=timezone.utc))
+# 1714525200.0 1970-01-01 00:00:00+00:00
 ```
 
 `timestamp()` 返回 Unix 时间戳，`fromtimestamp(0, tz=timezone.utc)` 给出 1970-01-01 UTC 这个纪元起点。
@@ -138,7 +139,7 @@ UTC 便于排序和跨时区排查；展示给用户时再转本地时区，不�
 
 先确定 UTC 时刻，再分别转换到参会者所在时区：
 
-```python
+```py
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 meeting = datetime(2024, 3, 10, 15, 0, tzinfo=timezone.utc)  # 统一存 UTC
@@ -226,7 +227,7 @@ print(aware.timestamp())  # 固定值 1704067200.0
 
 春季某一天 2:00 直接跳到 3:00，本地时间 2:30 不存在；秋季 1:30 会出现两次。`ZoneInfo` 能给出正确偏移，但不会阻止你构造不存在的本地时间，跨时区业务最好全程用 UTC：
 
-```python
+```py
 from datetime import datetime
 from zoneinfo import ZoneInfo
 ny = ZoneInfo('America/New_York')   # 加载 IANA 时区规则

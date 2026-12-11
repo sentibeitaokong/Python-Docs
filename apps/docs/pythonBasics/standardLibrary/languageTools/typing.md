@@ -73,6 +73,65 @@ print(apply(abs, [-1, 2, -3]))    # [1, 2, 3]
 
 `Callable[[参数类型], 返回类型]` 描述函数；`Iterable[int]` 表示“**能迭代出整数**”，比具体写 `list` 更宽松，列表、元组、生成器都能传。
 
+### 2.4 泛型：`TypeVar` 与 `Generic`
+
+```python
+from typing import Generic, Sequence, TypeVar
+
+# TypeVar 声明类型变量 T，让函数输入和输出保持同一类型
+T = TypeVar('T')
+
+def first(items: Sequence[T]) -> T:
+    return items[0]   # 返回值类型随传入序列的元素类型自动推导
+
+# 继承 Generic[T] 定义泛型类，实例化时可指定具体元素类型
+class Box(Generic[T]):
+    def __init__(self, value: T) -> None:
+        self.value = value   # 保存任意类型 T 的值
+
+print(first([10, 20]), Box('hello').value)   # 10 hello
+```
+
+`TypeVar` 可以把函数参数与返回值的类型关联起来，避免为了通用性退化成 `Any`；自定义容器类继承 `Generic[T]` 后就能写出 `Box[int]` 这样的类型注解。Python 3.12+ 引入了更简洁的内置泛型语法（PEP 695），无需手动定义 `TypeVar`：
+
+```python
+# Python 3.12+ 可在函数名或类名后直接用 [T] 声明类型参数
+def first[T](items: list[T]) -> T:
+    return items[0]   # 等价于先定义 TypeVar('T') 再标注
+
+print(first(['a', 'b']))   # a
+```
+
+### 2.5 高频注解：`TypedDict`、`Annotated`、`Final`、`ClassVar` 与 `NoReturn`
+
+```python
+from typing import Annotated, ClassVar, Final, NoReturn, TypedDict
+
+# Final 表示常量，静态检查器会阻止后续重新赋值
+MAX_RETRIES: Final[int] = 3
+
+# Annotated 在类型之外附加元数据，供校验框架或文档工具读取
+Port = Annotated[int, '范围 1~65535']
+
+# TypedDict 为字典声明固定的键名与值类型
+class UserDict(TypedDict):
+    name: str
+    port: Port
+
+class Client:
+    # ClassVar 标记类级共享属性，不应通过实例覆盖（dataclass 也会跳过它）
+    default_host: ClassVar[str] = '127.0.0.1'
+
+# NoReturn 表示函数永远不会正常返回（总是抛异常或终止进程）
+def fail(msg: str) -> NoReturn:
+    raise RuntimeError(msg)
+
+user: UserDict = {'name': '张三', 'port': 8080}
+print(MAX_RETRIES, Client.default_host, user)
+```
+
+这几个注解各有侧重：`TypedDict` 用于结构化字典；`Annotated` 把校验规则、单位等元数据挂在类型上，静态检查器只看第一个类型参数；`Final` 提示“**不要改**”；`ClassVar` 区分“**类属性**”和“**实例属性**”；`NoReturn` 让检查器知道调用后的代码不可达。
+
 ## 3. 高频应用场景
 
 ### 3.1 描述 JSON 配置
@@ -112,6 +171,23 @@ print(welcome(Chinese()))          # 你好
 
 `Protocol` 不要求显式继承，只要结构匹配即可；适合给第三方对象写接口，但运行时不会检查，传错仍要等调用时才发现。
 
+### 3.3 静态检查工具最小上手（`mypy` 与 `pyright`）
+
+类型注解本身不会在运行时报错，需要配合静态检查工具才能发挥价值。最常用的是 `mypy` 和 `pyright`（VS Code 的 Pylance 底层即基于 `pyright`）：
+
+```bash
+# 安装并检查单个文件或整个目录（mypy）
+pip install mypy
+mypy app.py
+mypy src/ --strict
+
+# 使用 pyright 检查（可通过 npm 或 pip 安装）
+pip install pyright
+pyright app.py
+```
+
+老项目引入类型检查时，不必一开始就加 `--strict`，可以先针对新文件或核心模块运行 `mypy 文件名`，把明显错误修完后再在 `pyproject.toml` 里逐步收紧规则。
+
 ## 4. 高频属性与函数
 
 [width(35,22,43)]
@@ -127,6 +203,11 @@ print(welcome(Chinese()))          # 你好
 | `Protocol`                    | 结构化接口       | 不要求继承，按方法签名匹配。         |
 | `Any`                         | 跳过检查         | 会传播，尽量限制在边界处。           |
 | `TypeVar`                     | 泛型变量         | 让函数保持输入输出类型一致。         |
+| `Generic[T]`                  | 定义泛型类       | 3.12+ 可直接写 `class Box[T]:`。     |
+| `Annotated[T, meta]`          | 附加类型元数据   | 检查器只看 `T`，框架可读取元数据。   |
+| `Final`                       | 禁止重赋值/覆写  | 仅静态检查生效，运行时不阻止修改。   |
+| `ClassVar[T]`                 | 标记类属性       | 与实例属性区分，`dataclass` 会跳过。 |
+| `NoReturn`                    | 永不正常返回     | 适用于总是抛异常或退出的函数。       |
 | `get_type_hints(obj)`         | 读取解析后的注解 | 比直接读 `__annotations__` 更可靠。  |
 
 ## 5. 总结

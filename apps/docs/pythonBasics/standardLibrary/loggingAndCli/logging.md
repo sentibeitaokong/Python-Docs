@@ -137,6 +137,79 @@ logger.info('写入文件')
 
 按大小轮转用 `RotatingFileHandler`，按时间轮转用 `TimedRotatingFileHandler`。
 
+### 2.7 五个日志级别与选用原则
+
+`logging` 内置了五个按严重程度递增的级别，每个级别对应一个整数值，用来决定哪些记录该放行、哪些该过滤：
+
+[width(12,9,79)]
+
+| 级别       | 数值 | 含义与选用原则                                                                       |
+| :--------- | :--- | :----------------------------------------------------------------------------------- |
+| `DEBUG`    | 10   | 详细诊断信息（变量值、分支走向、SQL 参数），只在排障或开发环境开启。                 |
+| `INFO`     | 20   | 正常的业务里程碑（服务启动、定时任务完成、关键状态变更），生产环境默认级别。         |
+| `WARNING`  | 30   | 预期之外但不影响继续运行的状况（配置回退默认值、重试、磁盘空间偏低），提示需要关注。 |
+| `ERROR`    | 40   | 某次操作或请求失败（接口超时、单条数据解析报错），程序本身仍可继续服务。             |
+| `CRITICAL` | 50   | 严重故障导致程序无法继续运行（核心依赖不可用、进程即将退出），通常需要立即告警。     |
+
+```python
+import logging
+
+# 配置为 INFO 后，低于 INFO(20) 的 DEBUG(10) 会被直接过滤
+logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
+logger = logging.getLogger('app.order')
+
+logger.debug('进入校验分支')        # 低于 INFO，不输出
+logger.info('订单服务已就绪')       # 正常生命周期节点
+logger.warning('库存低于安全阈值')  # 异常苗头，但仍可继续
+logger.error('支付回调验签失败')    # 单次业务失败
+logger.critical('数据库连接池耗尽')  # 影响整体可用性的致命故障
+```
+
+选用原则很简单：正常能跑就用 `INFO`，需要盯一下用 `WARNING`，这次失败了用 `ERROR`，整个服务快挂了用 `CRITICAL`，只在查问题时才看的内容放到 `DEBUG`。
+
+### 2.8 异常堆栈记录：`exception` 与 `exc_info`
+
+只写 `logger.error(f'失败: {e}')` 会丢失调用栈，线上很难定位报错行。捕获异常后应使用 `logger.exception()` 或传入 `exc_info=True`，把完整的 Traceback 一起写进日志：
+
+```python
+import logging
+
+logger = logging.getLogger('app.calc')
+
+try:
+    result = 1 / 0
+except ZeroDivisionError:
+    # logger.exception() 固定以 ERROR 级别输出，并自动附带当前异常堆栈
+    logger.exception('计算失败')
+    # 需要用 WARNING 等其他级别附带堆栈时，显式传 exc_info=True
+    logger.warning('已降级返回默认值', exc_info=True)
+```
+
+`logger.exception()` 等价于 `logger.error(..., exc_info=True)`，只能在 `except` 块里调用；如果在异常处理块之外想记录已捕获的异常对象，可以直接传 `exc_info=err`。
+
+### 2.9 延迟格式化：占位符传参 vs f-string
+
+记录带变量的日志时，推荐把格式化模板和参数分开传给 logger，而不是先用 f-string 拼成字符串：
+
+```python
+import logging
+
+logger = logging.getLogger('app.auth')
+logger.setLevel(logging.INFO)
+uid = 10086
+
+# 推荐：采用 %s 延迟格式化，级别被过滤时不会执行字符串拼接
+logger.debug('user=%s 权限校验详情=%s', uid, {'role': 'admin'})
+
+# 不推荐：无论 DEBUG 是否开启，f-string 都会先求值并构造新字符串
+logger.debug(f'user={uid} 权限校验详情={{"role": "admin"}}')
+
+# 线上开启 INFO 时，占位符写法还能让监控工具按模板聚合同类日志
+logger.info('user=%s 登录成功', uid)
+```
+
+延迟格式化带来两个实际好处：一是**性能**，当日志因级别不够被丢弃时，不会白白执行对象转字符串和拼接开销；二是**日志聚合**，Sentry 等错误与日志平台会以原始模板 `record.msg`（如 `'user=%s 登录成功'`）作为分组依据，用 f-string 会把每个不同 `uid` 的日志拆成无数条独立事件。
+
 ## 3. 高频应用场景
 
 ### 3.1 结构化 JSON 日志
@@ -196,20 +269,24 @@ logging.getLogger().setLevel(logging.INFO); logging.getLogger('app').setLevel(lo
 
 ## 4. 高频属性与函数
 
-[width(37,20,43)]
+[width(33,22,45)]
 
-| API                             | 用途            | 返回值与常见坑                           |
-| :------------------------------ | :-------------- | :--------------------------------------- |
-| `getLogger(name)`               | 获取命名 logger | 同名返回同一对象，通常传 `__name__`      |
-| `basicConfig()`                 | 快速配置 root   | 已有 handler 时无效，必要时 `force=True` |
-| `setLevel()`                    | 设置级别        | Logger 与 Handler 两级都要放行           |
-| `StreamHandler` / `FileHandler` | 终端 / 文件输出 | 文件要显式 `encoding='utf-8'`            |
-| `RotatingFileHandler`           | 按大小轮转      | 设置 `maxBytes` 和 `backupCount`         |
-| `TimedRotatingFileHandler`      | 按时间轮转      | 多进程写同一文件会冲突                   |
-| `Formatter`                     | 定义输出格式    | 字段名写错运行时才报错                   |
-| `Filter`                        | 过滤或补充字段  | 过滤越早，格式化开销越小                 |
-| `dictConfig()`                  | 字典配置整棵树  | 适合从 YAML/JSON 加载                    |
-| `fileConfig()`                  | ini 配置        | 老项目常见，功能少于 dictConfig          |
+| API                             | 用途             | 返回值与常见坑                            |
+| :------------------------------ | :--------------- | :---------------------------------------- |
+| `getLogger(name)`               | 获取命名 logger  | 同名返回同一对象，通常传 `__name__`       |
+| `basicConfig()`                 | 快速配置 root    | 已有 handler 时无效，必要时 `force=True`  |
+| `setLevel()`                    | 设置级别         | Logger 与 Handler 两级都要放行            |
+| `StreamHandler` / `FileHandler` | 终端 / 文件输出  | 文件要显式 `encoding='utf-8'`             |
+| `RotatingFileHandler`           | 按大小轮转       | 设置 `maxBytes` 和 `backupCount`          |
+| `TimedRotatingFileHandler`      | 按时间轮转       | 多进程写同一文件会冲突                    |
+| `Formatter`                     | 定义输出格式     | 字段名写错运行时才报错                    |
+| `Filter`                        | 过滤或补充字段   | 过滤越早，格式化开销越小                  |
+| `dictConfig()`                  | 字典配置整棵树   | 适合从 YAML/JSON 加载                     |
+| `fileConfig()`                  | ini 配置         | 老项目常见，功能少于 dictConfig           |
+| `DEBUG` ~ `CRITICAL`            | 五个标准日志级别 | 数值 10 ~ 50，按严重程度选用              |
+| `logger.exception(msg, *args)`  | 记录异常与堆栈   | 固定 `ERROR` 级别，仅在 `except` 块中调用 |
+| `exc_info=True`                 | 附带异常堆栈     | 可用于任意日志级别，也可直接传异常对象    |
+| `logger.info('k=%s', v)`        | 延迟格式化传参   | 被过滤时不拼接，且便于监控按模板聚合      |
 
 ## 5. 总结
 

@@ -75,12 +75,13 @@ Python 的面向对象比语法层面看到的更深：属性查找、描述符�
 - [sys](/pythonBasics/standardLibrary/filesAndSystem/sys)：命令行参数、模块路径、解释器信息与标准流。
 - [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)：面向对象的路径拼接、读写与遍历。
 - [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil) / [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile)：复制、移动、删除与临时文件。
-- [json](/pythonBasics/standardLibrary/textAndData/json) / [csv](/pythonBasics/standardLibrary/textAndData/csv)：配置与表格数据的序列化。
-- [re](/pythonBasics/standardLibrary/textAndData/re)：正则匹配、提取与替换。
+- [json](/pythonBasics/standardLibrary/textAndData/json) / [csv](/pythonBasics/standardLibrary/textAndData/csv) / [tomllib & configparser](/pythonBasics/standardLibrary/textAndData/tomllibAndConfigparser)：配置与表格数据的序列化。
+- [re](/pythonBasics/standardLibrary/textAndData/re) / [urllib](/pythonBasics/standardLibrary/textAndData/urllib) / [sqlite3](/pythonBasics/standardLibrary/textAndData/sqlite3)：正则匹配、URL 解析与嵌入式数据库。
 - [collections](/pythonBasics/standardLibrary/textAndData/collections) / [itertools](/pythonBasics/standardLibrary/textAndData/itertools) / [functools](/pythonBasics/standardLibrary/textAndData/functools)：容器、迭代器与高阶函数工具。
-- [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime) / [math](/pythonBasics/standardLibrary/timeAndMath/math) / [random](/pythonBasics/standardLibrary/timeAndMath/random) / [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)：时间、数值、随机与摘要。
-- [threading](/pythonBasics/standardLibrary/concurrency/threading) / [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio) / [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)：线程、异步与子进程。
+- [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime) / [math](/pythonBasics/standardLibrary/timeAndMath/math) / [decimal](/pythonBasics/standardLibrary/timeAndMath/decimal) / [random](/pythonBasics/standardLibrary/timeAndMath/random) / [uuid & secrets](/pythonBasics/standardLibrary/timeAndMath/uuidAndSecrets) / [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)：时间、数值、精确小数、随机、唯一标识与摘要。
+- [threading](/pythonBasics/standardLibrary/concurrency/threading) / [multiprocessing](/pythonBasics/standardLibrary/concurrency/multiprocessing) / [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio) / [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)：线程、多进程、异步与子进程。
 - [logging](/pythonBasics/standardLibrary/loggingAndCli/logging) / [argparse](/pythonBasics/standardLibrary/loggingAndCli/argparse)：日志与命令行。
+- [contextlib](/pythonBasics/standardLibrary/languageTools/contextlib) / [dataclasses](/pythonBasics/standardLibrary/languageTools/dataclasses) / [enum](/pythonBasics/standardLibrary/languageTools/enum) / [typing](/pythonBasics/standardLibrary/languageTools/typing) / [copy](/pythonBasics/standardLibrary/languageTools/copy) / [unittest](/pythonBasics/standardLibrary/languageTools/unittest)：语言工具与单元测试。
 
 ## 3. 目录结构
 

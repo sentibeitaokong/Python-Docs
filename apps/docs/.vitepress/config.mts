@@ -6,6 +6,7 @@ import taskLists from 'markdown-it-task-lists'
 import { ab_mdit, jsdom_init } from 'markdown-it-any-block/node'
 import { createRequire } from 'node:module'
 import path from 'path'
+import { boldQuotesPlugin } from './plugins/boldQuotes'
 
 const require = createRequire(import.meta.url)
 
@@ -136,6 +137,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
         md.use(taskLists, { enabled: true }) //任务列表
         md.use(footnote) //论文索引
         md.use(ab_mdit) //AnyBlock：表格列宽 [width(30,70)]、列表转表格等
+        md.use(boldQuotesPlugin) //自动加粗正文中 "" 与 “” 中间的内容
 
         // 所有 ```python 代码块都渲染成 PythonPlayground，采用「静态 Shiki + 点击懒加载」：
         // - 构建阶段就用 Shiki 生成高亮 HTML，作为组件的默认插槽直接进静态 HTML，
@@ -450,6 +452,18 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   text: '函数工具 (functools)',
                   link: '/pythonBasics/standardLibrary/textAndData/functools',
                 },
+                {
+                  text: 'URL 解析与请求 (urllib)',
+                  link: '/pythonBasics/standardLibrary/textAndData/urllib',
+                },
+                {
+                  text: '嵌入式数据库 (sqlite3)',
+                  link: '/pythonBasics/standardLibrary/textAndData/sqlite3',
+                },
+                {
+                  text: '配置文件 (tomllib & configparser)',
+                  link: '/pythonBasics/standardLibrary/textAndData/tomllibAndConfigparser',
+                },
               ],
             },
             {
@@ -476,6 +490,14 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   text: '哈希摘要 (hashlib)',
                   link: '/pythonBasics/standardLibrary/timeAndMath/hashlib',
                 },
+                {
+                  text: '十进制精确计算 (decimal)',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/decimal',
+                },
+                {
+                  text: '唯一标识与安全随机 (uuid & secrets)',
+                  link: '/pythonBasics/standardLibrary/timeAndMath/uuidAndSecrets',
+                },
               ],
             },
             {
@@ -493,6 +515,10 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                 {
                   text: '子进程 (subprocess)',
                   link: '/pythonBasics/standardLibrary/concurrency/subprocess',
+                },
+                {
+                  text: '多进程与执行器 (multiprocessing)',
+                  link: '/pythonBasics/standardLibrary/concurrency/multiprocessing',
                 },
               ],
             },
@@ -533,6 +559,10 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                 {
                   text: '复制对象 (copy)',
                   link: '/pythonBasics/standardLibrary/languageTools/copy',
+                },
+                {
+                  text: '单元测试 (unittest)',
+                  link: '/pythonBasics/standardLibrary/languageTools/unittest',
                 },
               ],
             },

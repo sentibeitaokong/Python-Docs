@@ -22,11 +22,7 @@ outline: [2, 3]
 | 组合       | `partial`、`partialmethod`、`reduce`             | 固化参数、把序列归约为单值   |
 | 分派与排序 | `singledispatch`、`total_ordering`、`cmp_to_key` | 按类型选实现、补齐比较方法   |
 
-它的定位是“**函数式小工具**”，不负责并发、序列化或类型检查。纯函数、参数可哈希、结果值得复用时才适合缓存；有副作用或依赖外部状态的函数不要缓存。浮点向量运算交给 NumPy，`reduce` 也不是所有循环的替代品。
-
 ## 2. 基础使用
-
-按需导入即可，避免反复写 `functools.` 前缀。
 
 ### 2.1 用 `wraps` 保留元信息
 
@@ -65,7 +61,97 @@ print(fib(30))              # 832040
 print(fib.cache_info())     # CacheInfo(hits=28, misses=31, ...)
 ```
 
-`maxsize` 控制最多保留多少组参数，超出后按 LRU 淘汰；`maxsize=None` 表示不限大小，`cache` 就是它的等价写法。缓存键由参数取值组成，因此参数必须可哈希。`partial` 则返回一个预设了部分参数的新可调用对象，关键字参数可被调用时覆盖；`reduce` 把二元函数依次作用到累积值和下一个元素上，省略初始值时会拿第一个元素当初始值，空序列因此直接抛 `TypeError`。
+`maxsize` 控制最多保留多少组参数，超出后按 LRU 淘汰；`maxsize=None` 表示不限大小，`cache` 就是它的等价写法。缓存键由参数取值组成，因此参数必须可哈希。
+
+### 2.3 用 `partial` 固化部分参数
+
+需要把多参数函数改造成“**预设好部分参数**”的新函数时，可以用 `partial` 提前绑定位置参数或关键字参数：
+
+```python
+from functools import partial
+
+def power(base, exponent=2):
+    return base ** exponent
+
+# 固化关键字参数，生成一个专门求立方的函数
+cube = partial(power, exponent=3)
+# 固化内置函数 int 的 base 参数，用来解析二进制字符串
+parse_bin = partial(int, base=2)
+
+print(cube(2))              # 8
+# 调用时传入同名关键字参数，会覆盖 partial 预设的值
+print(cube(2, exponent=4))  # 16
+print(parse_bin('1010'))    # 10
+```
+
+`partial` 返回一个新的可调用对象，通过 `.func`、`.args` 和 `.keywords` 可以查看原函数与已固化的参数。预设的位置参数会拼在调用时传入参数的最前面，预设的关键字参数则可在调用时被同名参数覆盖。
+
+### 2.4 用 `reduce` 把序列归约为单值
+
+`reduce` 把二元函数从左到右依次作用到累积值和下一个元素上，把整个序列折叠成一个结果：
+
+```python
+from functools import reduce
+
+nums = [2, 3, 4]
+# 依次计算 ((2 * 3) * 4)，acc 为当前累积值，x 为下一个元素
+product = reduce(lambda acc, x: acc * x, nums)
+# 传入初始值 1，空序列时不会报错而是直接返回初始值
+empty_product = reduce(lambda acc, x: acc * x, [], 1)
+
+print(product)        # 24
+print(empty_product)  # 1
+```
+
+省略第三个参数（初始值）时，`reduce` 会把第一个元素当作初始累积值；如果此时序列为空，会直接抛出 `TypeError`。传入初始值既能指定累积起点，也能安全处理空序列。简单的求和或极值优先用内置的 `sum`、`min`、`max`，`reduce` 更适合自定义的累积逻辑。
+
+### 2.5 用 `cached_property` 惰性缓存实例属性
+
+当某个实例属性的计算成本较高、且在对象生命周期内结果不会频繁变化时，可以用 `cached_property`（Python 3.8+）把方法变成“**首次访问才计算、随后直接缓存**”的属性：
+
+```python
+from functools import cached_property
+
+class DataSet:
+    def __init__(self, numbers):
+        self.numbers = numbers
+
+    # 首次读取 stats 时才执行计算，并把结果写进实例的 __dict__
+    @cached_property
+    def stats(self):
+        print('开始计算统计信息')
+        return {'count': len(self.numbers), 'total': sum(self.numbers)}
+
+ds = DataSet([10, 20, 30])
+print(ds.stats)  # 先打印 开始计算统计信息，再输出统计字典
+print(ds.stats)  # 第二次直接命中实例属性缓存，不再打印提示
+del ds.stats     # 删除属性即可清空缓存，下次访问会重新计算
+```
+
+与 `@property` 每次访问都重新执行不同，`cached_property` 在首次求值后会直接把结果存为同名的实例属性；它依赖实例的 `__dict__`，因此不能直接用在未包含 `__dict__` 的 `__slots__` 类上。
+
+### 2.6 用 `cmp_to_key` 把比较函数转为排序键
+
+Python 3 的 `sorted()` 和 `list.sort()` 只接受单参数的 `key` 函数。遇到旧代码迁移，或排序规则必须“**两两比较**”才能决定先后时，可以用 `cmp_to_key` 把二元比较函数包装成 `key`：
+
+```python
+from functools import cmp_to_key
+
+def compare_concat(a, b):
+    # 返回负数表示 a 排在 b 前面，正数表示 a 在后面，0 表示相等
+    if a + b > b + a:
+        return -1
+    if a + b < b + a:
+        return 1
+    return 0
+
+nums = ['3', '30', '34', '5', '9']
+# 把两两比较规则转为 key，拼出字典序最大的组合结果
+ordered = sorted(nums, key=cmp_to_key(compare_concat))
+print(''.join(ordered))  # 9534330
+```
+
+比较函数 `cmp(a, b)` 必须遵循“**小于返回负数、等于返回 0、大于返回正数**”的约定。常规排序优先直接写 `key` 函数（每个元素只算一次，性能更高），只有在规则无法拆成单元素映射或兼容旧式比较函数时再使用 `cmp_to_key`。
 
 ## 3. 高频应用场景
 
@@ -126,7 +212,7 @@ class Version:
 print(Version(1, 2) <= Version(1, 2))  # True
 ```
 
-生成的方法性能略低于手写，且要求 `__eq__` 与 `__lt__` 语义一致；大对象的热路径比较可以手写全部方法。
+生成的方法性能略低于手写，且要求`__eq__`与`__lt__`语义一致；大对象的热路径比较可以手写全部方法。
 
 ## 4. 高频属性与函数
 
@@ -137,19 +223,19 @@ print(Version(1, 2) <= Version(1, 2))  # True
 | `wraps(func)`                         | 装饰器复制元信息                       | 必须紧贴内层函数；不复制签名，只设置 `__wrapped__`                                               |
 | `lru_cache(maxsize=128, typed=False)` | 有上限的结果缓存                       | 参数必须可哈希；`typed=True` 区分 `1` 与 `1.0`                                                   |
 | `cache`                               | 无上限缓存                             | 等价 `lru_cache(None)`；长期运行会持续增长                                                       |
-| `cached_property`                     | 实例属性惰性求值并缓存                 | 依赖 `__dict__`，`__slots__` 类会报 `TypeError`                                                  |
+| `cached_property`                     | 实例属性惰性求值并缓存                 | 依赖 `__dict__`，`__slots__` 类会报 `TypeError`；可 `del` 清缓存                                 |
 | `partial(func, *args, **kwargs)`      | 固化部分参数                           | 返回新对象；关键字可被调用时覆盖                                                                 |
 | `partialmethod(func, *args)`          | 在类里固化方法参数                     | 描述符协议生效，必须放在类属性位置                                                               |
 | `reduce(func, iterable, initial)`     | 把序列归约为单值                       | 空序列且无初始值抛 `TypeError`                                                                   |
 | `singledispatch`                      | 按第一个参数类型分派                   | 用 `@func.register` 注册；无匹配时走基函数                                                       |
 | `total_ordering`                      | 由 `__eq__` 和一个排序方法生成其余比较 | 必须至少实现 `__lt__`/`__le__`/`__gt__`/`__ge__` 之一（并建议实现 `__eq__`）；语义不一致会排错序 |
-| `cmp_to_key(func)`                    | 把旧式比较函数转成 key                 | 仅用于兼容旧代码，新代码优先写 key                                                               |
+| `cmp_to_key(func)`                    | 把二元比较函数转成 key                 | `func` 需返回负/零/正数；用于旧代码兼容或必须两两比较的场景                                      |
 
 ## 5. 总结
 
 - 装饰器一律加 `@wraps`，否则元信息和签名都会丢。
 - 缓存只用于纯函数，参数必须可哈希，并关注 `maxsize` 与内存增长。
-- `cache` 无上限，长期运行优先 `lru_cache(maxsize=...)`；`partial` 固化配置，`reduce` 只做简单归约。
+- `cache` 无上限，长期运行优先 `lru_cache(maxsize=...)`;`partial`固化配置，`reduce`只做简单归约。
 - 选型顺序：先判断是否需要缓存或分派，再选具体工具，不要为了“**函数式**”而函数式。
 
 > [!TIP] 选型建议

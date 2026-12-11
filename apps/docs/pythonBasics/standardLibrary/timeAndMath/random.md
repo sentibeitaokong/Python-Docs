@@ -23,7 +23,8 @@ outline: [2, 3]
 | 概率分布   | `gauss`、`normalvariate`                 | 正态分布；`gauss` 稍快但非线程安全                   |
 | 可控与隔离 | `seed`、`Random`、`SystemRandom`         | 模块级函数共享全局状态；实例互不干扰                 |
 
-模块级函数（`random.random()`、`random.randint()`）共用同一个全局生成器，任何一处调用都会推进它的状态。需要可复现又互不干扰时，创建独立的 `Random(seed)` 实例。真随机或安全场景用 `secrets` 模块或 `SystemRandom`，不要用 `random`。
+> [!TIP]
+> 模块级函数（`random.random()`、`random.randint()`）共用同一个全局生成器，任何一处调用都会推进它的状态。需要可复现又互不干扰时，创建独立的 `Random(seed)` 实例。真随机或安全场景用 `secrets` 模块或 `SystemRandom`，不要用 `random`。
 
 ## 2. 基础使用
 
@@ -253,7 +254,7 @@ print(rng.randint(1, 100))  # 61
 
 ### 6.2 `randint(1, 6)` 和 `randrange(1, 6)` 有什么区别？
 
-`randint` 是闭区间，包含右端点；`randrange` 是左闭右开，不包含右端点。掷骰子要 1 到 6 用 `randint(1, 6)`：
+`randint`是闭区间,包含右端点;`randrange`是左闭右开,不包含右端点。掷骰子要 1 到 6 用`randint(1, 6)`：
 
 ```python
 import random

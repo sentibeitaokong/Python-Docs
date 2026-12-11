@@ -140,6 +140,51 @@ print(list(combinations_with_replacement('AB', 2)))
 # [('A', 'A'), ('A', 'B'), ('B', 'B')]
 ```
 
+### 2.11 展平嵌套序列：`chain.from_iterable`
+
+当输入本身是一个嵌套的可迭代对象（尤其是生成器）时，优先用 `chain.from_iterable` 而不是 `chain(*nested)`：
+
+```python
+from itertools import chain
+
+# 模拟按块产出的生成器，外层与内层都保持惰性
+chunks = (range(i, i + 2) for i in (1, 10, 20))
+# from_iterable 惰性展开外层，不会像 chain(*chunks) 那样先把外层全部解包进内存
+print(list(chain.from_iterable(chunks)))  # [1, 2, 10, 11, 20, 21]
+```
+
+`chain.from_iterable` 只展开一层嵌套；多层任意深度嵌套需要递归生成器处理。
+
+### 2.12 累积计算：`accumulate`
+
+`accumulate` 逐个消费输入并产出每一步的中间累积结果，默认做前缀和，也可以传入任意二元函数（如乘法、取极值）：
+
+```python
+import operator
+from itertools import accumulate
+
+nums = [2, 3, 4]
+# 默认累加，产出前缀和
+print(list(accumulate(nums)))                      # [2, 5, 9]
+# 传入 operator.mul 做前缀累乘，initial=1 指定起始累积值
+print(list(accumulate(nums, operator.mul, initial=1)))  # [1, 2, 6, 24]
+```
+
+与 `functools.reduce` 只返回最终单值不同，`accumulate` 会保留每一步的累积状态；传入 `initial` 后，输出长度会比原序列多 1。
+
+### 2.13 固定大小分批：`batched`
+
+Python 3.12 新增的 `batched(iterable, n)` 按固定数量把数据流切成元组，省去手写切片循环：
+
+```python
+from itertools import batched
+
+# 每 2 个元素划为一批，返回元组迭代器；最后一批不足 2 个会按实际长度产出
+print(list(batched('ABCDE', 2)))  # [('A', 'B'), ('C', 'D'), ('E',)]
+```
+
+`batched` 的 `n` 必须大于等于 1，否则会抛 `ValueError`；Python 3.13+ 还支持 `strict=True`，当最后一批不足 `n` 个元素时直接报错。
+
 ## 3. 高频应用场景
 
 ### 3.1 分批调用接口
@@ -188,22 +233,23 @@ print(list(accumulate([1, 2, 3, 4], max)))           # [1, 2, 3, 4]，自定义�
 
 ## 4. 高频属性与函数
 
-[width(38,20,42)]
+[width(38,28,34)]
 
-| API                             | 用途                   | 返回值与常见坑                             |
-| :------------------------------ | :--------------------- | :----------------------------------------- |
-| `count(start, step)`            | 无限递增序列           | 必须截断；支持浮点步长                     |
-| `cycle(iterable)`               | 无限循环序列           | 会缓存输入元素，输入不能无限               |
-| `repeat(obj, times)`            | 重复同一对象           | 省略 times 时无限；共享同一对象引用        |
-| `islice(it, start, stop, step)` | 按位置截取             | 返回迭代器；不支持负索引                   |
-| `product(*its, repeat)`         | 笛卡尔积               | 结果数等于各输入长度之积                   |
-| `permutations(it, r)`           | 有序排列               | 元素不重复使用；结果数 P(n, r)             |
-| `combinations(it, r)`           | 无序组合               | 元素不重复使用；结果数 C(n, r)             |
-| `chain(*its)`                   | 首尾拼接多个可迭代对象 | `chain.from_iterable` 接收嵌套可迭代对象   |
-| `groupby(it, key)`              | 按相邻键分组           | 必须先排序；group 也是迭代器               |
-| `accumulate(it, func)`          | 前缀聚合               | 默认求和；`initial` 可指定起点             |
-| `starmap(func, it)`             | 用参数元组调用函数     | 等价于 `map(lambda args: func(*args), it)` |
-| `batched(it, n)`                | 按固定大小分批         | Python 3.12+；返回元组迭代器               |
+| API                             | 用途                   | 返回值与常见坑                              |
+| :------------------------------ | :--------------------- | :------------------------------------------ |
+| `count(start, step)`            | 无限递增序列           | 必须截断；支持浮点步长                      |
+| `cycle(iterable)`               | 无限循环序列           | 会缓存输入元素，输入不能无限                |
+| `repeat(obj, times)`            | 重复同一对象           | 省略 times 时无限；共享同一对象引用         |
+| `islice(it, start, stop, step)` | 按位置截取             | 返回迭代器；不支持负索引                    |
+| `product(*its, repeat)`         | 笛卡尔积               | 结果数等于各输入长度之积                    |
+| `permutations(it, r)`           | 有序排列               | 元素不重复使用；结果数 P(n, r)              |
+| `combinations(it, r)`           | 无序组合               | 元素不重复使用；结果数 C(n, r)              |
+| `chain(*its)`                   | 首尾拼接多个可迭代对象 | 传入多个参数，惰性依次迭代                  |
+| `chain.from_iterable(its)`      | 展平单层嵌套可迭代对象 | 外层也惰性消费，避免 `chain(*its)` 提前解包 |
+| `groupby(it, key)`              | 按相邻键分组           | 必须先排序；group 也是迭代器                |
+| `accumulate(it, func, initial)` | 累积计算 / 前缀聚合    | 默认求和；`initial` 指定起点且结果多 1 项   |
+| `starmap(func, it)`             | 用参数元组调用函数     | 等价于 `map(lambda args: func(*args), it)`  |
+| `batched(it, n)`                | 按固定大小分批         | Python 3.12+；返回元组迭代器，末批可不足 n  |
 
 ## 5. 总结
 
