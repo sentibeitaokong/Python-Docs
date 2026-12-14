@@ -41,7 +41,7 @@ outline: [2, 3]
 
 ### 2.1 真实文件读写：`open()`、编码与错误处理
 
-打开真实文件应始终配合 `with` 语句保证异常时也能关闭句柄，并在文本模式下**显式声明 `encoding='utf-8'`**。
+打开真实文件应始终配合`with`语句保证异常时也能关闭句柄,并在文本模式下**显式声明`encoding='utf-8'`**。
 
 ```python
 import tempfile
@@ -231,7 +231,7 @@ with tempfile.TemporaryDirectory() as tmp:
 ## 5. 总结
 
 - `open()`（即 `io.open()`）与 `StringIO` / `BytesIO` 共享同一套流接口，始终优先用 `with` 管理真实文件句柄。
-- 文本模式切记显式传 `encoding='utf-8'`；`'w'` 会清空已有文件，防误删可用 `'x'`，持续记日志用 `'a'`。
+- 文本模式切记显式传 `encoding='utf-8'`;`'w'`会清空已有文件，防误删可用`'x'`，持续记日志用`'a'`。
 - 大文件读文本用 `for line in f:`，读二进制用 `while chunk := f.read(65536):`，避免 `read()` / `readlines()` 撑爆内存。
 - 内存流写入后指针停在末尾，继续 `read()` 前先 `seek(0)`，或直接用 `getvalue()` 取全量内容。
 

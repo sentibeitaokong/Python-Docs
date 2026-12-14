@@ -11,7 +11,7 @@ outline: [2, 3]
 
 ## 1. 模块概览
 
-`b = a` 不会复制对象，只增加一个引用；`a.copy()` 或 `copy.copy(a)` 只复制最外层；`copy.deepcopy(a)` 递归复制所有嵌套对象。
+`b = a` 不会复制对象，只增加一个引用;`a.copy()`或`copy.copy(a)`只复制最外层；`copy.deepcopy(a)` 递归复制所有嵌套对象。
 
 [width(29,18,53)]
 
