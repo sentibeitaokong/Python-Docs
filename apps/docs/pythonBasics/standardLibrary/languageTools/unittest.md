@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 单元测试 (unittest)
 
-`unittest` 是 Python 内置的单元测试框架，采用类与方法组织测试用例，提供丰富的断言、生命周期钩子、参数化子测试以及 `unittest.mock` 替身工具，不依赖任何第三方包即可完成测试发现、运行与外部依赖隔离。
+`unittest` 是 Python 内置的单元测试框架，采用类与方法组织测试用例，提供丰富的断言、生命周期钩子、参数化子测试以及`unittest.mock`替身工具，不依赖任何第三方包即可完成测试发现、运行与外部依赖隔离。
 
 > [!TIP] 相关阅读
 > 断言异常前可先回顾 [异常与错误处理](/pythonBasics/basic/exceptions)；测试类的继承结构见 [类与实例](/pythonBasics/oop/classesAndInstances)；`@patch`、`@skip` 的语法基础见 [装饰器](/pythonBasics/functions/decorators)。
@@ -21,9 +21,6 @@ outline: [2, 3]
 | 生命周期   | `setUp`、`tearDown`、`setUpClass`         | 准备与清理每个测试或整个测试类的共享资源。      |
 | 组织控制   | `subTest`、`@skip`、`@skipIf`             | 批量参数化验证，或按条件跳过特定测试。          |
 | 依赖隔离   | `Mock`、`MagicMock`、`patch`              | 模拟外部服务、替换函数调用并验证入参。          |
-
-> [!TIP]
-> **该用**：标准库零依赖项目、希望开箱即用并保持清晰类结构的代码库，以及需要配合 `unittest.mock` 做依赖隔离的场景。**别用**：需要复杂夹具组合、简洁裸 `assert` 风格或丰富插件生态的大型项目时，通常会改用 `pytest`（同时仍可复用 `unittest.mock`）。
 
 ## 2. 基础使用
 
@@ -179,7 +176,7 @@ class TestOrder(unittest.TestCase):
 
 ### 3.3 用 `side_effect` 模拟异常与连续返回
 
-`side_effect` 传入异常类可模拟外部故障，传入列表可让多次调用依次返回不同结果（常用于测试重试逻辑）：
+`side_effect` 传入异常类可模拟外部故障，传入列表可让多次调用依次返回不同结果(常用于测试重试逻辑)：
 
 ```python
 from unittest.mock import Mock
@@ -213,7 +210,7 @@ print(result)  # {'status': 'ok'}
 
 ## 5. 总结
 
-- 优先用语义化断言（`assertEqual`、`assertRaises`、`assertAlmostEqual`），让失败报告直接指出根因。
+- 优先用语义化断言(`assertEqual`、`assertRaises`、`assertAlmostEqual`)，让失败报告直接指出根因。
 - 每个测试方法保持独立：可变状态放 `setUp`，批量样例用 `subTest`，外部 I/O 用 `unittest.mock.patch` 隔离。
 - 命令行用 `python -m unittest discover` 统一发现和执行，方便接入 CI 流水线。
 - 搭配 `autospec=True` 可以让 `Mock` 校验真实函数签名，避免因拼写错误或参数变更导致假通过。
@@ -239,7 +236,7 @@ print(result)  # {'status': 'ok'}
 from unittest.mock import patch
 
 # 演示在当前模块命名空间内替换被测函数所调用的符号
-with patch(f'{__name__}.print') as mock_print:
+with patch(builtins.print') as mock_print:
     print('hello')
     mock_print.assert_called_once_with('hello')
 ```

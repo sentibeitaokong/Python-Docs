@@ -25,8 +25,6 @@ outline: [2, 3]
 | 转字典 / 元组 | `asdict(obj)` / `astuple`     | 递归转换嵌套的数据类。               |
 | 复制并修改    | `replace(obj, port=9000)`     | 返回新实例，原实例不变。             |
 
-**该用**：字段为主、需要可读的 `repr` 和值比较。**不该用**：需要复杂校验、懒加载或 ORM 行为时，用普通类或 `pydantic` 更合适。
-
 ## 2. 基础使用
 
 ### 2.1 声明与默认值
@@ -48,7 +46,7 @@ print(u)                    # User(name='张三', age=0, tags=['admin'])
 print(u == User('张三', 0, ['admin']))  # True
 ```
 
-有默认值的字段必须排在无默认值字段之后。列表、字典、集合这类可变对象要用 `default_factory`，后面的 FAQ 会解释原因。类型注解不会在运行时检查，`User(123)` 也能创建成功。
+有默认值的字段必须排在无默认值字段之后。列表、字典、集合这类可变对象要用 `default_factory`。
 
 ### 2.2 `frozen=True` 不可变实例
 
@@ -101,7 +99,7 @@ print(asdict(cfg))                         # {'host': '127.0.0.1', 'port': 9000}
 print(json.dumps(asdict(cfg)))             # {"host": "127.0.0.1", "port": 9000}
 ```
 
-`asdict` 会递归展开嵌套的数据类；反向把字典变回对象没有内置函数，需要自己写构造逻辑或使用 `pydantic`。
+`asdict` 会递归展开嵌套的数据类；反向把字典变回对象，没有内置函数，需要自己写构造逻辑或使用 `pydantic`。
 
 ### 2.5 `field` 精细控制与 `__post_init__`
 
@@ -150,8 +148,6 @@ tasks = [Task(priority=2, title='写文档'), Task(priority=1, title='修 Bug')]
 print(sorted(tasks))
 ```
 
-这三个参数非常实用：`slots=True`（Python 3.10+）省去实例 `__dict__`，能明显降低大量小对象的内存占用并防止误加未知属性；`kw_only=True`（Python 3.10+）强制关键字传参，还解除了“**有默认值字段必须排在后面**”的限制；`order=True` 按字段声明顺序生成 `<`、`<=`、`>`、`>=`，需要忽略某个字段排序时可以给该字段加 `field(compare=False)`。
-
 ## 3. 高频应用场景
 
 ### 3.1 配置对象合并
@@ -167,8 +163,8 @@ class Config:
 
 base = Config()              # 全部字段取默认值
 dev = replace(base, port=9000, debug=True)  # 只改两个字段，base 不变
-print(base)
-print(dev)
+print(base) # Config(host='127.0.0.1', port=8000, debug=False)
+print(dev)  # Config(host='127.0.0.1', port=9000, debug=True)
 ```
 
 `replace` 只做浅复制，嵌套的可变字段仍共享；嵌套配置需要自己再复制一层。
@@ -219,7 +215,7 @@ for item in items:
 - `asdict` / `astuple` 负责转换，但不做类型校验，也不负责从字典反向构造。
 
 > [!TIP] 选型建议
-> 以数据为主、需要自动生成样板方法的类用 `@dataclass`；需要校验或复杂行为时写普通类或引入校验库。
+> 以数据为主、需要自动生成样板方法的类用`@dataclass`;需要校验或复杂行为时写普通类或引入校验库。
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 

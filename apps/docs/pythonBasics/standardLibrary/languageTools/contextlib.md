@@ -11,7 +11,7 @@ outline: [2, 3]
 
 ## 1. 模块概览
 
-自己写 `with` 需要实现 `__enter__` 和 `__exit__`，样板代码不少。`contextlib` 提供两种省事的写法：用 `@contextmanager` 装饰一个生成器，或者直接用现成的 `suppress`、`closing`、`redirect_stdout` 等工具。
+自己写 `with` 需要实现 `__enter__` 和 `__exit__`，样板代码不少。`contextlib` 提供两种省事的写法：用`@contextmanager`装饰一个生成器，或者直接用现成的`suppress`、`closing`、`redirect_stdout`等工具。
 
 [width(30,30,40)]
 
@@ -24,8 +24,6 @@ outline: [2, 3]
 | `redirect_stdout(file)` | 临时重定向标准输出       | 测试或捕获 `print` 输出。                           |
 | `nullcontext(value)`    | 什么都不做的上下文       | 让“**有时需要 `with`、有时不需要**”的代码保持统一。 |
 | `ExitStack`             | 动态管理多个资源         | 资源数量在运行时才确定时使用。                      |
-
-**该用**：需要成对执行准备和清理、想少写 `try/finally`。**不该用**：只是为了捕获异常，普通 `try/except` 更直接。
 
 ## 2. 基础使用
 
@@ -56,7 +54,7 @@ with timer():
 
 ### 2.2 `suppress` 忽略指定异常
 
-```python
+```py
 import os
 from contextlib import suppress
 
@@ -69,7 +67,7 @@ with suppress(FileNotFoundError):
 
 ### 2.3 `closing` 退出时关闭对象
 
-```python
+```py
 from contextlib import closing
 
 # closing 退出时调用对象的 close()，不抑制异常

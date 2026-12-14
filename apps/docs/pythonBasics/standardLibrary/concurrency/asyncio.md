@@ -7,7 +7,7 @@ outline: [2, 3]
 `asyncio` 用单线程事件循环调度协程，在 `await` 处挂起任务并切换执行，一个线程就能管理大量并发连接。它要求整条调用链都是异步的，任何阻塞调用都会卡住整个循环。
 
 > [!TIP] 相关阅读
-> 线程模型的对比见 [线程](/pythonBasics/standardLibrary/concurrency/threading)；`async with` 的协议与同步版本一致，见 [上下文管理器](/pythonBasics/functions/contextManagers)；CPU 密集任务应交给 [子进程](/pythonBasics/standardLibrary/concurrency/subprocess)。
+> 线程模型的对比见 [线程](/pythonBasics/standardLibrary/concurrency/threading)；`async with` 的协议与同步版本一致，见 [上下文管理器](/pythonBasics/functions/contextManagers)；CPU 密集任务应交给 [多进程与执行器](/pythonBasics/standardLibrary/concurrency/multiprocessing)。
 
 ## 1. 模块概览
 

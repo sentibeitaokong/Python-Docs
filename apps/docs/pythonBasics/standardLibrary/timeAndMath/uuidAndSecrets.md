@@ -172,7 +172,7 @@ def generate_password(length: int = 16) -> str:
             return pwd
 
 
-print(len(generate_password(16)))  # 16
+print(generate_password(16))
 ```
 
 ## 4. 高频属性与函数
@@ -221,7 +221,7 @@ print(random_id.version, stable_id.version)  # 4 5
 
 ### 6.2 为什么比较令牌要用 `compare_digest` 而不是 `==`？
 
-普通的 `==` 字符串比较采用“**短路机制**”：遇到第一个不相等的字符就立即返回 `False`。攻击者可以通过海量请求统计响应耗时的微弱差异，逐位猜出正确前缀（时序攻击）。`compare_digest()` 会遍历全部字符，耗时恒定：
+普通的`==`字符串比较采用“**短路机制**”：遇到第一个不相等的字符就立即返回`False`。攻击者可以通过海量请求统计响应耗时的微弱差异，逐位猜出正确前缀(时序攻击)。`compare_digest()`会遍历全部字符，耗时恒定：
 
 ```python
 import secrets

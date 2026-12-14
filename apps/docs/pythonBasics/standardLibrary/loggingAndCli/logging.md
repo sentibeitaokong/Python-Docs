@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 日志 (logging)
 
-`logging` 提供分级、可路由、可格式化的日志系统：`Logger` 产生记录，`Handler` 决定写到哪里，`Formatter` 决定长什么样，`Filter` 决定收不收。库代码只获取自己的 logger，不应替宿主程序做全局配置。
+`logging` 提供分级、可路由、可格式化的日志系统：`Logger` 产生记录，`Handler` 决定写到哪里，`Formatter` 决定长什么样,`Filter`决定收不收。库代码只获取自己的logger，不应替宿主程序做全局配置。
 
 > [!TIP] 相关阅读
 > 记录异常堆栈用 `exc_info`，异常体系见 [异常处理](/pythonBasics/basic/exceptions)；结构化日志常输出 JSON，见 [JSON 处理](/pythonBasics/standardLibrary/textAndData/json)；日志文件路径用 [路径操作](/pythonBasics/standardLibrary/filesAndSystem/pathlib)。
@@ -23,8 +23,6 @@ outline: [2, 3]
 | Filter    | `Filter`                                              | 在记录进入 Handler 前过滤或补充字段。                  |
 
 级别从低到高是 `DEBUG`、`INFO`、`WARNING`、`ERROR`、`CRITICAL`。Logger 和 Handler 各有一道级别门槛，**两边都放行**才会输出。Logger 默认把记录沿树向上传播（`propagate=True`），最终到达 root；这也是重复输出的常见来源。
-
-**该用**：任何需要保留运行痕迹、排查线上问题的程序。**别用**：临时调试的 `print()`、库代码里的 `basicConfig()`；库只应 `getLogger(__name__)` 并加 `NullHandler`。
 
 ## 2. 基础使用
 

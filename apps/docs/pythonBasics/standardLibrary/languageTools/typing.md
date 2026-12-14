@@ -26,8 +26,6 @@ Python 是动态类型语言，参数传错类型通常要等运行到那一行�
 | `Protocol`                | 结构化子类型（鸭子类型） | 不要求继承，只要求有对应方法。  |
 | `Any`                     | 关闭检查                 | 尽量少用，会丢失后续类型信息。  |
 
-**该用**：公共函数、库接口、复杂数据结构的边界。**不该用**：为了“**类型正确**”给每行局部变量都加注解，收益很低。
-
 ## 2. 基础使用
 
 ### 2.1 变量与函数签名
@@ -50,7 +48,7 @@ print(greet('张三', 2), age, scores)
 from typing import Literal, Optional
 
 # Optional[int] 等价 int | None；Literal 限定只能取列出的值
-def connect(host: str, port: Optional[int] = None, mode: Literal['r', 'w'] = 'r') -> None:
+def connect(host: str, port: Optional[int] = None, mode: Literal['r', 'w']= 'r')-> None:
     print(host, port, mode)
 
 connect('localhost')            # 只传 host，其余用默认值
@@ -129,8 +127,6 @@ def fail(msg: str) -> NoReturn:
 user: UserDict = {'name': '张三', 'port': 8080}
 print(MAX_RETRIES, Client.default_host, user)
 ```
-
-这几个注解各有侧重：`TypedDict` 用于结构化字典；`Annotated` 把校验规则、单位等元数据挂在类型上，静态检查器只看第一个类型参数；`Final` 提示“**不要改**”；`ClassVar` 区分“**类属性**”和“**实例属性**”；`NoReturn` 让检查器知道调用后的代码不可达。
 
 ## 3. 高频应用场景
 

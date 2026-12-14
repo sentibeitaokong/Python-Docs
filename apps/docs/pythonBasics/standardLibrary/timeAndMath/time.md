@@ -43,7 +43,7 @@ print(now)
 
 ### 2.2 本地时间格式化：`localtime` 与 `strftime`
 
-`localtime()` 按本机时区转成 `struct_time`，`strftime()` 再格式化成字符串。同样的时间戳在 UTC 下用 `gmtime()` 转换：
+`localtime()` 按本机时区转成 `struct_time`，`strftime()` 再格式化成字符串。同样的时间戳在 UTC 下用 `gmtime()` 转换（常用 `%Y`、`%m`、`%H` 等占位符对照表见 [日期与时间 (datetime)](/pythonBasics/standardLibrary/timeAndMath/datetime)，注意 `time.strftime` 不支持微秒 `%f`）：
 
 ```python
 import time

@@ -30,6 +30,9 @@ outline: [2, 3]
 
 下面按“**单进程与入口保护、进程通信、执行器调度**”的顺序介绍核心用法。
 
+> [!NOTE]
+> 本站的「运行」按钮使用浏览器内的 Pyodide（WebAssembly），不支持派生操作系统子进程。涉及 `Process` 与 `ProcessPoolExecutor` 的示例请在本地 Python 环境中运行。
+
 ### 2.1 `Process` 与入口保护
 
 创建子进程时必须把启动代码放进 `if __name__ == '__main__':` 保护块中：

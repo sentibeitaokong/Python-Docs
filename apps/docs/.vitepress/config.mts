@@ -287,11 +287,11 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
         },
         {
           text: '基础语法',
-          collapsed: false,
+          collapsed: true,
           items: [
             {
               text: '语言基础',
-              collapsed: false,
+              collapsed: true,
               items: [
                 {
                   text: '语法与变量',
@@ -316,7 +316,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
             },
             {
               text: '数据结构',
-              collapsed: false,
+              collapsed: true,
               items: [
                 { text: '列表', link: '/pythonBasics/dataStructures/list' },
                 { text: '元组', link: '/pythonBasics/dataStructures/tuple' },
@@ -330,7 +330,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
             },
             {
               text: '面向对象',
-              collapsed: false,
+              collapsed: true,
               items: [
                 {
                   text: '类与实例',
@@ -350,7 +350,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
             },
             {
               text: '函数与迭代',
-              collapsed: false,
+              collapsed: true,
               items: [
                 {
                   text: '函数基础与参数模型',
@@ -407,7 +407,7 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   link: '/pythonBasics/standardLibrary/filesAndSystem/tempfile',
                 },
                 {
-                  text: '内存流 (io)',
+                  text: '文件流与内存流 (io)',
                   link: '/pythonBasics/standardLibrary/filesAndSystem/io',
                 },
                 {

@@ -7,7 +7,7 @@ outline: [2, 3]
 `pathlib` 用对象表示路径：`Path('data') / 'a.csv'` 既直观又能跨平台，读写、遍历、判断类型都挂在同一个对象上。新代码里，它通常比 `os.path` 的字符串拼接更安全。
 
 > [!TIP] 相关阅读
-> 环境变量与目录操作见 [操作系统接口 (os)](/pythonBasics/standardLibrary/filesAndSystem/os)；临时目录的自动清理见 [临时文件与目录 (tempfile)](/pythonBasics/standardLibrary/filesAndSystem/tempfile)；资源释放见 [上下文管理器](/pythonBasics/functions/contextManagers)；文件异常见 [异常处理](/pythonBasics/basic/exceptions)。
+> 大文件流式读写与 `open()` 模式见 [文件流与内存流 (io)](/pythonBasics/standardLibrary/filesAndSystem/io)；环境变量与目录操作见 [操作系统接口 (os)](/pythonBasics/standardLibrary/filesAndSystem/os)；临时目录的自动清理见 [临时文件与目录 (tempfile)](/pythonBasics/standardLibrary/filesAndSystem/tempfile)；资源释放见 [上下文管理器](/pythonBasics/functions/contextManagers)；文件异常见 [异常处理](/pythonBasics/basic/exceptions)。
 
 ## 1. 模块概览
 

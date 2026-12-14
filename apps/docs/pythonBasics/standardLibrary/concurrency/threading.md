@@ -7,7 +7,7 @@ outline: [2, 3]
 `threading` 让同一进程内的多条执行流并发运行，线程共享内存和全局变量。它适合网络、磁盘等 I/O 等待密集的场景；受 GIL 限制，纯 Python 的 CPU 密集任务不会因多线程而变快。
 
 > [!TIP] 相关阅读
-> 单线程支撑大量并发连接见 [异步 I/O](/pythonBasics/standardLibrary/concurrency/asyncio)；锁可以用 `with` 自动释放，见 [上下文管理器](/pythonBasics/functions/contextManagers)；绕开 GIL 做 CPU 并行可改用 [子进程](/pythonBasics/standardLibrary/concurrency/subprocess)。
+> 单线程支撑大量并发连接见 [异步 I/O](/pythonBasics/standardLibrary/concurrency/asyncio)；锁可以用 `with` 自动释放，见 [上下文管理器](/pythonBasics/functions/contextManagers)；绕开 GIL 做 CPU 并行可改用 [多进程与执行器](/pythonBasics/standardLibrary/concurrency/multiprocessing)。
 
 ## 1. 模块概览
 
@@ -22,13 +22,11 @@ Python 启动时只有一个主线程。读文件、发请求、等数据库时 
 | 协作 | `Event`、`Condition`、`Semaphore` | 用标志、条件或配额协调多个线程。             |
 | 队列 | `queue.Queue`                     | 线程安全的生产者-消费者缓冲。                |
 
-它是标准库最底层的并发工具，`queue`、`socketserver` 和许多第三方库都建立在它之上。**该用**：调用没有异步版本的阻塞库、需要共享内存中的大对象、任务在几十到几百之间。**别用**：想靠线程加速纯计算、需要隔离崩溃和内存、需要复杂任务编排，这些情况改用多进程或任务队列。
-
 ## 2. 基础使用
 
 ### 2.1 创建线程与 join
 
-```python
+```py
 import threading, time
 
 def worker() -> None:      # -> None 是返回值注解，表示不返回数据
@@ -45,7 +43,7 @@ for t in threads: t.join()    # 主线程阻塞到该线程结束
 
 ### 2.2 共享状态与 Lock
 
-```python
+```py
 import threading
 
 count = 0
@@ -67,7 +65,7 @@ GIL 只保证单条字节码不被并行执行，不保证“**读值、加一�
 
 ### 2.3 `Event`：带超时的布尔标志
 
-```python
+```py
 import threading
 
 ready = threading.Event()   # 线程间共享的布尔标志，初始为 False
@@ -241,7 +239,7 @@ def add():
 
 `Lock` 不记录持有者，同一线程第二次 `acquire()` 也会等待永远不会释放的锁；需要重入就换 `RLock`。
 
-```python
+```py
 # Lock 不可重入：同一线程第二次 acquire 会一直等这把锁
 import threading; lock = threading.Lock(); lock.acquire(); lock.acquire()   # 永久阻塞
 ```

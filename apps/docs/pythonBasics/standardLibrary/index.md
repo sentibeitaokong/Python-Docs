@@ -26,16 +26,16 @@ outline: [2, 3]
 
 按日常任务可以把标准库粗分为几类。同一个模块可能横跨多类，例如 `os` 既管文件也管环境变量，这里按最常用的场景归类：
 
-[width(18,52,30)]
+[width(13,56,31)]
 
-| 分类         | 代表模块                                                                          | 典型任务                                       |
-| :----------- | :-------------------------------------------------------------------------------- | :--------------------------------------------- |
-| 文件与系统   | `os`、`sys`、`pathlib`、`shutil`、`tempfile`                                      | 路径拼接、目录遍历、文件复制、临时文件。       |
-| 文本与数据   | `json`、`csv`、`re`、`collections`、`itertools`、`functools`、`urllib`、`sqlite3` | 序列化、表格与配置读写、正则、URL、嵌入式库。  |
-| 时间与数学   | `datetime`、`math`、`decimal`、`random`、`uuid`、`secrets`、`hashlib`             | 时间计算、精确小数、安全随机、唯一标识与校验。 |
-| 并发与进程   | `threading`、`multiprocessing`、`asyncio`、`subprocess`                           | 线程、多进程、异步 I/O、调用外部命令。         |
-| 日志与命令行 | `logging`、`argparse`                                                             | 分级日志、参数解析、CLI 工具。                 |
-| 语言工具     | `contextlib`、`dataclasses`、`enum`、`typing`、`copy`、`unittest`                 | 上下文管理、数据类、枚举、类型注解与单元测试。 |
+| 分类         | 代表模块                                                                          | 典型任务                                         |
+| :----------- | :-------------------------------------------------------------------------------- | :----------------------------------------------- |
+| 文件与系统   | `os`、`sys`、`pathlib`、`shutil`、`tempfile`、`io`                                | 路径拼接、目录遍历、文件与内存流读写、临时目录。 |
+| 文本与数据   | `json`、`csv`、`re`、`collections`、`itertools`、`functools`、`urllib`、`sqlite3` | 序列化、表格与配置读写、正则、URL、嵌入式库。    |
+| 时间与数学   | `datetime`、`math`、`decimal`、`random`、`uuid`、`secrets`、`hashlib`             | 时间计算、精确小数、安全随机、唯一标识与校验。   |
+| 并发与进程   | `threading`、`multiprocessing`、`asyncio`、`subprocess`                           | 线程、多进程、异步 I/O、调用外部命令。           |
+| 日志与命令行 | `logging`、`argparse`                                                             | 分级日志、参数解析、CLI 工具。                   |
+| 语言工具     | `contextlib`、`dataclasses`、`enum`、`typing`、`copy`、`unittest`                 | 上下文管理、数据类、枚举、类型注解与单元测试。   |
 
 > [!IMPORTANT]
 > 还有部分模块没有单独成篇，例如 `socket`、`http.server`、`statistics`、`fractions`、`zoneinfo`、`zipfile`、`tarfile`。需要时查官方文档即可，本模块优先覆盖日常开发出现频率最高的一批。
@@ -116,7 +116,7 @@ python -m pydoc -b        # 启动本地文档服务器，浏览器里浏览
 | 文件与系统   | [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)                            | 面向对象的路径操作，跨平台拼接与文件读写。     | `Path`、`/`、`read_text`、`glob`、`resolve`               |
 | 文件与系统   | [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil)                              | 高层文件复制、移动、删除与打包解包。           | `copy2`、`copytree`、`rmtree`、`make_archive`             |
 | 文件与系统   | [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile)                          | 安全的临时文件与临时目录。                     | `TemporaryDirectory`、`NamedTemporaryFile`                |
-| 文件与系统   | [io](/pythonBasics/standardLibrary/filesAndSystem/io)                                      | 内存中的文本流与二进制流。                     | `StringIO`、`BytesIO`、`seek`                             |
+| 文件与系统   | [io](/pythonBasics/standardLibrary/filesAndSystem/io)                                      | 真实文件流 `open()` 与内存文本/二进制流。      | `open`、`StringIO`、`BytesIO`、`seek`                     |
 | 文件与系统   | [glob](/pythonBasics/standardLibrary/filesAndSystem/glob)                                  | 用通配符按文件名查找路径。                     | `glob`、`iglob`、`escape`                                 |
 | 文本与数据   | [json](/pythonBasics/standardLibrary/textAndData/json)                                     | JSON 编解码与配置文件读写。                    | `dumps`、`loads`、`dump`、`load`                          |
 | 文本与数据   | [csv](/pythonBasics/standardLibrary/textAndData/csv)                                       | CSV 流式读写与 `DictReader` / `DictWriter`。   | `reader`、`writer`、`DictReader`                          |
