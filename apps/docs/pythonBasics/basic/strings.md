@@ -134,9 +134,11 @@ print('file.txt'.removesuffix('.txt'))  # file，3.9+
 > [!NOTE]
 > `title()` 按单词边界转换，`"it's"` 会变成 `"It'S"`，并不适合做标题格式化。大小写不敏感的相等比较用 `casefold()`，不要只用 `lower()`。
 
-## 5. f-string 格式化
+## 5. `f-string` 格式化
 
-f-string 在运行时求值，`{}` 里可以放表达式、方法调用、下标和条件表达式，后面接 `:格式说明符`：
+### 5.1 表达式嵌入与格式说明符
+
+`f-string` 在运行时求值，`{}` 里可以放表达式、方法调用、下标和条件表达式，后面接 `:格式说明符`：
 
 ```python
 name = 'Ada'
@@ -162,15 +164,26 @@ print(f'{3.14159:.3f}')    # 3.142
 print(f'{"hello":.3}')     # hel，字符串按精度截断
 ```
 
-`=` 是调试专用写法，会同时打印表达式文本和值，等号两侧的空格原样保留：
+### 5.2 调试自省语法 `f'{expr=}'` 与转换标志
+
+在表达式末尾加 `=` 是日常排障最高效的语法糖：它会**同时输出“表达式原文 + 求值结果”**（默认自动调用 `repr` 展示带引号形式，一眼看穿字符串首尾隐藏的空格或换行；若追加 `:格式说明符` 则切换为 `str` 格式化）。配合 `!r`（`repr()`）、`!s`（`str()`）、`!a`（`ascii()`）转换标志可精确控制展示形态：
 
 ```python
-x = 3.14159
-print(f'{x=}')        # x=3.14159
-print(f'{x = :.2f}')  # x = 3.14
+user_id = 42
+raw_token = '  sk-demo\n'
+cost = 0.156
+
+# f'{变量=}' 默认带出 repr 形态，raw_token 里的空格与 \n 清晰可见
+print(f'{user_id=}, {raw_token=}')   # user_id=42, raw_token='  sk-demo\n'
+# 同时叠加等号两侧空格与数值精度说明符
+print(f'{cost = :.2f}')              # cost = 0.16
+# 任意运算表达式同样支持 = 自省
+print(f'{len(raw_token.strip())=}')  # len(raw_token.strip())=7
 ```
 
-宽度和精度可以嵌套变量，日期时间也能直接格式化：
+### 5.3 动态宽度、日期格式化与花括号转义
+
+宽度和精度可以嵌套变量，日期时间对象也能直接按 `strftime` 占位符格式化；需要输出字面量花括号时，把左右花括号各自双写（如 <code v-pre>{{role}}</code>）：
 
 ```python
 from datetime import datetime
@@ -180,13 +193,30 @@ print(f'{3.14159:{width}.{precision}f}')  #    3.142
 
 dt = datetime(2026, 11, 27, 9, 5)
 print(f'{dt:%Y-%m-%d %H:%M}')  # 2026-11-27 09:05
+
+# 双写花括号转义为普通字符，常用于构造要求大模型输出 JSON 的 Prompt
+role = 'assistant'
+print(f'请按 {{"role": "{role}"}} 格式返回')  # 请按 {"role": "assistant"} 格式返回
 ```
 
-需要输出字面量花括号时，在 f-string 里把左右花括号各写两次：
+### 5.4 `f-string` 语法解禁（PEP 701）
+
+在 `Python 3.11` 及更早版本中，`f-string` 的 `{}` 内部既不能复用外层同种引号，也不能出现任何反斜杠 `\` 或 `#` 注释。`Python 3.12+`彻底解除了这三项历史限制：
 
 ```python
-name = 'Ada'
-print(f'{{name}}')  # {name}，不会被当成表达式
+user = {'name': 'Ada', 'tags': ['python', 'ai']}
+
+# 1. 允许在 {} 内直接复用与外层相同的引号
+print(f'用户: {user['name']}')  # 用户: Ada
+
+# 2. 允许在 {} 内使用含反斜杠的转义字符（如直接用 '\n'.join 拼多行列表）
+print(f'标签:\n{'\n'.join(user['tags'])}')
+
+# 3. 允许在多行 f-string 的 {} 表达式内部写 # 行内注释
+summary = f"""统计: {
+    len(user['tags'])  # 标签总数
+} 项"""
+print(summary)  # 统计: 2 项
 ```
 
 ## 6. 旧式格式化

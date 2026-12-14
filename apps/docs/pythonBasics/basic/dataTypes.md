@@ -129,11 +129,74 @@ except UnicodeDecodeError as e:
 print(raw.decode('ascii', errors='replace'))  # 乱码替换，不抛异常
 ```
 
-`bytes` 字面量只能写 ASCII，非 ASCII 字符必须用转义或 `encode()`。`bytearray` 与 `bytes` 类似，但支持原地修改，适合处理二进制缓冲区。文件读写时，文本模式返回 `str`，二进制模式（`'rb'`）返回 `bytes`，选错模式是最常见的编码问题来源。
+`bytes` 字面量只能写 ASCII，非 ASCII 字符必须用转义或 `encode()`。文件读写时，文本模式返回 `str`，二进制模式（`'rb'`）返回 `bytes`，选错模式是最常见的编码问题来源。
+
+### 3.1 十六进制互转与文件头魔数校验：`.hex()` 与 `fromhex()`
+
+排查二进制协议、校验哈希字节或判断用户上传文件的**真实格式**（防止把可执行文件改后缀伪装成 `.pdf` / `.png` 上传到知识库）时，常在 `bytes` 与十六进制字符串之间互转，并用 `startswith` 比对文件头魔数：
+
+```python
+# fromhex 支持空格分隔的十六进制文本，直观构造 PNG 标准 8 字节文件头魔数
+PNG_MAGIC = bytes.fromhex('89 50 4E 47 0D 0A 1A 0A')
+
+uploaded_head = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'
+# 直接按前缀字节判断文件真实类型，比只信文件名后缀 .png 可靠得多
+print(uploaded_head.startswith(PNG_MAGIC))  # True
+# .hex() 把原始字节转成可读十六进制串，支持传入分隔符便于日志阅读
+print(PNG_MAGIC[:4].hex(':'))               # 89:50:4e:47
+```
+
+### 3.2 二进制缓冲与零拷贝视图：`bytes`、`bytearray` 与 `memoryview`
+
+处理语音流（TTS/ASR PCM 音频块）、图片切片或 WebSocket 二进制分包时，标准内置的三种二进制对象分工明确：
+
+[width(18,9,11,29,33)]
+
+| 类型         | 可变 | 可哈希 | 切片 `obj[a:b]` 是否拷贝 | 典型工程定位                                       |
+| :----------- | :--- | :----- | :----------------------- | :------------------------------------------------- |
+| `bytes`      | 否   | 是     | **是**（分配新字节对象） | 只读传输载荷、字典键、签名摘要、`b''.join` 结果。  |
+| `bytearray`  | 是   | 否     | **是**（分配新缓冲区）   | 动态追加字节流、按索引原地改写协议头字节。         |
+| `memoryview` | 视源 | 否     | **否（零拷贝内存窗口）** | 大缓冲区切片解析包头/载荷、向底层 I/O 零拷贝读写。 |
+
+在循环里接收分片时，避免反复写 `buf += chunk` 产生多次内存拷贝，推荐以下两种工程模式：
+
+- **收集后一次拼接**：只追加不原地修改时，把收到的 `bytes` 分片先存入列表，最后用 `b''.join(chunks)` 先统计总长度再一次性分配连续内存：
+
+```python
+chunks: list[bytes] = []
+# 模拟分三次接收网络或音频二进制分片，列表 append 只存对象引用、不拷贝字节
+for part in (b'HTTP/1.1 ', b'200 ', b'OK'):
+    chunks.append(part)
+
+# b''.join 先统计所有分片总字节数，一次性分配连续内存完成拼接
+payload = b''.join(chunks)
+print(payload)  # b'HTTP/1.1 200 OK'
+```
+
+- **原地可变缓冲 + 零拷贝切片视图**：需要边收边改写字节或高频切片拆包时，用 `bytearray` 配合 **`memoryview`**（对可变 `bytearray` 建立的视图甚至支持原地切片覆写，全程不分配临时副本）：
+
+```python
+# bytearray 可原地追加与修改单个字节（单下标元素取值为 0~255 的整数）
+buf = bytearray(b'HTTP')
+buf.extend(b'/1.1 200 OK')
+buf[0] = ord('h')               # 原地改首字节，不分配新缓冲区
+
+# 普通切片 buf[9:15] 会复制新字节；memoryview 切片只建立零拷贝窗口
+with memoryview(buf) as view:
+    status_slice = view[9:15]   # 不拷贝内存，直接映射原 buf 的第 9~15 字节
+    print(status_slice.tobytes())  # b'200 OK'
+    # 通过可写视图直接原地修改底层 bytearray 的区间字节（长度须一致）
+    view[9:12] = b'201'
+
+print(bytes(buf))               # b'hTTP/1.1 201 OK'
+```
+
+> [!WARNING] `memoryview` 锁定大小限制
+> 当某个 `bytearray` 仍被未释放的 `memoryview` 引用时，**不能对 `bytearray` 做 `append` / `extend` 等改变长度的操作**（会抛 `BufferError: Existing exports of data: object cannot be re-sized`），以防底层内存重分配导致视图悬空。用 `with memoryview(buf) as view:` 或显式 `view.release()` 即可及时解除锁定。
 
 ## 4. 可变、不可变与可哈希
 
-可变对象能原地修改，所有指向它的名字都会看到变化；不可变对象一旦创建就不能改，所谓“**修改**”都是新建对象。
+可变对象能原地修改，所有指向它的名字都会看到变化;不可变对象一旦创建就不能改,所谓**修改**都是新建对象。
 
 [width(11,89)]
 

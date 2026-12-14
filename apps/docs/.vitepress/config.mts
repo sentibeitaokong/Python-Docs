@@ -329,26 +329,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               ],
             },
             {
-              text: '面向对象',
-              collapsed: true,
-              items: [
-                {
-                  text: '类与实例',
-                  link: '/pythonBasics/oop/classesAndInstances',
-                },
-                { text: '继承与多态', link: '/pythonBasics/oop/inheritance' },
-                { text: '魔术方法', link: '/pythonBasics/oop/magicMethods' },
-                {
-                  text: '属性管理与描述符',
-                  link: '/pythonBasics/oop/propertiesAndDescriptors',
-                },
-                {
-                  text: '抽象基类与协议',
-                  link: '/pythonBasics/oop/abcAndProtocols',
-                },
-              ],
-            },
-            {
               text: '函数与迭代',
               collapsed: true,
               items: [
@@ -370,7 +350,35 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   text: '上下文管理器',
                   link: '/pythonBasics/functions/contextManagers',
                 },
+                {
+                  text: '协程与异步语法',
+                  link: '/pythonBasics/functions/coroutinesAndAsync',
+                },
               ],
+            },
+            {
+              text: '面向对象',
+              collapsed: true,
+              items: [
+                {
+                  text: '类与实例',
+                  link: '/pythonBasics/oop/classesAndInstances',
+                },
+                { text: '继承与多态', link: '/pythonBasics/oop/inheritance' },
+                { text: '魔术方法', link: '/pythonBasics/oop/magicMethods' },
+                {
+                  text: '属性管理与描述符',
+                  link: '/pythonBasics/oop/propertiesAndDescriptors',
+                },
+                {
+                  text: '抽象基类与协议',
+                  link: '/pythonBasics/oop/abcAndProtocols',
+                },
+              ],
+            },
+            {
+              text: '现代工程目录与规范',
+              link: '/pythonBasics/basic/projectStructure',
             },
           ],
         },
@@ -414,6 +422,10 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   text: '文件名匹配 (glob)',
                   link: '/pythonBasics/standardLibrary/filesAndSystem/glob',
                 },
+                {
+                  text: '归档与流式压缩 (zipfile & gzip)',
+                  link: '/pythonBasics/standardLibrary/filesAndSystem/archiveAndCompression',
+                },
               ],
             },
             {
@@ -441,18 +453,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   link: '/pythonBasics/standardLibrary/textAndData/re',
                 },
                 {
-                  text: '容器扩展 (collections)',
-                  link: '/pythonBasics/standardLibrary/textAndData/collections',
-                },
-                {
-                  text: '迭代器工具 (itertools)',
-                  link: '/pythonBasics/standardLibrary/textAndData/itertools',
-                },
-                {
-                  text: '函数工具 (functools)',
-                  link: '/pythonBasics/standardLibrary/textAndData/functools',
-                },
-                {
                   text: 'URL 解析与请求 (urllib)',
                   link: '/pythonBasics/standardLibrary/textAndData/urllib',
                 },
@@ -463,6 +463,24 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                 {
                   text: '配置文件 (tomllib & configparser)',
                   link: '/pythonBasics/standardLibrary/textAndData/tomllibAndConfigparser',
+                },
+              ],
+            },
+            {
+              text: '容器与函数工具',
+              collapsed: false,
+              items: [
+                {
+                  text: '容器扩展 (collections)',
+                  link: '/pythonBasics/standardLibrary/textAndData/collections',
+                },
+                {
+                  text: '迭代器工具 (itertools)',
+                  link: '/pythonBasics/standardLibrary/textAndData/itertools',
+                },
+                {
+                  text: '函数工具 (functools)',
+                  link: '/pythonBasics/standardLibrary/textAndData/functools',
                 },
               ],
             },
@@ -509,16 +527,20 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   link: '/pythonBasics/standardLibrary/concurrency/threading',
                 },
                 {
+                  text: '多进程与执行器 (multiprocessing)',
+                  link: '/pythonBasics/standardLibrary/concurrency/multiprocessing',
+                },
+                {
                   text: '异步 I/O (asyncio)',
                   link: '/pythonBasics/standardLibrary/concurrency/asyncio',
                 },
                 {
-                  text: '子进程 (subprocess)',
-                  link: '/pythonBasics/standardLibrary/concurrency/subprocess',
+                  text: '异步上下文变量 (contextvars)',
+                  link: '/pythonBasics/standardLibrary/concurrency/contextvars',
                 },
                 {
-                  text: '多进程与执行器 (multiprocessing)',
-                  link: '/pythonBasics/standardLibrary/concurrency/multiprocessing',
+                  text: '子进程 (subprocess)',
+                  link: '/pythonBasics/standardLibrary/concurrency/subprocess',
                 },
               ],
             },
@@ -557,6 +579,10 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   link: '/pythonBasics/standardLibrary/languageTools/typing',
                 },
                 {
+                  text: '运行时自省 (inspect)',
+                  link: '/pythonBasics/standardLibrary/languageTools/inspect',
+                },
+                {
                   text: '复制对象 (copy)',
                   link: '/pythonBasics/standardLibrary/languageTools/copy',
                 },
@@ -567,6 +593,64 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               ],
             },
           ],
+        },
+        {
+          // 对应目录：apps/docs/database/（后续按子目录添加，如 /database/<分类>/<页面>）
+          text: '数据库与存储',
+          collapsed: true,
+          items: [],
+        },
+        {
+          // 对应目录：apps/docs/fastapi/（后续按子目录添加，如 /fastapi/<分类>/<页面>）
+          text: 'FastAPI 后端',
+          collapsed: false,
+          items: [
+            {
+              text: '核心生态与工程基石',
+              collapsed: false,
+              items: [
+                {
+                  text: '数据校验与配置 (Pydantic v2)',
+                  link: '/fastapi/ecosystem/pydantic',
+                },
+                {
+                  text: '异步 HTTP 客户端 (HTTPX)',
+                  link: '/fastapi/ecosystem/httpx',
+                },
+                {
+                  text: '现代测试与异步单测 (Pytest)',
+                  link: '/fastapi/ecosystem/pytest',
+                },
+                {
+                  text: '结构化日志与链路追踪 (Loguru & Structlog)',
+                  link: '/fastapi/ecosystem/loggingAndTracing',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          // 对应目录：apps/docs/aiEngineering/（后续按子目录添加，如 /aiEngineering/<分类>/<页面>）
+          text: 'AI 应用工程',
+          collapsed: false,
+          items: [
+            {
+              text: '调用基础与可靠性',
+              collapsed: false,
+              items: [
+                {
+                  text: '接口重试与容错 (Tenacity)',
+                  link: '/aiEngineering/foundation/tenacity',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          // 对应目录：apps/docs/fullstackPractice/（后续按子目录添加，如 /fullstackPractice/<分类>/<页面>）
+          text: 'AI 全栈实战',
+          collapsed: true,
+          items: [],
         },
       ],
     },

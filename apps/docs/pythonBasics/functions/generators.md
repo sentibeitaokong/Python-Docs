@@ -202,9 +202,13 @@ print(list(pipeline))  # [2, 6, 12]
 
 管道是“**拉**”模型：最下游的 `next()` 触发上游逐级推进。它的优点是内存平稳、阶段可复用；代价是异常会在消费时才暴露，栈追踪里会看到多层生成器，定位问题时需要顺着管道往上游找。
 
-## 6. contextmanager 与异步生成器
+## 6. 生成器的两个延伸方向
 
-`contextlib.contextmanager` 把生成器变成上下文管理器：`yield` 之前是进入逻辑，`yield` 之后是退出逻辑，`try/finally` 保证异常时也能清理。完整的 `with` 协议见 [上下文管理器](/pythonBasics/functions/contextManagers)。
+生成器的核心机制是“**函数执行到 `yield` 暂停保留现场，稍后再从断点恢复**”。除了产出惰性数据序列，这一能力在 Python 中还直接衍生出另外两块核心语法与工具：
+
+### 6.1 划分资源进入与清理：`@contextmanager`
+
+`contextlib.contextmanager` 利用单次 `yield` 把函数一分为二：`yield` 之前对应 `with` 的进入逻辑，`yield` 之后（放在 `finally` 中）对应离开清理逻辑。完整的 `with` 协议与异常传播规则见下一篇 [上下文管理器](/pythonBasics/functions/contextManagers)。
 
 ```python
 from contextlib import contextmanager
@@ -222,14 +226,16 @@ with timer('累加'):
     sum(range(100_000))
 ```
 
-`async def` 加 `yield` 得到异步生成器，它实现异步迭代协议，只能用 `async for` 消费，并且内部可以 `await`：
+### 6.2 在异步协程中流式产出：异步生成器
+
+当每次产出下一个元素前需要 `await` 异步网络 I/O（例如逐块读取大模型 SSE 流式响应）时，把 `async def` 与 `yield` 结合就得到了**异步生成器**，消费时改用 `async for`。关于普通函数、生成器、协程函数与异步生成器的四象限完整对比及 `async/await` 语法边界，详见 [协程与异步语法](/pythonBasics/functions/coroutinesAndAsync)。
 
 ```python
 import asyncio
 
 async def ticker(n):
     for i in range(n):
-        await asyncio.sleep(0)
+        await asyncio.sleep(0)  # 等待期间让出事件循环，不阻塞其他并发任务
         yield i
 
 async def main():
@@ -238,8 +244,6 @@ async def main():
 
 asyncio.run(main())
 ```
-
-异步生成器不能放进普通的 `for`，也不能直接 `list()`；需要收集时用 `[value async for value in agen]`。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 

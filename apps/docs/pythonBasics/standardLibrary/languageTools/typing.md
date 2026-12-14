@@ -128,6 +128,28 @@ user: UserDict = {'name': '张三', 'port': 8080}
 print(MAX_RETRIES, Client.default_host, user)
 ```
 
+### 2.6 类型别名 `type` 与多签名重载 `@overload`
+
+```python
+from typing import Literal, overload
+
+# Python 3.12+ 用 type 声明类型别名，原生支持泛型参数与自身递归引用
+type JSONValue = dict[str,JSONValue] | list[JSONValue] | str | int | float | bool | None
+
+# @overload 分支只给 IDE 推导“不同入参对应不同返回类型”，最后紧跟不带装饰器的真实现
+@overload
+def parse(raw: str, *, binary: Literal[False] = False) -> str: ...
+@overload
+def parse(raw: str, *, binary: Literal[True]) -> bytes: ...
+def parse(raw: str, *, binary: bool = False) -> str | bytes:
+    return raw.encode('utf-8') if binary else raw
+
+data: JSONValue = {'stream': True}
+print(parse('ok', binary=True), data['stream'])  # b'ok' True
+```
+
+复杂联合类型用 `type` 起别名能显著简化函数签名。业务代码很少自己写 `@overload`，但阅读 FastAPI、HTTPX、OpenAI SDK 源码时随处可见——记住“**前面带 `@overload` 的只声明类型映射，最后一个才是运行时执行的函数体**”即可。
+
 ## 3. 高频应用场景
 
 ### 3.1 描述 JSON 配置
@@ -204,6 +226,9 @@ pyright app.py
 | `Final`                       | 禁止重赋值/覆写  | 仅静态检查生效，运行时不阻止修改。   |
 | `ClassVar[T]`                 | 标记类属性       | 与实例属性区分，`dataclass` 会跳过。 |
 | `NoReturn`                    | 永不正常返回     | 适用于总是抛异常或退出的函数。       |
+| `type Name[T] = ...`          | 类型别名语句     | 3.12+ 语法，原生支持泛型与递归引用。 |
+| `@overload`                   | 多签名类型重载   | 后面必须紧跟一个不带装饰器的真实现。 |
+| `Self`                        | 返回当前类实例   | 3.11+，链式调用或工厂方法子类友好。  |
 | `get_type_hints(obj)`         | 读取解析后的注解 | 比直接读 `__annotations__` 更可靠。  |
 
 ## 5. 总结

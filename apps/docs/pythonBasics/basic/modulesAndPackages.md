@@ -7,7 +7,7 @@ outline: [2, 3]
 一个 `.py` 文件就是一个模块，一个带 `__init__.py` 的目录就是一个包。`import` 把代码拆成可复用的命名空间，也带来了搜索路径、相对导入、循环导入这些工程问题。
 
 > [!TIP] 相关阅读
-> 模块里的顶层代码与名字绑定见 [语法与变量](/pythonBasics/basic/syntaxAndVariables)；导入失败会抛异常，见 [异常处理](/pythonBasics/basic/exceptions)；包内的类与命名空间见 [类与实例](/pythonBasics/oop/classesAndInstances)。
+> 模块里的顶层代码与名字绑定见 [语法与变量](/pythonBasics/basic/syntaxAndVariables);导入失败会抛异常，见 [异常处理](/pythonBasics/basic/exceptions);包内的类与命名空间见 [类与实例](/pythonBasics/oop/classesAndInstances);企业级 `src` 目录分层、`pyproject.toml` 与容器化构建规范见 [Python 现代工程目录与规范](/pythonBasics/basic/projectStructure)。
 
 ## 1. 模块与 import 的几种写法
 
@@ -236,274 +236,9 @@ def _round(amount: int) -> int:  # 单下划线：内部使用
 
 单下划线前缀是“**别在外部依赖我**”的约定，星号导入会跳过它；但它仍然可以被显式导入。双下划线在**类**里触发名称改写（name mangling）：`self.__x` 实际存为 `self._ClassName__x`，目的是避免子类意外覆盖，不是访问控制，包的 `__init__.py` 里也常写 `__all__`，把子模块的公开名字收拢成稳定入口，这样调用方不必知道内部文件结构。
 
-## 6. 工程结构、打包与依赖管理
+## 6. 常见问题 (FAQ) 与 避坑指南
 
-企业级项目的要求不只是“**本地能跑**”：它还要能被安装、被测试、被复现、被发布，并且让新成员一眼看清模块边界。现代 Python 项目通常把**目录结构、依赖声明、工具配置**集中到 `pyproject.toml` 和一个锁文件里。
-
-### 6.1 标准目录结构
-
-推荐 `src` 布局：源码放在 `src/` 下，测试、脚本和配置在仓库根目录分开管理。
-
-```tree
-myproject/
-├── pyproject.toml          # 项目元数据、依赖、工具配置
-├── uv.lock                 # 锁定完整依赖树，提交到版本库
-├── .python-version         # 固定解释器版本
-├── .env.example            # 环境变量示例，不含真实密钥
-├── README.md
-├── src/
-│   └── mypkg/
-│       ├── __init__.py
-│       ├── domain/         # 实体、值对象、领域接口
-│       ├── application/    # 用例编排
-│       ├── infrastructure/ # 数据库、HTTP、消息等适配器
-│       └── interfaces/     # API、CLI、消费者等入口
-├── tests/
-│   ├── unit/
-│   └── integration/
-├── scripts/                # 迁移、运维等一次性脚本
-└── docs/
-```
-
-`src` 布局的关键好处是“**未安装就无法从仓库根目录误导入**”：测试和 CI 跑的是“**安装后的包**”，与用户环境一致。`tests/` 按 `src` 的结构镜像，例如 `tests/unit/domain/test_order.py` 对应 `src/mypkg/domain/order.py`。
-
-> [!TIP]
-> 目录既可以按业务能力划分（`billing/`、`catalog/`），也可以按技术分层；大型项目通常先按业务模块切分，再在每个模块内部横向分层，避免出现一个什么都往里塞的 `utils/`。
-
-### 6.2 分层与依赖方向
-
-企业项目最常见的分层是「领域 → 应用 → 基础设施/接口」，依赖只能从外向内：
-
-[width(19,38,43)]
-
-| 层               | 职责                               | 依赖规则                               |
-| :--------------- | :--------------------------------- | :------------------------------------- |
-| `domain`         | 实体、值对象、领域服务、仓储接口   | 纯 Python，不依赖框架、数据库和网络    |
-| `application`    | 用例编排、事务边界、权限检查       | 依赖 `domain`，通过接口调用外部能力    |
-| `infrastructure` | 数据库、HTTP、消息队列、缓存适配器 | 实现 `domain`/`application` 定义的端口 |
-| `interfaces`     | FastAPI、CLI、消费者、定时任务     | 负责组装依赖，调用 `application`       |
-
-核心规则是“**内层不导入外层**”：`domain` 不应该 `import sqlalchemy`，`application` 不应该直接连数据库。数据库细节通过 Protocol（端口）注入，换实现时不影响业务代码：
-
-:::code-group
-
-```py [domain/ports.py]
-from typing import Protocol
-
-from .order import Order
-
-
-class OrderRepository(Protocol):
-    def save(self, order: Order) -> None: ...
-    def get(self, order_id: str) -> Order | None: ...
-```
-
-```py [infrastructure/sql_repo.py]
-class SqlOrderRepository:
-    def __init__(self, session):
-        self.session = session
-
-    def save(self, order):
-        self.session.add(order)
-        self.session.commit()
-
-    def get(self, order_id):
-        return self.session.get(OrderModel, order_id)
-```
-
-:::
-
-### 6.3 `pyproject.toml`：单一事实来源
-
-构建后端、项目元数据、依赖、入口点和工具配置都写在 `pyproject.toml`，不再维护 `setup.py`、`setup.cfg`、`.flake8` 等多套配置：
-
-:::code-group
-
-```toml [pyproject.toml]
-[build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
-
-[project]
-name = "mypkg"
-version = "0.1.0"
-description = "订单服务示例"
-readme = "README.md"
-requires-python = ">=3.12"
-dependencies = [
-  "pydantic>=2.9",
-  "pydantic-settings>=2.6",
-  "structlog>=24.4",
-]
-
-[project.optional-dependencies]
-postgres = ["psycopg[binary]>=3.2"]
-
-[dependency-groups]
-dev = [
-  "pytest>=8.3",
-  "pytest-cov>=6.0",
-  "ruff>=0.8",
-  "mypy>=1.13",
-  "pre-commit>=4.0",
-]
-
-[project.scripts]
-mypkg = "mypkg.interfaces.cli:main"
-
-[tool.ruff]
-line-length = 88
-target-version = "py312"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
-
-[tool.mypy]
-strict = true
-files = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-q --cov=mypkg --cov-report=term-missing"
-```
-
-:::
-
-### 6.4 依赖与可复现环境
-
-现代项目用锁文件保证“**本地能跑、CI 能跑、生产也能跑**”。以 `uv` 为例，它同时管理解释器、虚拟环境、依赖和锁文件：
-
-```bash
-uv python install 3.12
-uv init --package mypkg
-uv add pydantic pydantic-settings structlog
-uv add --dev pytest pytest-cov ruff mypy pre-commit
-
-uv sync --frozen      # 严格按 uv.lock 安装
-uv run pytest         # 在项目环境里执行命令
-uv run ruff check .
-```
-
-> [!IMPORTANT]
-> `uv.lock` 要提交到版本库；CI 用 `uv sync --locked` 确保锁文件与依赖声明一致（不一致直接失败），Docker 构建可用 `uv sync --frozen` 严格按锁文件安装。`.venv/` 不提交，团队成员和 CI 各自生成。
-
-### 6.5 质量工具与 CI
-
-企业项目通常把检查自动化，不依赖人工记忆：
-
-- **ruff**：lint + format，覆盖风格、导入排序、常见错误和现代化改写。
-- **mypy / pyright**：静态类型检查，公开 API 必须有注解。
-- **pytest + coverage**：单元测试与集成测试分开，CI 里跑覆盖率。
-- **pre-commit**：提交前自动跑 ruff、格式化和敏感信息扫描。
-- **CI**：每次 push/PR 都跑同一套命令，避免“**本地过了、CI 挂了**”。
-
-```yaml
-name: ci
-
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy
-      - run: uv run pytest
-```
-
-### 6.6 配置与密钥：12-Factor
-
-配置从环境变量读取，代码里只保留默认值和类型声明。`pydantic-settings` 可以在启动时完成解析和校验，缺关键配置直接失败：
-
-:::code-group
-
-```py [mypkg/config.py]
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file='.env',
-        env_prefix='APP_',
-        extra='ignore',
-    )
-
-    database_url: str
-    redis_url: str = 'redis://localhost:6379/0'
-    debug: bool = False
-
-
-settings = Settings()
-```
-
-:::
-
-### 6.7 日志与可观测性
-
-日志面向机器解析：生产环境输出 JSON，带时间、级别、请求 ID/trace ID 和关键业务字段。`structlog` 能统一本地可读输出和生产 JSON：
-
-```py
-import structlog
-
-log = structlog.get_logger()
-
-log.info('order.created', order_id=order.id, amount_cents=order.amount_cents)
-```
-
-### 6.8 打包、发布与部署
-
-发布前确认版本号、变更日志和入口点。`uv build` 生成 wheel 和 sdist，`uv publish` 发布到私有源或 PyPI；库项目先发 TestPyPI 验证，再发正式源。版本遵循语义化版本：不兼容变更升主版本，新增能力升次版本，修复升补丁版本，服务类项目通常打包成镜像。多阶段构建 + 非 root 用户 + 锁文件安装是最小要求：
-
-```dockerfile
-FROM python:3.12-slim AS builder
-
-WORKDIR /app
-COPY pyproject.toml uv.lock README.md ./
-RUN pip install --no-cache-dir uv \
- && uv sync --frozen --no-dev --no-install-project
-
-COPY src ./src
-RUN uv sync --frozen --no-dev --no-editable
-
-FROM python:3.12-slim AS runtime
-
-WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-COPY --from=builder /app/.venv /app/.venv
-RUN useradd -m app \
- && chown -R app /app
-
-USER app
-CMD ["/app/.venv/bin/mypkg"]
-```
-
-包内自带模板、词表或默认配置时，用 `importlib.resources` 读取，不要用 `__file__` 拼路径：
-
-```py
-from importlib.resources import files
-
-text = (files('mypkg') / 'templates' / 'mail.txt').read_text(encoding='utf-8')
-```
-
-需要真实文件系统路径时用 `as_file()` 包一层；安装成 wheel 或 zip 后也能正常定位资源。
-
-多个服务或库放在同一个仓库时，用 workspace 共享一个锁文件（以 uv 为例）：
-
-```toml
-[tool.uv.workspace]
-members = ["packages/*", "services/*"]
-```
-
-内部包之间通过`[tool.uv.sources]`声明`workspace = true`，避免在仓库里复制版本号或写相对路径依赖。
-
-## 7. 常见问题 (FAQ) 与 避坑指南
-
-### 7.1 `from module import name` 之后，为什么修改 `module.name` 不影响已导入的 `name`？
+### 6.1 `from module import name` 之后，为什么修改 `module.name` 不影响已导入的 `name`？
 
 `from ... import` 是把模块里的名字复制到当前命名空间，两边各自绑定；之后模块里重新赋值只改变模块自己的名字。需要跟随变化就 `import module` 再用 `module.name` 访问。
 
@@ -515,7 +250,7 @@ math.sqrt = lambda x: -1
 print(sqrt(4))  # 2.0，导入时已经绑定了原函数
 ```
 
-### 7.2 为什么直接运行包里的文件会报 `attempted relative import with no known parent package`？
+### 6.2 为什么直接运行包里的文件会报 `attempted relative import with no known parent package`？
 
 相对导入依赖 `__package__`，直接 `python pkg/module.py` 时该文件是 `__main__`，没有包上下文。要么从项目根目录用 `python -m pkg.module`，要么在入口文件里改用绝对导入。
 
@@ -524,7 +259,7 @@ python -m shop.cli    # 有包上下文，相对导入可用
 python shop/cli.py    # 没有包上下文，相对导入报错
 ```
 
-### 7.3 一个模块为什么会被执行两次？
+### 6.3 一个模块为什么会被执行两次？
 
 同一个文件既作为脚本运行（`__name__ == '__main__'`）又被别的模块以模块名导入时，会在 `sys.modules` 里存在两份，模块级代码执行两次。把副作用放进 `if __name__ == '__main__':`，运行方式统一用 `python -m`。
 
@@ -537,7 +272,7 @@ if __name__ == '__main__':
 
 :::
 
-### 7.4 `__all__` 能阻止外部访问私有名字吗？
+### 6.4 `__all__` 能阻止外部访问私有名字吗？
 
 不能。`__all__` 只控制 `from module import *` 时导出哪些名字；单下划线 `_name` 是约定，双下划线会触发名称改写，但它们都不是访问控制。真正的隔离靠模块和包的边界。
 

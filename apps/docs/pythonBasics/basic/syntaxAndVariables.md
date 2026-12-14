@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 语法与变量 (Syntax and Variables)
 
-Python 用缩进划分代码块，用名字绑定对象而不是把值装进盒子；它解释执行、动态类型，但类型检查很严格。
+Python 用缩进划分代码块，用名字绑定对象而不是把值装进盒子;它解释执行、动态类型，但类型检查很严格。
 
 > [!TIP] 相关阅读
 > 变量的值有不同类型，见 [数据类型](/pythonBasics/basic/dataTypes)；赋值之后要用运算符和分支循环，见 [运算符与流程控制](/pythonBasics/basic/operatorsAndControlFlow)；字符串格式化见 [字符串](/pythonBasics/basic/strings)；代码拆成多个文件后见 [模块与包](/pythonBasics/basic/modulesAndPackages)。
@@ -212,6 +212,9 @@ print('错误：参数缺失', file=sys.stderr)  # 输出到标准错误
 
 f-string 的完整格式说明符（宽度、对齐、千分位等）在 [字符串](/pythonBasics/basic/strings) 页展开。
 
+> [!TIP] 文件读写去哪看？
+> 本节仅介绍控制台标准输入输出。若需要读写磁盘文件（内置 `open()` 的打开模式、编码控制与大文件逐行流式读取），见 [文件流与内存流 (io)](/pythonBasics/standardLibrary/filesAndSystem/io)；跨平台路径拼接与小文件快捷读写见 [路径处理 (pathlib)](/pythonBasics/standardLibrary/filesAndSystem/pathlib)。
+
 ## 6. 语句组织：分号、续行与 del
 
 Python 允许用分号把多条简单语句写在一行，但 PEP 8 明确不建议：
@@ -252,6 +255,35 @@ from typing import Final
 
 MAX_RETRIES: Final = 3  # 约定 + 静态检查，运行时仍可改
 ```
+
+### 6.2 引用计数与垃圾回收 (GC)
+
+CPython 采用“**引用计数为主、分代循环回收为辅**”的双层内存管理机制：
+
+[width(24,38,38)]
+
+| 机制            | 触发时机                         | 解决什么问题与局限                                   |
+| :-------------- | :------------------------------- | :--------------------------------------------------- |
+| **引用计数**    | 对象引用数归 `0` 的瞬间立即释放  | 实时性好、内存波动平缓；但无法释放互相引用的对象环。 |
+| **分代循环 GC** | 分配与释放差值达到阈值时分代扫描 | 专门找出并回收“与外界断开连接、但彼此互指”的孤岛环。 |
+
+```python
+import gc
+
+class Node:
+    def __init__(self) -> None:
+        self.peer: Node | None = None
+
+a, b = Node(), Node()
+# 两个节点互相持有引用，引用计数各自至少为 1
+a.peer, b.peer = b, a
+# 删掉外部名字后，它们对程序已不可达，但引用计数仍不为 0
+del a, b
+# gc.collect() 主动触发一次循环垃圾回收，返回本次清理的不可达对象数
+print(gc.collect() >= 2)  # True
+```
+
+在 FastAPI 等长期运行的后端服务中，最常见的内存暴涨并非解释器没回收，而是**全局可达引用未断开**（例如往模块级 `dict`/`list` 里持续塞数据却不淘汰，或给参数组合无限的函数加了 `@lru_cache(maxsize=None)`）。只要对象仍挂在全局变量或长生命周期闭包上，GC 就绝不会回收它——缓存务必设容量上限或过期时间。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
