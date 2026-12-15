@@ -13,7 +13,7 @@
 用法：
   python3 -I .claude/skills/docs-check/scripts/check-example-outputs.py
   python3 -I .claude/skills/docs-check/scripts/check-example-outputs.py \\
-      'apps/docs/pythonBasics/standardLibrary/**/*.md'
+      'apps/docs/standardLibrary/**/*.md'
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ def matches(want: str, got: str) -> bool:
 def main(argv: list[str]) -> int:
     root = repo_root()
     patterns = argv or [
-        str(root / "apps/docs/pythonBasics/standardLibrary/**/*.md")
+        str(root / "apps/docs/standardLibrary/**/*.md")
     ]
     files: list[str] = []
     for pattern in patterns:

@@ -7,7 +7,7 @@ outline: [2, 3]
 `HTTPX` 是现代 Python 的事实标准 HTTP 客户端：它保持了与经典 `requests` 几乎一致的直观 API，同时原生支持 **`async/await` 异步请求、连接池复用、HTTP/2、细粒度超时以及流式响应读取**。在 FastAPI 异步后端、大模型 SSE 流式转发以及 ASGI 接口自动化测试中，它是完全替代 `urllib.request` 和同步 `requests` 的首选工具。
 
 > [!TIP] 相关阅读
-> 协程调度、并发限流与超时见 [异步 I/O (asyncio)](/pythonBasics/standardLibrary/concurrency/asyncio)；URL 编码与拆解搭配见 [URL 解析 (urllib)](/pythonBasics/standardLibrary/textAndData/urllib)；响应体强类型校验见 [数据校验与配置 (Pydantic v2)](/fastapi/ecosystem/pydantic)；网络抖动自动重试见 [接口重试与容错 (Tenacity)](/aiEngineering/foundation/tenacity)。
+> 协程调度、并发限流与超时见 [异步 I/O (asyncio)](/standardLibrary/concurrency/asyncio)；URL 编码与拆解搭配见 [URL 解析 (urllib)](/standardLibrary/textAndData/urllib)；响应体强类型校验见 [数据校验与配置 (Pydantic v2)](/fastapi/ecosystem/pydantic)；网络抖动自动重试见 [接口重试与容错 (Tenacity)](/aiEngineering/foundation/tenacity)。
 
 ## 1. 模块概览
 

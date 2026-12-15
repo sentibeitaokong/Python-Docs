@@ -2,7 +2,7 @@
 
 这是一份按主题整理的 Python学习文档。内容不追求覆盖语言的全部细节，而是把日常开发最常打交道的语法、容器、对象模型和迭代机制讲清楚：每个结论尽量配可运行的代码，每个选择尽量说明取舍。
 
-站点按模块组织，当前上线的是 **Python 基础语法** 与 **Python 标准库** 两个部分，入口见 [语法与变量](/pythonBasics/basic/syntaxAndVariables) 和 [标准库总览](/pythonBasics/standardLibrary/)。Web 框架、数据库、工程实践等内容会作为后续模块加入。
+站点按模块组织，当前上线的是 **Python 基础语法** 与 **Python 标准库** 两个部分，入口见 [语法与变量](/pythonBasics/basic/syntaxAndVariables) 和 [标准库总览](/standardLibrary/)。Web 框架、数据库、工程实践等内容会作为后续模块加入。
 
 ## 1. 推荐阅读顺序
 
@@ -16,7 +16,7 @@
 | 第二步 | 数据结构   | [列表](/pythonBasics/dataStructures/list)            | 知道什么时候用 list / tuple / dict / set。     |
 | 第三步 | 函数与迭代 | [函数基础](/pythonBasics/functions/functionBasics)   | 写出可复用、可组合、惰性求值的代码与装饰器。   |
 | 第四步 | 面向对象   | [类与实例](/pythonBasics/oop/classesAndInstances)    | 会用类组织状态与行为，理解 Python 的对象协议。 |
-| 第五步 | 标准库     | [标准库总览](/pythonBasics/standardLibrary/)         | 用官方工具箱解决文件、数据、时间与并发问题。   |
+| 第五步 | 标准库     | [标准库总览](/standardLibrary/)                      | 用官方工具箱解决文件、数据、时间与并发问题。   |
 
 > [!TIP] 学习方式建议
 > 第一遍通读时不必记住所有 API，重点记住“**什么场景该选什么**”。需要查具体方法时，回到对应页面看表格即可。
@@ -72,18 +72,18 @@ Python 的面向对象建立在函数与装饰器之上：属性查找、描述�
 
 标准库是随解释器安装的零依赖工具箱。这一部分先给总览，再按文件、数据、时间、并发、日志等主题逐个模块拆解。
 
-- [标准库总览](/pythonBasics/standardLibrary/)：标准库的边界、分类、探索方式与选型建议。
-- [os](/pythonBasics/standardLibrary/filesAndSystem/os)：环境变量、工作目录、目录遍历与 `os.path`。
-- [sys](/pythonBasics/standardLibrary/filesAndSystem/sys)：命令行参数、模块路径、解释器信息与标准流。
-- [pathlib](/pythonBasics/standardLibrary/filesAndSystem/pathlib)：面向对象的路径拼接、读写与遍历。
-- [shutil](/pythonBasics/standardLibrary/filesAndSystem/shutil) / [tempfile](/pythonBasics/standardLibrary/filesAndSystem/tempfile) / [io](/pythonBasics/standardLibrary/filesAndSystem/io) / [glob](/pythonBasics/standardLibrary/filesAndSystem/glob) / [zipfile & gzip](/pythonBasics/standardLibrary/filesAndSystem/archiveAndCompression)：复制移动、临时目录、文件与内存流、通配符匹配、归档与流式压缩。
-- [json](/pythonBasics/standardLibrary/textAndData/json) / [csv](/pythonBasics/standardLibrary/textAndData/csv) / [pickle](/pythonBasics/standardLibrary/textAndData/pickle) / [base64](/pythonBasics/standardLibrary/textAndData/base64) / [tomllib & configparser](/pythonBasics/standardLibrary/textAndData/tomllibAndConfigparser)：JSON、表格、Python 对象序列化、Base64 编码与配置文件读写。
-- [re](/pythonBasics/standardLibrary/textAndData/re) / [urllib](/pythonBasics/standardLibrary/textAndData/urllib) / [sqlite3](/pythonBasics/standardLibrary/textAndData/sqlite3)：正则匹配、URL 解析与嵌入式数据库。
-- [collections](/pythonBasics/standardLibrary/textAndData/collections) / [itertools](/pythonBasics/standardLibrary/textAndData/itertools) / [functools](/pythonBasics/standardLibrary/textAndData/functools)：容器扩展、迭代器与高阶函数工具。
-- [datetime](/pythonBasics/standardLibrary/timeAndMath/datetime) / [time](/pythonBasics/standardLibrary/timeAndMath/time) / [math](/pythonBasics/standardLibrary/timeAndMath/math) / [decimal](/pythonBasics/standardLibrary/timeAndMath/decimal) / [random](/pythonBasics/standardLibrary/timeAndMath/random) / [uuid & secrets](/pythonBasics/standardLibrary/timeAndMath/uuidAndSecrets) / [hashlib](/pythonBasics/standardLibrary/timeAndMath/hashlib)：日期时间与计时、数值、精确小数、随机、唯一标识与摘要。
-- [threading](/pythonBasics/standardLibrary/concurrency/threading) / [multiprocessing](/pythonBasics/standardLibrary/concurrency/multiprocessing) / [asyncio](/pythonBasics/standardLibrary/concurrency/asyncio) / [contextvars](/pythonBasics/standardLibrary/concurrency/contextvars) / [subprocess](/pythonBasics/standardLibrary/concurrency/subprocess)：线程、多进程、异步 I/O、协程上下文变量与子进程。
-- [logging](/pythonBasics/standardLibrary/loggingAndCli/logging) / [argparse](/pythonBasics/standardLibrary/loggingAndCli/argparse)：日志与命令行。
-- [contextlib](/pythonBasics/standardLibrary/languageTools/contextlib) / [dataclasses](/pythonBasics/standardLibrary/languageTools/dataclasses) / [enum](/pythonBasics/standardLibrary/languageTools/enum) / [typing](/pythonBasics/standardLibrary/languageTools/typing) / [inspect](/pythonBasics/standardLibrary/languageTools/inspect) / [copy](/pythonBasics/standardLibrary/languageTools/copy) / [unittest](/pythonBasics/standardLibrary/languageTools/unittest)：语言工具、运行时签名自省与单元测试。
+- [标准库总览](/standardLibrary/)：标准库的边界、分类、探索方式与选型建议。
+- [os](/standardLibrary/filesAndSystem/os)：环境变量、工作目录、目录遍历与 `os.path`。
+- [sys](/standardLibrary/filesAndSystem/sys)：命令行参数、模块路径、解释器信息与标准流。
+- [pathlib](/standardLibrary/filesAndSystem/pathlib)：面向对象的路径拼接、读写与遍历。
+- [shutil](/standardLibrary/filesAndSystem/shutil) / [tempfile](/standardLibrary/filesAndSystem/tempfile) / [io](/standardLibrary/filesAndSystem/io) / [glob](/standardLibrary/filesAndSystem/glob) / [zipfile & gzip](/standardLibrary/filesAndSystem/archiveAndCompression)：复制移动、临时目录、文件与内存流、通配符匹配、归档与流式压缩。
+- [json](/standardLibrary/textAndData/json) / [csv](/standardLibrary/textAndData/csv) / [pickle](/standardLibrary/textAndData/pickle) / [base64](/standardLibrary/textAndData/base64) / [tomllib & configparser](/standardLibrary/textAndData/tomllibAndConfigparser)：JSON、表格、Python 对象序列化、Base64 编码与配置文件读写。
+- [re](/standardLibrary/textAndData/re) / [urllib](/standardLibrary/textAndData/urllib) / [sqlite3](/standardLibrary/textAndData/sqlite3)：正则匹配、URL 解析与嵌入式数据库。
+- [collections](/standardLibrary/textAndData/collections) / [itertools](/standardLibrary/textAndData/itertools) / [functools](/standardLibrary/textAndData/functools)：容器扩展、迭代器与高阶函数工具。
+- [datetime](/standardLibrary/timeAndMath/datetime) / [time](/standardLibrary/timeAndMath/time) / [math](/standardLibrary/timeAndMath/math) / [decimal](/standardLibrary/timeAndMath/decimal) / [random](/standardLibrary/timeAndMath/random) / [uuid & secrets](/standardLibrary/timeAndMath/uuidAndSecrets) / [hashlib](/standardLibrary/timeAndMath/hashlib)：日期时间与计时、数值、精确小数、随机、唯一标识与摘要。
+- [threading](/standardLibrary/concurrency/threading) / [multiprocessing](/standardLibrary/concurrency/multiprocessing) / [asyncio](/standardLibrary/concurrency/asyncio) / [contextvars](/standardLibrary/concurrency/contextvars) / [subprocess](/standardLibrary/concurrency/subprocess)：线程、多进程、异步 I/O、协程上下文变量与子进程。
+- [logging](/standardLibrary/loggingAndCli/logging) / [argparse](/standardLibrary/loggingAndCli/argparse)：日志与命令行。
+- [contextlib](/standardLibrary/languageTools/contextlib) / [dataclasses](/standardLibrary/languageTools/dataclasses) / [enum](/standardLibrary/languageTools/enum) / [typing](/standardLibrary/languageTools/typing) / [inspect](/standardLibrary/languageTools/inspect) / [copy](/standardLibrary/languageTools/copy) / [unittest](/standardLibrary/languageTools/unittest)：语言工具、运行时签名自省与单元测试。
 
 ### 2.6 FastAPI 后端与核心生态
 
@@ -108,18 +108,18 @@ Python 的面向对象建立在函数与装饰器之上：属性查找、描述�
 apps/docs
 ├── index.md                      # 首页（layout: home）
 ├── intro.md                      # 本页
-├── pythonBasics/                 # 模块：Python 基础语法与标准库
-│   ├── basic/                    # 分类：语言基础（含虚拟环境）
+├── pythonBasics/                 # 模块：Python 基础语法
+│   ├── basic/                    # 分类：语言基础（含虚拟环境、工程规范）
 │   ├── dataStructures/           # 分类：数据结构
 │   ├── oop/                      # 分类：面向对象
-│   ├── functions/                # 分类：函数与迭代
-│   └── standardLibrary/          # Python 标准库
-│       ├── filesAndSystem/       # 文件与系统
-│       ├── textAndData/          # 文本与数据
-│       ├── timeAndMath/          # 时间与数学
-│       ├── concurrency/          # 并发与进程
-│       ├── loggingAndCli/        # 日志与命令行
-│       └── languageTools/        # 语言工具
+│   └── functions/                # 分类：函数与迭代
+├── standardLibrary/              # 模块：Python 标准库
+│   ├── filesAndSystem/           # 分类：文件与系统
+│   ├── textAndData/              # 分类：文本与数据、容器与函数工具
+│   ├── timeAndMath/              # 分类：时间与数学
+│   ├── concurrency/              # 分类：并发与进程
+│   ├── loggingAndCli/            # 分类：日志与命令行
+│   └── languageTools/            # 分类：语言工具
 ├── database/                     # 模块：数据库与向量存储
 ├── fastapi/                      # 模块：FastAPI 现代异步后端
 │   └── ecosystem/                # 分类：核心生态与工程基石

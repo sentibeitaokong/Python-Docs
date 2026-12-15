@@ -213,7 +213,7 @@ print('错误：参数缺失', file=sys.stderr)  # 输出到标准错误
 f-string 的完整格式说明符（宽度、对齐、千分位等）在 [字符串](/pythonBasics/basic/strings) 页展开。
 
 > [!TIP] 文件读写去哪看？
-> 本节仅介绍控制台标准输入输出。若需要读写磁盘文件（内置 `open()` 的打开模式、编码控制与大文件逐行流式读取），见 [文件流与内存流 (io)](/pythonBasics/standardLibrary/filesAndSystem/io)；跨平台路径拼接与小文件快捷读写见 [路径处理 (pathlib)](/pythonBasics/standardLibrary/filesAndSystem/pathlib)。
+> 本节仅介绍控制台标准输入输出。若需要读写磁盘文件（内置 `open()` 的打开模式、编码控制与大文件逐行流式读取），见 [文件流与内存流 (io)](/standardLibrary/filesAndSystem/io)；跨平台路径拼接与小文件快捷读写见 [路径处理 (pathlib)](/standardLibrary/filesAndSystem/pathlib)。
 
 ## 6. 语句组织：分号、续行与 del
 

@@ -7,7 +7,7 @@ outline: [2, 3]
 企业级项目的要求不只是“**本地脚本能跑**”：它还要能被安装、被测试、被复现、被容器化部署，并且让团队成员一眼看清模块职责与依赖边界。现代 Python 工程围绕 **`src` 目录布局、向内单向分层、`pyproject.toml` 单一事实来源与 `uv` 锁文件** 构建标准化工程骨架。
 
 > [!TIP] 相关阅读
-> 包与导入路径机制见 [模块与包](/pythonBasics/basic/modulesAndPackages)；`uv` 与虚拟环境管理见 [虚拟环境](/pythonBasics/basic/virtualEnvironments)；分层架构中的结构化接口契约见 [抽象基类与协议](/pythonBasics/oop/abcAndProtocols)；配置与结构化日志的深入实战分别见 [数据校验与配置 (Pydantic v2)](/fastapi/ecosystem/pydantic) 和 [结构化日志与链路追踪](/fastapi/ecosystem/loggingAndTracing)。
+> 包与导入路径机制见 [模块与包](/pythonBasics/basic/modulesAndPackages)；`uv` 与虚拟环境管理见 [虚拟环境](/pythonBasics/basic/virtualEnvironments)；分层架构中的结构化接口契约见[抽象基类与协议](/pythonBasics/oop/abcAndProtocols);配置与结构化日志的深入实战分别见[数据校验与配置(Pydantic v2)](/fastapi/ecosystem/pydantic)和[结构化日志与链路追踪](/fastapi/ecosystem/loggingAndTracing)。
 
 ## 1. 标准目录结构：`src` 布局
 
@@ -34,10 +34,10 @@ myproject/
 └── docs/
 ```
 
-`src` 布局的核心价值是“**强制走安装态导入**”：未将当前项目以可编辑模式安装进虚拟环境时，解释器无法从仓库根目录靠隐式当前路径误导入源码，从而确保本地测试与 CI、生产容器中跑的都是“**安装后的真实包结构**”。`tests/` 目录建议按 `src` 的结构镜像组织，例如 `tests/unit/domain/test_order.py` 对应 `src/mypkg/domain/order.py`。
+`src` 布局的核心价值是“**强制走安装态导入**”：未将当前项目以可编辑模式安装进虚拟环境时，解释器无法从仓库根目录靠隐式当前路径误导入源码，从而确保本地测试与 CI、生产容器中跑的都是“**安装后的真实包结构**”。
 
 > [!TIP] 按业务切分 vs 按技术分层
-> 目录既可以按技术横向分层，也可以按业务域纵向划分（如 `chat/`、`knowledge/`、`billing/`）。中大型全栈或 AI 项目通常**先按业务模块切分子包，再在每个业务包内部区分接口、用例与基础设施**，同时严防出现一个什么杂活都往里塞的巨型 `utils.py`。
+> 目录既可以按技术横向分层，也可以按业务域纵向划分（如 `chat/`、`knowledge/`、`billing/`）。中大型全栈或 AI 项目通常**先按业务模块切分子包，再在每个业务包内部区分接口、用例与基础设施**。
 
 ## 2. 分层架构与依赖方向
 
@@ -52,34 +52,90 @@ myproject/
 | `infrastructure` | 数据库、HTTP、消息队列、缓存适配器 | 实现 `domain`/`application` 定义的端口 |
 | `interfaces`     | FastAPI、CLI、消费者、定时任务     | 负责组装依赖，调用 `application`       |
 
-例如 `domain` 层不应该 `import sqlalchemy` 或 `import openai`，`application` 层也不直接拼 SQL。外部数据库或大模型客户端的细节通过 `typing.Protocol`（端口契约）注入，更换底层存储或切换模型厂商时无需改动核心业务逻辑：
+`domain` 层不应该 `import sqlalchemy` 或 `import openai`，`application` 层也不直接拼 SQL。外部数据库或大模型客户端的细节通过 `typing.Protocol`（端口契约）注入，更换底层存储或切换模型厂商时无需改动核心业务逻辑：
 
 :::code-group
 
 ```py [domain/ports.py]
+from dataclasses import dataclass
 from typing import Protocol
 
-from .order import Order
+
+@dataclass
+class Order:
+    id: str
+    amount_cents: int
+    paid: bool = False
 
 
-# 用 Protocol 声明结构化端口接口，领域层不依赖任何具体 ORM 框架
+# 领域层只声明端口契约，不依赖任何 ORM 或数据库驱动
 class OrderRepository(Protocol):
     def save(self, order: Order) -> None: ...
     def get(self, order_id: str) -> Order | None: ...
 ```
 
+```py [application/service.py]
+from mypkg.domain.ports import Order, OrderRepository
+
+
+# 应用层只依赖 domain，通过构造函数注入端口实现（依赖倒置）
+class OrderService:
+    def __init__(self, repo: OrderRepository) -> None:
+        self._repo = repo
+
+    def pay_order(self, order_id: str) -> Order:
+        order = self._repo.get(order_id)
+        if order is None:
+            raise LookupError(f'订单 {order_id} 不存在')
+        order.paid = True
+        self._repo.save(order)
+        return order
+```
+
 ```py [infrastructure/sql_repo.py]
-# 基础设施层实现对应方法签名即可满足 Protocol 契约，无需显式继承领域类
+from sqlalchemy.orm import Session
+
+from mypkg.domain.ports import Order
+from mypkg.infrastructure.models import OrderModel
+
+
+# 只需实现同名方法即可满足 Protocol 契约，无需显式继承；ORM 模型隔离在本层
 class SqlOrderRepository:
-    def __init__(self, session):
-        self.session = session
+    def __init__(self, session: Session) -> None:
+        self._session = session
 
-    def save(self, order):
-        self.session.add(order)
-        self.session.commit()
+    def save(self, order: Order) -> None:
+        self._session.merge(OrderModel(id=order.id, amount_cents=order.amount_cents, paid=order.paid))
+        self._session.commit()
 
-    def get(self, order_id):
-        return self.session.get(OrderModel, order_id)
+    def get(self, order_id: str) -> Order | None:
+        row = self._session.get(OrderModel, order_id)
+        return None if row is None else Order(id=row.id, amount_cents=row.amount_cents, paid=row.paid)
+```
+
+```py [interfaces/api.py]
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from mypkg.application.service import OrderService
+from mypkg.infrastructure.db import get_session
+from mypkg.infrastructure.sql_repo import SqlOrderRepository
+
+router = APIRouter()
+
+
+# 接口层负责组装依赖，单测时把 SqlOrderRepository 换成内存实现即可
+def get_order_service(session: Session = Depends(get_session)) -> OrderService:
+    return OrderService(repo=SqlOrderRepository(session))
+
+
+@router.post('/orders/{order_id}/pay')
+def pay_order(order_id: str, service: OrderService = Depends(get_order_service)) -> dict[str, object]:
+    try:
+        order = service.pay_order(order_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {'id': order.id, 'paid': order.paid}
 ```
 
 :::
@@ -278,7 +334,25 @@ text = (files('mypkg') / 'templates' / 'mail.txt').read_text(encoding='utf-8')
 members = ["packages/*", "services/*"]
 ```
 
-内部子包之间通过 `[tool.uv.sources]` 声明 `workspace = true` 互引，无需反复发布私有包或硬编码脆弱的相对路径。
+内部子包之间通过 `[tool.uv.sources]` 声明 `workspace = true` 互引，无需反复发布私有包或硬编码脆弱的相对路径：
+
+:::code-group
+
+```toml [services/api/pyproject.toml]
+[project]
+name = "api-service"
+version = "0.1.0"
+dependencies = [
+  "fastapi>=0.115",
+  "shared-core", # 像普通依赖一样声明内部包名
+]
+
+[tool.uv.sources]
+# 指向当前 workspace 内的 packages/shared-core，本地自动以可编辑模式互引
+shared-core = { workspace = true }
+```
+
+:::
 
 ## 9. 常见问题 (FAQ) 与 避坑指南
 

@@ -7,7 +7,7 @@ outline: [2, 3]
 `Pydantic` 是现代 Python 工程的“**数据守门员**”：它基于类型注解在**运行时**自动完成数据解析、类型转换、约束校验与高速 JSON 序列化（v2 核心由 Rust 编写）。它不仅是 FastAPI 请求/响应模型的基石，也是主流大模型 SDK 定义结构化输出（Structured Outputs）与工具调用（Tool Calling）的事实标准。
 
 > [!TIP] 相关阅读
-> 类型注解语法见 [类型注解 (typing)](/pythonBasics/standardLibrary/languageTools/typing)；不带运行时校验的内置数据容器见 [数据类 (dataclasses)](/pythonBasics/standardLibrary/languageTools/dataclasses)；`@lru_cache` 缓存配置单例见 [高阶函数工具 (functools)](/pythonBasics/standardLibrary/textAndData/functools)；异步网络请求配合见 [异步 HTTP 客户端 (HTTPX)](/fastapi/ecosystem/httpx)。
+> 类型注解语法见 [类型注解 (typing)](/standardLibrary/languageTools/typing)；不带运行时校验的内置数据容器见 [数据类 (dataclasses)](/standardLibrary/languageTools/dataclasses)；`@lru_cache` 缓存配置单例见 [高阶函数工具 (functools)](/standardLibrary/textAndData/functools)；异步网络请求配合见 [异步 HTTP 客户端 (HTTPX)](/fastapi/ecosystem/httpx)。
 
 ## 1. 模块概览
 

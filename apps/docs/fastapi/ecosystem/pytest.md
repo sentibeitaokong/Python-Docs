@@ -7,7 +7,7 @@ outline: [2, 3]
 `Pytest` 是 Python 工程界事实唯一的测试标准框架。相比内置 `unittest` 必须继承 `TestCase` 并记忆一长串 `self.assertEqual` 方法，`Pytest` 直接用普通函数和原生 `assert` 即可写出表达力极强的测试，并通过强大的 **`fixture` 依赖注入夹具、参数化测试以及 `pytest-asyncio` 协程支持**，轻松覆盖 FastAPI 异步路由、数据库回滚和大模型 Mock 测试。
 
 > [!TIP] 相关阅读
-> 标准库断言与 `unittest.mock` 替身基础见 [单元测试 (unittest)](/pythonBasics/standardLibrary/languageTools/unittest)；夹具 `yield` 清理原理见 [生成器](/pythonBasics/functions/generators)；内存级 ASGI 客户端见 [异步 HTTP 客户端 (HTTPX)](/fastapi/ecosystem/httpx)。
+> 标准库断言与 `unittest.mock` 替身基础见 [单元测试 (unittest)](/standardLibrary/languageTools/unittest)；夹具 `yield` 清理原理见 [生成器](/pythonBasics/functions/generators)；内存级 ASGI 客户端见 [异步 HTTP 客户端 (HTTPX)](/fastapi/ecosystem/httpx)。
 
 ## 1. 模块概览
 

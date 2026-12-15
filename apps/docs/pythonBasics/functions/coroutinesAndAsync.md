@@ -7,7 +7,7 @@ outline: [2, 3]
 `async` 与 `await` 不是某个第三方框架的黑魔法，而是 Python 语言内置的**协作式挂起与恢复语法**。它允许函数在等待网络或磁盘响应时主动暂停并交出线程控制权，同时把迭代协议与上下文协议扩展为 `async for` 和 `async with`，构成了现代异步 Web 后端（FastAPI）与大模型流式调用的语法底座。
 
 > [!TIP] 相关阅读
-> 同步暂停与恢复的语法基础见 [生成器](/pythonBasics/functions/generators)；资源进入与清理协议见 [上下文管理器](/pythonBasics/functions/contextManagers)；包装异步函数的写法见 [装饰器](/pythonBasics/functions/decorators)；事件循环的高层并发调度工具箱（`TaskGroup`、`timeout`、`Semaphore`、`Queue`）见标准库 [异步 I/O (asyncio)](/pythonBasics/standardLibrary/concurrency/asyncio)。
+> 同步暂停与恢复的语法基础见 [生成器](/pythonBasics/functions/generators)；资源进入与清理协议见 [上下文管理器](/pythonBasics/functions/contextManagers)；包装异步函数的写法见 [装饰器](/pythonBasics/functions/decorators)；事件循环的高层并发调度工具箱（`TaskGroup`、`timeout`、`Semaphore`、`Queue`）见标准库 [异步 I/O (asyncio)](/standardLibrary/concurrency/asyncio)。
 
 ## 1. 为什么需要协程：阻塞等待 vs 协作式挂起
 

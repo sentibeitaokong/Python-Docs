@@ -7,7 +7,7 @@ outline: [2, 3]
 在异步高并发后端中，几十个用户的请求在同一线程的事件循环中交错挂起与恢复，单纯输出一句文本日志根本分不清哪行报错属于哪个请求。实际工程中通常在理解标准库 `logging` 的基础上，引入开箱即用的 **`Loguru`** 或云原生结构化日志库 **`Structlog`**，并结合标准库 **`contextvars`** 实现跨异步协程的 `request_id` 全链路自动追踪。
 
 > [!TIP] 相关阅读
-> 标准库 Logger/Handler/Level 与传播机制（Uvicorn 与 SQLAlchemy 的底座）见 [日志 (logging)](/pythonBasics/standardLibrary/loggingAndCli/logging)；协程并发交错调度原理见 [异步 I/O (asyncio)](/pythonBasics/standardLibrary/concurrency/asyncio)；唯一请求追踪号生成见 [唯一标识 (uuid & secrets)](/pythonBasics/standardLibrary/timeAndMath/uuidAndSecrets)。
+> 标准库 Logger/Handler/Level 与传播机制（Uvicorn 与 SQLAlchemy 的底座）见 [日志 (logging)](/standardLibrary/loggingAndCli/logging)；协程并发交错调度原理见 [异步 I/O (asyncio)](/standardLibrary/concurrency/asyncio)；唯一请求追踪号生成见 [唯一标识 (uuid & secrets)](/standardLibrary/timeAndMath/uuidAndSecrets)。
 
 ## 1. 模块概览
 

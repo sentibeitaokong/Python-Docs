@@ -323,15 +323,15 @@ Python 启动时自动加载 `builtins` 模块，以下是最常直接调用的�
 
 [width(15,37,48)]
 
-| 分类           | 高频内置函数                                    | 核心要点与延伸阅读                                                                                                |
-| :------------- | :---------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
-| **序列与迭代** | `len`、`range`、`enumerate`、`zip`、`reversed`  | `zip` 建议按需加 `strict=True`；详见 [运算符与流程控制](/pythonBasics/basic/operatorsAndControlFlow)。            |
-| **聚合与排序** | `sum`、`min`、`max`、`sorted`、`any`、`all`     | `any`/`all` 短路求值；`sorted`/`min`/`max` 均支持 `key=` 函数。                                                   |
-| **类型与转换** | `int`、`float`、`str`、`bool`、`list`、`dict`   | 实际上是内置类型构造器；详见 [数据类型](/pythonBasics/basic/dataTypes)。                                          |
-| **数值运算**   | `abs`、`round`、`pow`、`divmod`                 | `round` 采用奇进偶舍（银行家舍入）；金额计算改用 `Decimal`。                                                      |
-| **类型与自省** | `isinstance`、`issubclass`、`type`、`callable`  | 类型判断优先 `isinstance(x, (A, B))`，支持元组多选与继承链。                                                      |
-| **动态反射**   | `getattr`、`setattr`、`hasattr`、`delattr`      | 按字符串名字读写属性，`getattr(obj, 'k', None)` 常用于框架动态分发。                                              |
-| **I/O 与调试** | `print`、`input`、`open`、`repr`、`dir`、`vars` | `repr` 输出无歧义开发者表示；`open` 详见 [文件流与内存流 (io)](/pythonBasics/standardLibrary/filesAndSystem/io)。 |
+| 分类           | 高频内置函数                                    | 核心要点与延伸阅读                                                                                     |
+| :------------- | :---------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **序列与迭代** | `len`、`range`、`enumerate`、`zip`、`reversed`  | `zip` 建议按需加 `strict=True`；详见 [运算符与流程控制](/pythonBasics/basic/operatorsAndControlFlow)。 |
+| **聚合与排序** | `sum`、`min`、`max`、`sorted`、`any`、`all`     | `any`/`all` 短路求值；`sorted`/`min`/`max` 均支持 `key=` 函数。                                        |
+| **类型与转换** | `int`、`float`、`str`、`bool`、`list`、`dict`   | 实际上是内置类型构造器；详见 [数据类型](/pythonBasics/basic/dataTypes)。                               |
+| **数值运算**   | `abs`、`round`、`pow`、`divmod`                 | `round` 采用奇进偶舍（银行家舍入）；金额计算改用 `Decimal`。                                           |
+| **类型与自省** | `isinstance`、`issubclass`、`type`、`callable`  | 类型判断优先 `isinstance(x, (A, B))`，支持元组多选与继承链。                                           |
+| **动态反射**   | `getattr`、`setattr`、`hasattr`、`delattr`      | 按字符串名字读写属性，`getattr(obj, 'k', None)` 常用于框架动态分发。                                   |
+| **I/O 与调试** | `print`、`input`、`open`、`repr`、`dir`、`vars` | `repr` 输出无歧义开发者表示；`open` 详见 [文件流与内存流 (io)](/standardLibrary/filesAndSystem/io)。   |
 
 ## 5. 递归
 

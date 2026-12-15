@@ -383,12 +383,13 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
           ],
         },
         {
+          // 对应目录：apps/docs/standardLibrary/
           text: '标准库',
           collapsed: false,
           items: [
             {
               text: '标准库总览',
-              link: '/pythonBasics/standardLibrary/',
+              link: '/standardLibrary/',
             },
             {
               text: '文件与系统',
@@ -396,35 +397,35 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '操作系统接口 (os)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/os',
+                  link: '/standardLibrary/filesAndSystem/os',
                 },
                 {
                   text: '解释器与运行时 (sys)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/sys',
+                  link: '/standardLibrary/filesAndSystem/sys',
                 },
                 {
                   text: '路径处理 (pathlib)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/pathlib',
+                  link: '/standardLibrary/filesAndSystem/pathlib',
                 },
                 {
                   text: '文件操作 (shutil)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/shutil',
+                  link: '/standardLibrary/filesAndSystem/shutil',
                 },
                 {
                   text: '临时文件 (tempfile)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/tempfile',
+                  link: '/standardLibrary/filesAndSystem/tempfile',
                 },
                 {
                   text: '文件流与内存流 (io)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/io',
+                  link: '/standardLibrary/filesAndSystem/io',
                 },
                 {
                   text: '文件名匹配 (glob)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/glob',
+                  link: '/standardLibrary/filesAndSystem/glob',
                 },
                 {
                   text: '归档与流式压缩 (zipfile & gzip)',
-                  link: '/pythonBasics/standardLibrary/filesAndSystem/archiveAndCompression',
+                  link: '/standardLibrary/filesAndSystem/archiveAndCompression',
                 },
               ],
             },
@@ -434,35 +435,35 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: 'JSON 序列化 (json)',
-                  link: '/pythonBasics/standardLibrary/textAndData/json',
+                  link: '/standardLibrary/textAndData/json',
                 },
                 {
                   text: 'CSV 读写 (csv)',
-                  link: '/pythonBasics/standardLibrary/textAndData/csv',
+                  link: '/standardLibrary/textAndData/csv',
                 },
                 {
                   text: '对象序列化 (pickle)',
-                  link: '/pythonBasics/standardLibrary/textAndData/pickle',
+                  link: '/standardLibrary/textAndData/pickle',
                 },
                 {
                   text: 'Base64 编码 (base64)',
-                  link: '/pythonBasics/standardLibrary/textAndData/base64',
+                  link: '/standardLibrary/textAndData/base64',
                 },
                 {
                   text: '正则表达式 (re)',
-                  link: '/pythonBasics/standardLibrary/textAndData/re',
+                  link: '/standardLibrary/textAndData/re',
                 },
                 {
                   text: 'URL 解析与请求 (urllib)',
-                  link: '/pythonBasics/standardLibrary/textAndData/urllib',
+                  link: '/standardLibrary/textAndData/urllib',
                 },
                 {
                   text: '嵌入式数据库 (sqlite3)',
-                  link: '/pythonBasics/standardLibrary/textAndData/sqlite3',
+                  link: '/standardLibrary/textAndData/sqlite3',
                 },
                 {
                   text: '配置文件 (tomllib & configparser)',
-                  link: '/pythonBasics/standardLibrary/textAndData/tomllibAndConfigparser',
+                  link: '/standardLibrary/textAndData/tomllibAndConfigparser',
                 },
               ],
             },
@@ -472,15 +473,15 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '容器扩展 (collections)',
-                  link: '/pythonBasics/standardLibrary/textAndData/collections',
+                  link: '/standardLibrary/textAndData/collections',
                 },
                 {
                   text: '迭代器工具 (itertools)',
-                  link: '/pythonBasics/standardLibrary/textAndData/itertools',
+                  link: '/standardLibrary/textAndData/itertools',
                 },
                 {
                   text: '函数工具 (functools)',
-                  link: '/pythonBasics/standardLibrary/textAndData/functools',
+                  link: '/standardLibrary/textAndData/functools',
                 },
               ],
             },
@@ -490,31 +491,31 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '日期与时间 (datetime)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/datetime',
+                  link: '/standardLibrary/timeAndMath/datetime',
                 },
                 {
                   text: '时间与计时 (time)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/time',
+                  link: '/standardLibrary/timeAndMath/time',
                 },
                 {
                   text: '数学函数 (math)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/math',
+                  link: '/standardLibrary/timeAndMath/math',
                 },
                 {
                   text: '随机数 (random)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/random',
+                  link: '/standardLibrary/timeAndMath/random',
                 },
                 {
                   text: '哈希摘要 (hashlib)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/hashlib',
+                  link: '/standardLibrary/timeAndMath/hashlib',
                 },
                 {
                   text: '十进制精确计算 (decimal)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/decimal',
+                  link: '/standardLibrary/timeAndMath/decimal',
                 },
                 {
                   text: '唯一标识与安全随机 (uuid & secrets)',
-                  link: '/pythonBasics/standardLibrary/timeAndMath/uuidAndSecrets',
+                  link: '/standardLibrary/timeAndMath/uuidAndSecrets',
                 },
               ],
             },
@@ -524,23 +525,23 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '线程 (threading)',
-                  link: '/pythonBasics/standardLibrary/concurrency/threading',
+                  link: '/standardLibrary/concurrency/threading',
                 },
                 {
                   text: '多进程与执行器 (multiprocessing)',
-                  link: '/pythonBasics/standardLibrary/concurrency/multiprocessing',
+                  link: '/standardLibrary/concurrency/multiprocessing',
                 },
                 {
                   text: '异步 I/O (asyncio)',
-                  link: '/pythonBasics/standardLibrary/concurrency/asyncio',
+                  link: '/standardLibrary/concurrency/asyncio',
                 },
                 {
                   text: '异步上下文变量 (contextvars)',
-                  link: '/pythonBasics/standardLibrary/concurrency/contextvars',
+                  link: '/standardLibrary/concurrency/contextvars',
                 },
                 {
                   text: '子进程 (subprocess)',
-                  link: '/pythonBasics/standardLibrary/concurrency/subprocess',
+                  link: '/standardLibrary/concurrency/subprocess',
                 },
               ],
             },
@@ -550,11 +551,11 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '日志 (logging)',
-                  link: '/pythonBasics/standardLibrary/loggingAndCli/logging',
+                  link: '/standardLibrary/loggingAndCli/logging',
                 },
                 {
                   text: '命令行参数 (argparse)',
-                  link: '/pythonBasics/standardLibrary/loggingAndCli/argparse',
+                  link: '/standardLibrary/loggingAndCli/argparse',
                 },
               ],
             },
@@ -564,31 +565,31 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               items: [
                 {
                   text: '上下文管理 (contextlib)',
-                  link: '/pythonBasics/standardLibrary/languageTools/contextlib',
+                  link: '/standardLibrary/languageTools/contextlib',
                 },
                 {
                   text: '数据类 (dataclasses)',
-                  link: '/pythonBasics/standardLibrary/languageTools/dataclasses',
+                  link: '/standardLibrary/languageTools/dataclasses',
                 },
                 {
                   text: '枚举 (enum)',
-                  link: '/pythonBasics/standardLibrary/languageTools/enum',
+                  link: '/standardLibrary/languageTools/enum',
                 },
                 {
                   text: '类型注解 (typing)',
-                  link: '/pythonBasics/standardLibrary/languageTools/typing',
+                  link: '/standardLibrary/languageTools/typing',
                 },
                 {
                   text: '运行时自省 (inspect)',
-                  link: '/pythonBasics/standardLibrary/languageTools/inspect',
+                  link: '/standardLibrary/languageTools/inspect',
                 },
                 {
                   text: '复制对象 (copy)',
-                  link: '/pythonBasics/standardLibrary/languageTools/copy',
+                  link: '/standardLibrary/languageTools/copy',
                 },
                 {
                   text: '单元测试 (unittest)',
-                  link: '/pythonBasics/standardLibrary/languageTools/unittest',
+                  link: '/standardLibrary/languageTools/unittest',
                 },
               ],
             },

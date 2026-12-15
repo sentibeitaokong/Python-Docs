@@ -7,7 +7,7 @@ outline: [2, 3]
 在 AI 应用工程中，大模型 API 限流（`HTTP 429`）、网关瞬时抖动（`502/503/504`）和首包超时是家常便饭。`Tenacity` 是 Python 生态事实标准的声明式重试库：一个 `@retry` 装饰器即可同时支持同步函数与 `async def` 异步协程，把**停止条件、指数退避加随机抖动（Jitter）、异常精准过滤与重试告警日志**彻底从业务逻辑中解耦出来。
 
 > [!TIP] 相关阅读
-> 装饰器与签名保留原理见 [装饰器](/pythonBasics/functions/decorators)；异步协程非阻塞等待见 [异步 I/O (asyncio)](/pythonBasics/standardLibrary/concurrency/asyncio)；HTTP 状态码与超时异常分类见 [异步 HTTP 客户端 (HTTPX)](/fastapi/ecosystem/httpx)；输出校验结合见 [数据校验与配置 (Pydantic v2)](/fastapi/ecosystem/pydantic)。
+> 装饰器与签名保留原理见 [装饰器](/pythonBasics/functions/decorators)；异步协程非阻塞等待见 [异步 I/O (asyncio)](/standardLibrary/concurrency/asyncio)；HTTP 状态码与超时异常分类见 [异步 HTTP 客户端 (HTTPX)](/fastapi/ecosystem/httpx)；输出校验结合见 [数据校验与配置 (Pydantic v2)](/fastapi/ecosystem/pydantic)。
 
 ## 1. 模块概览
 

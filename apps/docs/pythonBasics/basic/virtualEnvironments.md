@@ -7,7 +7,7 @@ outline: [2, 3]
 虚拟环境是绑定到某个 Python 解释器的独立 `site-packages` 目录。它让每个项目拥有自己的第三方依赖版本，避免“**装一个包，坏一堆项目**”，也让依赖清单可以复现。
 
 > [!TIP] 相关阅读
-> 模块、包与 `sys.path` 的查找顺序见 [模块与包](/pythonBasics/basic/modulesAndPackages)；标准库随解释器安装、不受虚拟环境影响，见 [标准库总览](/pythonBasics/standardLibrary/)；导入失败与异常链见 [异常处理](/pythonBasics/basic/exceptions)。
+> 模块、包与 `sys.path` 的查找顺序见 [模块与包](/pythonBasics/basic/modulesAndPackages)；标准库随解释器安装、不受虚拟环境影响，见 [标准库总览](/standardLibrary/)；导入失败与异常链见 [异常处理](/pythonBasics/basic/exceptions)。
 
 ## 1. 为什么需要虚拟环境
 
