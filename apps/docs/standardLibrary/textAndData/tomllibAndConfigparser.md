@@ -200,7 +200,7 @@ print(section['host'], section.getint('timeout'), section.getboolean('debug'))
 
 ## 5. 总结
 
-- 新项目配置文件优先用 TOML（`tomllib` 读取，Python 3.11+ 内置），有注释、强类型、原生支持嵌套结构。
+- 新项目配置文件优先用TOML(`tomllib`读取，Python 3.11+ 内置)，有注释、强类型、原生支持嵌套结构。
 - `tomllib.load` 必须传 `'rb'` 二进制文件句柄；需要写回 TOML 时再选用第三方库 `tomli-w` 或 `tomlkit`。
 - 维护旧系统 INI 或需要零依赖读写配置时用 `configparser`，数值与布尔值用 `getint`/`getboolean` 读取，巧用 `DEFAULT` 减少重复。
 
@@ -211,7 +211,28 @@ print(section['host'], section.getint('timeout'), section.getboolean('debug'))
 
 ### 6.1 为什么 `tomllib.load` 必须用 `'rb'` 模式打开文件？
 
-TOML 规范强制要求文件使用 UTF-8 编码，且不允许出现非法 UTF-8 字节或错误换行翻译。如果交给文本模式 `open(path, 'r')`，在 Windows 上默认可能按 GBK 解码并改写换行符，导致规范违背。强制 `'rb'` 让 `tomllib` 直接按标准统一解码。
+TOML 规范强制要求文件使用 UTF-8 编码，且不允许出现非法 UTF-8 字节或错误换行翻译。如果交给文本模式 `open(path, 'r')`，在 Windows 上默认可能按 GBK 解码并改写换行符，导致规范违背。强制 `'rb'` 让 `tomllib` 直接按标准统一解码：
+
+```python
+import tempfile
+import tomllib
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / 'app.toml'
+    path.write_text('[app]\nname = "demo"\n', encoding='utf-8')
+
+    # 文本模式 'r' 传入 tomllib.load 会直接抛出 TypeError
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            tomllib.load(f)
+    except TypeError as e:
+        print('文本模式报错:', e)  # File must be opened in binary mode, ...
+
+    # 二进制模式 'rb' 打开，由 tomllib 统一按 UTF-8 规范解码
+    with open(path, 'rb') as f:
+        print('二进制模式成功:', tomllib.load(f))  # {'app': {'name': 'demo'}}
+```
 
 ### 6.2 为什么 `tomllib` 只支持读不支持写？
 

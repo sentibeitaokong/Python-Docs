@@ -85,7 +85,7 @@ print(unquote(encoded))  # /files/2026 报告.pdf
 
 需要发简单请求又不想装第三方库时，可以用 `urllib.request.urlopen`。自定义请求头或发送 POST 数据时，先构造 `Request` 对象，并务必传入 `timeout` 防止脚本永久卡死。
 
-```python
+```py
 import json
 from urllib.request import Request, urlopen
 
@@ -99,14 +99,14 @@ req = Request(
 )
 # with 确保响应连接及时关闭，timeout 限制等待秒数
 with urlopen(req, timeout=5) as resp:
-    print(resp.status, resp.headers.get_content_charset())
+    print(resp.status, resp.headers.get_content_charset('utf-8'))  # 200 utf-8
 ```
 
 ### 2.6 捕获异常：`HTTPError` 与 `URLError`
 
 `urlopen` 遇到 4xx/5xx 状态码会直接抛 `HTTPError`，遇到 DNS 失败、连接超时或断网会抛 `URLError`。因为 `HTTPError` 是 `URLError` 的子类，必须先捕获 `HTTPError`。
 
-```python
+```py
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
@@ -163,7 +163,7 @@ print(abs_links)
 
 在 CI 容器、系统初始化脚本等不方便 `pip install` 的环境中，`urllib.request` 配 `json` 就能完成简单的 API 拉取。
 
-```python
+```py
 import json
 from urllib.request import Request, urlopen
 
@@ -174,8 +174,6 @@ def fetch_json(url, timeout=5):
         charset = resp.headers.get_content_charset('utf-8')
         return json.loads(resp.read().decode(charset))
 ```
-
-这种写法没有连接池复用和自动重试；一旦需要会话保持、代理配置或并发拉取，应尽快切换到第三方库。
 
 ## 4. 高频属性与函数
 
