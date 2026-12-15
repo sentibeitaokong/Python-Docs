@@ -24,9 +24,6 @@ outline: [2, 3]
 | **资源开销** | 每线程需 MB 级栈内存，上千并发成本高。 | 每个协程只是轻量 Python 对象，轻松支撑上万连接。   |
 | **核心禁忌** | 不适合高并发长耗时网络等待。           | 协程内部**严禁调用同步阻塞 I/O 或 `time.sleep`**。 |
 
-> [!NOTE]
-> 本站浏览器的代码运行器本身已处于活跃事件循环中，在线点击「运行」测试下方示例时，请把末尾的 `asyncio.run(main())` 改为顶层 `await main()`；本地 Python 脚本请保持 `asyncio.run(main())`。
-
 ## 2. `async def`、`await` 与“函数染色”规则
 
 ### 2.1 协程函数与可等待对象（Awaitable）
@@ -55,9 +52,9 @@ asyncio.run(main())
 
 能放在 `await` 后面的对象统称为**可等待对象（Awaitable）**，日常开发主要遇到三类：
 
-1. **协程对象（Coroutine）**：调用 `async def` 函数得到的返回值；
-2. **任务（`asyncio.Task`）**：已被排入事件循环后台并发运行的协程包装器；
-3. **期物（`asyncio.Future`）**：代表“将来某个时刻会填上结果”的底层占位对象（任何实现了 `__await__` 魔术方法的自定义对象也都属于 Awaitable）。
+- **协程对象（Coroutine）**：调用 `async def` 函数得到的返回值；
+- **任务（`asyncio.Task`）**：已被排入事件循环后台并发运行的协程包装器；
+- **期物（`asyncio.Future`）**：代表“将来某个时刻会填上结果”的底层占位对象（任何实现了 `__await__` 魔术方法的自定义对象也都属于 Awaitable）。
 
 ### 2.2 异步的“函数染色”边界
 
@@ -69,7 +66,7 @@ def bad_caller():
     return await fetch_greeting('Ada')  # SyntaxError: 'await' outside async function
 ```
 
-这在工程上被称为**“函数染色（Function Coloring）”**：一旦最底层的数据库驱动或 HTTP 客户端是异步的，调用它的 Service 层、路由层就必须一路声明为 `async def` 并用 `await` 衔接。从同步世界跨入异步世界的唯一标准入口，是在程序最顶层调用一次 `asyncio.run(main())` 启动事件循环（FastAPI / Uvicorn 则由服务器替你启动了顶层事件循环，所以路由函数可以直接写 `async def`）。
+这在工程上被称为**函数染色（Function Coloring）**：一旦最底层的数据库驱动或 HTTP 客户端是异步的，调用它的 Service 层、路由层就必须一路声明为 `async def` 并用 `await` 衔接。从同步世界跨入异步世界的唯一标准入口，是在程序最顶层调用一次 `asyncio.run(main())` 启动事件循环（FastAPI / Uvicorn 则由服务器替你启动了顶层事件循环，所以路由函数可以直接写 `async def`）。
 
 ## 3. 四种函数形态全景辨析（同步/异步 × 返回/生成）
 
@@ -83,8 +80,6 @@ def bad_caller():
 | **生成器函数** | `def` + `yield`        | 同步生成器 `Generator` | `for x in fn():` 或 `next()`；大文件逐行流、同步依赖资源清理。                 |
 | **协程函数**   | `async def` + `return` | 协程对象 `Coroutine`   | **`res = await fn()`**；异步查数据库、非流式单次调大模型接口。                 |
 | **异步生成器** | `async def` + `yield`  | 异步生成器 `AsyncGen`  | **`async for x in fn():`** 或 `await anext()`；**大模型 SSE 打字机流式输出**。 |
-
-把四种形态并排放在一起观察返回类型与消费语法：
 
 ```python
 import asyncio
@@ -125,7 +120,7 @@ asyncio.run(main())
 
 ## 4. 异步迭代与异步生成器：`async for`
 
-当“**每取下一条数据都需要等待一次网络 I/O**”（例如按页异步拉取远程接口、消费 Redis 异步消息流、逐 Token 读取大模型流式响应）时，同步的 `__iter__` / `__next__` 无法在内部 `await`，于是有了**异步迭代协议**：
+当“**每取下一条数据都需要等待一次网络 I/O**”(例如按页异步拉取远程接口、消费 Redis 异步消息流、逐 Token 读取大模型流式响应)时，同步的`__iter__`/`__next__`无法在内部`await`，于是有了**异步迭代协议**：
 
 - **`__aiter__(self)`**：返回异步迭代器对象；
 - **`async def __anext__(self)`**：返回一个可等待的协程，产出下一个值，耗尽时抛出 **`StopAsyncIteration`**。
@@ -190,9 +185,7 @@ asyncio.run(main())
 
 ## 6. 从“顺序 `await`”到“真正并发”
 
-初学异步语法最容易踩的性能误区是：**以为只要写了 `async` 和 `await`，代码就会自动并发运行**。
-
-实际上，`await coro` 的语义是“**挂起当前协程，直到 `coro` 跑完拿到结果后再继续下一行**”。因此连续写两行 `await` 依然是**严格串行**的；只有把多个协程同时排入事件循环（如 `asyncio.gather` 或 `asyncio.TaskGroup`），它们的网络等待时间才会真正重叠：
+`await coro` 的语义是“**挂起当前协程，直到 `coro` 跑完拿到结果后再继续下一行**”。因此连续写两行 `await` 依然是**严格串行**的；只有把多个协程同时排入事件循环（如 `asyncio.gather` 或 `asyncio.TaskGroup`），它们的网络等待时间才会真正重叠：
 
 ```python
 import asyncio
@@ -218,8 +211,6 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
-
-关于任务取消、超时截止控制（`asyncio.timeout`）、并发度限流（`Semaphore`）与阻塞线程桥接（`to_thread`），接着阅读标准库 [异步 I/O (asyncio)](/pythonBasics/standardLibrary/concurrency/asyncio) 即可无缝衔接。
 
 ## 7. 常见问题 (FAQ) 与 避坑指南
 
@@ -256,6 +247,33 @@ asyncio.run(main())
 ### 7.3 忘记写 `await` 时为什么没抛异常，只打印 `RuntimeWarning: coroutine was never awaited`？
 
 因为 `coro = fetch()` 在语法上只是“**创建并拿到一个协程对象**”（就像调用生成器函数只拿到生成器对象一样合法），比如你可能稍后才把它传给 `asyncio.create_task(coro)`。但如果直到这个协程对象被垃圾回收时都没人驱动过它，解释器就会发出 `RuntimeWarning` 提醒你漏写了 `await`，此时函数体内的逻辑从未执行过。
+
+```python
+import asyncio
+
+async def fetch(log: list[str]) -> str:
+    # 只有被 await 或交给事件循环调度时，函数体才会真正执行
+    await asyncio.sleep(0)
+    log.append('executed')
+    return 'ok'
+
+async def main() -> None:
+    log: list[str] = []
+
+    # 误区：漏写 await，返回的协程对象未驱动即被丢弃，回收时触发 RuntimeWarning
+    fetch(log)  # RuntimeWarning: coroutine 'fetch' was never awaited
+    print(log)  # []（函数体从未执行）
+
+    # 正确写法 1：直接 await 驱动协程执行并获取结果
+    print(await fetch(log), log)  # ok ['executed']
+
+    # 正确写法 2：先拿到协程对象，稍后交给 create_task 调度执行
+    coro = fetch(log)
+    task = asyncio.create_task(coro)
+    print(await task, log)  # ok ['executed', 'executed']
+
+asyncio.run(main())
+```
 
 ### 7.4 消费异步生成器中途 `break` 退出时，怎么确保它里面的 `finally` 立刻清理？
 
