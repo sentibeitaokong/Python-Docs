@@ -26,7 +26,7 @@ outline: [2, 3]
 
 ### 2.1 `argv` 与退出码
 
-```python
+```py
 import sys
 # 注解 list[str] 和 -> int 说明参数类型与返回值
 def main(argv: list[str]) -> int:
@@ -92,7 +92,7 @@ print(sys.stdin.isatty(), sys.stdin.encoding)
 
 ### 3.1 从参数或标准输入读文本的小工具
 
-```python
+```py
 import sys
 
 # 条件表达式：有参数就拼接，否则读整个标准输入
@@ -174,7 +174,7 @@ print(repr(buf.getvalue()))   # 'hello\n'
 
 `return` 只结束当前函数；`sys.exit()` 抛出 `SystemExit`，会终止整个进程（线程里只终止该线程），沿途的 `finally` 仍会执行。库函数里不要调用它，否则调用方无法复用你的代码。
 
-```python
+```py
 import sys
 # 注解说明输入是 str，返回 int
 def parse(text: str) -> int:

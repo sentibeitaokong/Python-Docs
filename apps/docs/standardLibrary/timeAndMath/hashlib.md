@@ -153,7 +153,7 @@ print(key[:16])                             # 截短展示，实际可保留完�
 
 每个用户独立随机盐，使用慢速 KDF，并用常量时间比较：
 
-```python
+```py
 import hashlib
 import hmac
 import os
@@ -222,7 +222,7 @@ print(hashlib.sha256(text.encode('utf-8')).hexdigest())
 
 没有盐时相同密码得到相同摘要，彩虹表可直接反查；SHA-256 太快，攻击者可高速爆破。正确做法是每用户随机盐 + 慢速 KDF + 常量时间比较：
 
-```python
+```py
 import hashlib
 salt = b'fixed-demo-salt'  # 实际应为 os.urandom(16)
 # pbkdf2_hmac 依次接收算法名、密码字节、盐和迭代次数

@@ -7,7 +7,7 @@ outline: [2, 3]
 Python 标准库内置了两种主流配置文件解析器：`tomllib`（Python 3.11+）用于读取现代项目常用的 TOML 配置（如 `pyproject.toml`），`configparser` 则用于读写传统的 INI 配置。两者分工明确，可按配置格式与读写需求选用。
 
 > [!TIP] 相关阅读
-> 配置文件路径操作见 [路径处理 (pathlib)](/standardLibrary/filesAndSystem/pathlib)；字典读取与合并见 [字典](/pythonBasics/dataStructures/dict)；需要跨语言数据交换时看 [JSON 序列化](/standardLibrary/textAndData/json)。
+> 配置文件路径操作见[路径处理 (pathlib)](/standardLibrary/filesAndSystem/pathlib);字典读取与合并见[字典](/pythonBasics/dataStructures/dict);需要跨语言数据交换时看[JSON 序列化](/standardLibrary/textAndData/json)。
 
 ## 1. 模块概览
 

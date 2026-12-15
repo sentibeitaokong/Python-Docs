@@ -92,7 +92,7 @@ class ManagedFile:
 
 `threading.Lock()` 返回的锁对象本身就实现了上下文管理器协议：`with lock:` 进入时调用 `acquire()`，离开时调用 `release()`，所以临界区即使抛异常也会释放锁。`acquire()` 默认阻塞，拿不到锁就一直等待。
 
-```python
+```py
 import threading
 
 count = 0
@@ -198,7 +198,8 @@ except ValueError:
 
 一行写多个 `with`，进入顺序从左到右，退出顺序从右到左（后进先出）。等价于嵌套的 `with`，但层级更浅：
 
-```python
+```py
+# 同一行管理多个资源：从左到右进入，从右到左逆序退出
 with open('a.txt') as src, open('b.txt', 'w') as dst:
     dst.write(src.read())
 ```
@@ -288,10 +289,11 @@ print('继续')
 
 `async with` 要求对象实现 `__aenter__` / `__aexit__`，两者都是协程，内部可以 `await`；也可以用 `contextlib.asynccontextmanager` 装饰异步生成器：
 
-```python
+```py
 import asyncio
 from contextlib import asynccontextmanager
 
+# asynccontextmanager 把异步生成器包装成支持 async with 的上下文管理器
 @asynccontextmanager
 async def resource():
     await asyncio.sleep(0)
@@ -310,7 +312,7 @@ asyncio.run(main())
 
 正常结束和抛出异常时都会调用 `__exit__`，但进程被 `os._exit()`、被信号杀死、解释器崩溃等情况下不保证。它保证的是“**控制流能走完**”时的确定性清理。
 
-```python
+```py
 with open('data.txt', 'w', encoding='utf-8') as f:
     raise ValueError('测试')
 
@@ -339,10 +341,11 @@ print('继续执行')  # 会打印
 
 `yield` 处会抛出 `with` 块内的异常，用 `try/except/finally` 包裹 `yield`：要清理放 `finally`，要吞异常就在 `except` 后不重新抛出，要转换异常就 `raise` 新异常。
 
-```python
+```py
 from contextlib import contextmanager
 
 
+# 用 try/finally 包裹 yield，保证 with 块内抛异常时仍能执行清理逻辑
 @contextmanager
 def resource():
     try:

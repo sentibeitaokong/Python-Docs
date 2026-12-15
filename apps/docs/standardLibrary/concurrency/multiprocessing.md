@@ -23,62 +23,76 @@ outline: [2, 3]
 | 线程池   | `ThreadPoolExecutor`            | 与进程池接口一致，适合网络、磁盘等 I/O 密集任务。 |
 | 结果调度 | `submit`、`map`、`as_completed` | 提交任务、按输入顺序或按完成顺序收集结果。        |
 
-> [!TIP]
-> **该用**：图像处理、加解密、数值计算、大文本解析等纯 Python 的 CPU 密集任务，或需要隔离崩溃的场景。**别用**：耗时只有几毫秒的极短任务（进程启动与序列化开销会吞掉收益），以及大量网络等待的 I/O 密集任务（改用线程或异步 I/O）。
-
 ## 2. 基础使用
-
-下面按“**单进程与入口保护、进程通信、执行器调度**”的顺序介绍核心用法。
-
-> [!NOTE]
-> 本站的「运行」按钮使用浏览器内的 Pyodide（WebAssembly），不支持派生操作系统子进程。涉及 `Process` 与 `ProcessPoolExecutor` 的示例请在本地 Python 环境中运行。
 
 ### 2.1 `Process` 与入口保护
 
 创建子进程时必须把启动代码放进 `if __name__ == '__main__':` 保护块中：
 
-```python
+```py
 import multiprocessing as mp
 
 def square(n: int) -> None:
-    # 子进程拥有独立内存，直接打印自己的计算结果
-    print(f'{n} 的平方是 {n * n}')
+    # 子进程拥有独立内存空间，直接打印自己的计算结果
+    print(f'{n} 的平方是 {n * n}')     # 12 的平方是 144
 
+# 入口保护：防止 spawn 模式子进程重新导入脚本时无限递归创建进程
 if __name__ == '__main__':
-    # target 指定目标函数，args 必须是元组
+    # target 指定目标函数，args 必须是元组（单元素别漏逗号）
     p = mp.Process(target=square, args=(12,))
-    p.start()  # 启动子进程
-    p.join()   # 主进程阻塞，直到子进程执行完毕
+    p.start()                          # 启动子进程，立即返回
+    p.join()                           # 主进程阻塞，直到子进程执行完毕
 ```
 
-在 Windows 和 macOS 上，默认启动方式 `spawn` 会重新导入主脚本，没有入口保护会触发无限递归创建进程。
+Windows 和 macOS 上，默认启动方式 `spawn` 会重新导入主脚本，没有入口保护会触发无限递归创建进程。
 
 ### 2.2 进程间通信：`Queue` 与 `Pipe`
 
 进程不共享内存，需要通过 `Queue`（多对多安全队列）或 `Pipe`（两端点对点管道）传递数据：
 
-```python
+```py
 import multiprocessing as mp
 
 def producer(q: mp.Queue) -> None:
-    # put 会将对象序列化后写入进程间队列
+    # put 会将对象 pickle 序列化后写入进程间队列
     q.put({'task': 'compress', 'size': 1024})
 
 if __name__ == '__main__':
-    q: mp.Queue = mp.Queue()
+    q: mp.Queue = mp.Queue()           # 创建跨进程安全队列
     p = mp.Process(target=producer, args=(q,))
     p.start()
-    print(q.get())  # 阻塞等待并反序列化读取结果
-    p.join()
+    # get() 阻塞等待并反序列化读取结果
+    print(q.get())                     # {'task': 'compress', 'size': 1024}
+    p.join()                           # 等待子进程退出并回收资源
 ```
 
-如果只需要两个进程之间双向通信，可以用 `parent_conn, child_conn = mp.Pipe()`，通过 `send()` 与 `recv()` 互发消息，但不要让多个进程同时读写同一端。
+如果只需要两个进程之间双向通信，可以用 `parent_conn, child_conn = mp.Pipe()`，通过 `send()` 与 `recv()` 互发消息，但不要让多个进程同时读写同一端：
+
+```py
+import multiprocessing as mp
+from multiprocessing.connection import Connection
+
+def responder(conn: Connection) -> None:
+    msg = conn.recv()                  # 阻塞接收主进程发来的消息
+    conn.send(f'已收到: {msg}')        # 通过同一条双工管道回传响应
+    conn.close()                       # 关闭子进程持有的一端
+
+if __name__ == '__main__':
+    # Pipe() 默认 duplex=True（双向通信），返回成对的两端连接对象
+    parent_conn, child_conn = mp.Pipe()
+    p = mp.Process(target=responder, args=(child_conn,))
+    p.start()
+    parent_conn.send('ping')           # 主进程向管道写入数据
+    print(parent_conn.recv())          # 已收到: ping
+    parent_conn.close()
+    p.join()
+```
 
 ### 2.3 进程池与 `map`：`ProcessPoolExecutor`
 
 批量处理同构任务时，用 `ProcessPoolExecutor` 复用进程，避免反复创建和销毁：
 
-```python
+```py
 from concurrent.futures import ProcessPoolExecutor
 
 def count_primes(limit: int) -> int:
@@ -90,11 +104,11 @@ def count_primes(limit: int) -> int:
 
 if __name__ == '__main__':
     tasks = [10_000, 12_000, 15_000, 18_000]
-    # with 语句退出时会自动等待任务完成并回收工作进程
+    # with 退出时自动等待任务完成并回收工作进程；max_workers 默认等于 CPU 核心数
     with ProcessPoolExecutor() as pool:
         # map 会按输入顺序返回结果，即使后面的任务先算完
         results = list(pool.map(count_primes, tasks))
-    print(results)
+    print(results)                     # [1229, 1438, 1754, 2064]
 ```
 
 `max_workers` 默认等于机器的 CPU 核心数；对 CPU 密集任务，把进程数设得远大于核心数反而会增加上下文切换开销。
@@ -103,11 +117,11 @@ if __name__ == '__main__':
 
 如果希望“**谁先算完就先处理谁**”，或者需要逐个捕获异常，用 `submit` 配合 `as_completed`：
 
-```python
+```py
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 def heavy_work(x: int) -> int:
-    # 模拟不同耗时的 CPU 计算任务
+    # 模拟不同耗时的 CPU 计算任务（x 越大耗时越长）
     return sum(i * i for i in range(x * 10_000))
 
 if __name__ == '__main__':
@@ -118,27 +132,32 @@ if __name__ == '__main__':
         for future in as_completed(future_map):
             n = future_map[future]
             print(f'任务 {n} 完成，结果长度: {len(str(future.result()))}')
+    # 按完成先后输出（顺序可能随调度变化），例如：
+    # 任务 1 完成，结果长度: 12
+    # 任务 5 完成，结果长度: 14
+    # 任务 3 完成，结果长度: 13
 ```
 
 `future.result()` 会返回结果；若子进程中抛出异常，也会在调用 `result()` 时在主进程重新抛出。
 
 ### 2.5 同接口切换：`ThreadPoolExecutor`
 
-`concurrent.futures` 最大的优势是进程池与线程池共享完全一致的 `submit`、`map`、`as_completed` 接口：
+`concurrent.futures`最大的优势是进程池与线程池共享完全一致的`submit`、`map`、`as_completed`接口：
 
-```python
+```py
 from concurrent.futures import ThreadPoolExecutor
 import time
 
 def fetch_page(url: str) -> str:
-    # 模拟网络 I/O 等待，线程会释放 GIL 让其他线程继续运行
+    # 模拟网络 I/O 等待，等待期间线程释放 GIL 让其他线程继续运行
     time.sleep(0.1)
     return f'已获取 {url}'
 
 urls = ['https://a.example', 'https://b.example', 'https://c.example']
-# I/O 密集任务只需替换为 ThreadPoolExecutor，无需重写调度代码
+# I/O 密集任务只需替换为 ThreadPoolExecutor，无需重写调度代码，约 0.1 秒全部完成
 with ThreadPoolExecutor(max_workers=4) as pool:
     print(list(pool.map(fetch_page, urls)))
+    # ['已获取 https://a.example', '已获取 https://b.example','已获取 https://c.example']
 ```
 
 ## 3. 高频应用场景
@@ -147,66 +166,71 @@ with ThreadPoolExecutor(max_workers=4) as pool:
 
 任务数量很多、单个任务很轻时，直接逐条提交会产生大量进程间通信开销，应配合 `chunksize` 批量分发：
 
-```python
+```py
 from concurrent.futures import ProcessPoolExecutor
 import os
 
 def transform(x: int) -> int:
-    # 单个元素计算较轻，适合成批交给子进程处理
+    # 单个元素计算较轻，适合按批次打包交给子进程处理
     return (x * x + 3 * x + 1) % 997
 
 if __name__ == '__main__':
-    workers = os.cpu_count() or 2
+    workers = os.cpu_count() or 2      # cpu_count() 可能返回 None，用 or 2 兜底
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        # chunksize=500 减少 IPC 次数，显著降低序列化与调度损耗
+        # chunksize=500 每批打包 500 个元素发送，显著降低 IPC 序列化与调度损耗
         total = sum(pool.map(transform, range(20_000), chunksize=500))
-    print(total)
+    print(total)                       # 9835213
 ```
 
 ### 3.2 容错收集并发结果
 
 批量处理文件或数据时，单个任务失败不应中断整批处理：
 
-```python
+```py
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 def parse_item(raw: str) -> int:
-    # 故意对非法输入抛出异常，演示单任务容错
+    # 非数字字符串会触发 ValueError，用于演示单任务容错
     return int(raw) * 2
 
 if __name__ == '__main__':
     with ProcessPoolExecutor(max_workers=2) as pool:
-        futures = {pool.submit(parse_item, item): item for item in ('10', 'bad', '30')}
+        # 逐条提交任务并建立 Future -> 原始输入 的映射
+        futures ={pool.submit(parse_item, item): item for item in ('10', 'bad', '30')}
         for future in as_completed(futures):
             raw = futures[future]
-            # 异常延迟到 result() 时抛出，逐条捕获避免拖垮其他任务
+            # 子进程异常延迟到 result() 时在主进程重抛，逐条捕获避免中断整批任务
             try:
                 print(raw, '->', future.result())
             except ValueError as exc:
                 print(raw, '处理失败:', exc)
+    # 按完成先后输出，例如：
+    # 10 -> 20
+    # 30 -> 60
+    # bad 处理失败: invalid literal for int() with base 10: 'bad'
 ```
 
 ### 3.3 多进程生产者-消费者管道
 
 主进程分派任务、工作进程持续消费时，用哨兵值（如 `None`）通知优雅退出：
 
-```python
+```py
 import multiprocessing as mp
 
 def worker(task_q: mp.Queue, done_q: mp.Queue) -> None:
-    # 循环读取队列，遇到哨兵 None 时退出子进程
+    # 海象运算符 := 持续阻塞读取任务队列，遇到哨兵 None 时退出子进程
     while (item := task_q.get()) is not None:
-        done_q.put(item.upper())
+        done_q.put(item.upper())       # 处理完成后将结果写回结果队列
 
 if __name__ == '__main__':
     task_q, done_q = mp.Queue(), mp.Queue()
     p = mp.Process(target=worker, args=(task_q, done_q))
     p.start()
     for word in ('alpha', 'beta'):
-        task_q.put(word)
-    task_q.put(None)  # 发送结束哨兵
-    print([done_q.get() for _ in range(2)])
-    p.join()
+        task_q.put(word)               # 向任务队列投放待处理数据
+    task_q.put(None)                   # 发送结束哨兵，通知 worker 优雅退出
+    print([done_q.get() for _ in range(2)])  # ['ALPHA', 'BETA']
+    p.join()                           # 等待子进程彻底退出
 ```
 
 ## 4. 高频属性与函数
@@ -241,33 +265,33 @@ if __name__ == '__main__':
 
 Windows 和 macOS（Python 3.8+）默认采用 `spawn` 方式启动子进程：子进程会启动一个全新的 Python 解释器并重新导入主模块。如果不加入口保护，导入阶段就会再次执行创建进程的代码，导致无限递归并抛出 `RuntimeError`。
 
-```python
+```py
 from concurrent.futures import ProcessPoolExecutor
 
 def double(x: int) -> int:
     return x * 2
 
-# 只有在主脚本直接运行时才启动进程池，子进程导入时跳过此块
+# 只有在主脚本直接运行时才启动进程池，spawn 子进程导入模块时会跳过此块
 if __name__ == '__main__':
     with ProcessPoolExecutor() as pool:
-        print(list(pool.map(double, [1, 2, 3])))
+        print(list(pool.map(double, [1, 2, 3])))  # [2, 4, 6]
 ```
 
 ### 6.2 为什么进程间传递的对象必须可 pickle？
 
 进程间内存完全隔离，参数、返回值以及放进 `Queue` 的数据都必须先通过 `pickle` 序列化为字节流，再在另一端反序列化还原。因此 `lambda` 匿名函数、局部嵌套函数、已打开的文件句柄和数据库连接都无法直接传入进程池：
 
-```python
+```py
 from concurrent.futures import ProcessPoolExecutor
 
-# 顶层命名函数可被 pickle 按“模块名+函数名”定位，能安全传入进程池
+# 顶层命名函数可被 pickle 按“模块名 + 函数名”定位，能安全传入进程池
 def add_one(x: int) -> int:
     return x + 1
 
 if __name__ == '__main__':
     with ProcessPoolExecutor() as pool:
         # 传入 lambda x: x + 1 会触发 PicklingError，应改用顶层函数
-        print(list(pool.map(add_one, [1, 2, 3])))
+        print(list(pool.map(add_one, [1, 2, 3])))  # [2, 3, 4]
 ```
 
 ### 6.3 `ProcessPoolExecutor` 和 `ThreadPoolExecutor` 怎么选？

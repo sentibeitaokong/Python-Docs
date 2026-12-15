@@ -30,16 +30,13 @@ uv add pydantic pydantic-settings
 | `@model_validator`               | 跨字段联合校验   | 校验多个字段间的业务约束（如起止时间、密码二次确认）。 |
 | `BaseSettings`                   | 环境变量配置管理 | 来自 `pydantic-settings`，自动读取环境变量与 `.env`。  |
 
-> [!NOTE]
-> 本站浏览器内置的 Pyodide 仅包含官方标准库，未预装第三方包；本页示例请在本地虚拟环境中执行 `uv add pydantic pydantic-settings` 后运行。
-
 ## 2. 基础使用
 
 ### 2.1 定义模型与自动类型转换
 
 继承 `BaseModel` 并用类型注解声明字段。Pydantic 默认工作在**宽松转换（Lax）**模式：能无损转换的输入（如字符串 `'42'` 转 `int`、ISO 字符串转 `datetime`）会自动转换，无法转换时抛出结构化的 `ValidationError`。
 
-```python
+```py
 from datetime import datetime
 from pydantic import BaseModel, ValidationError
 
@@ -67,7 +64,7 @@ except ValidationError as exc:
 
 用 `Field` 为字段附加边界约束（`ge`/`le`/`gt`/`lt`、`min_length`/`max_length`、`pattern`）、可变默认值工厂 `default_factory`，以及对接外部驼峰 JSON 的字段别名 `alias`：
 
-```python
+```py
 from pydantic import BaseModel, ConfigDict, Field
 
 class ChatRequest(BaseModel):
@@ -91,7 +88,7 @@ print(req.model_dump(by_alias=True, exclude_none=True))
 
 Pydantic v2 全面统一了命名，废弃了 v1 的 `.dict()`、`.json()`、`.parse_obj()`。当输入已经是原始 JSON 字符串或字节流时，**优先直接调用 `model_validate_json()`**——它在 Rust 层一步完成 JSON 解析与校验，比先 `json.loads()` 再 `model_validate()` 快数倍：
 
-```python
+```py
 from pydantic import BaseModel
 
 class TokenUsage(BaseModel):
@@ -115,7 +112,7 @@ print(usage.model_dump_json())
 
 内置约束不够用时，用 `@field_validator` 处理单字段清洗/校验，用 `@model_validator(mode='after')` 处理多字段关联校验。校验失败一律抛 `ValueError`（Pydantic 会自动捕获并包装为 `ValidationError`）：
 
-```python
+```py
 from typing import Self
 from pydantic import BaseModel, field_validator, model_validator
 
@@ -150,7 +147,7 @@ print(q.keyword)  # FastAPI
 
 数据库查询返回的是 SQLAlchemy ORM 实例（通过 `user.id` 属性取值，而非字典 `user['id']`）。开启 `ConfigDict(from_attributes=True)`（即 v1 的 `orm_mode`）即可直接把 ORM 对象转换成对外安全的响应模型，自动剔除密码哈希等未声明字段：
 
-```python
+```py
 from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict
 
@@ -179,7 +176,7 @@ print(public_user.model_dump())  # {'id': 1, 'username': 'alice'}
 
 真实后端服务绝不硬编码密钥或手写一堆 `int(os.getenv(...))`。用 `BaseSettings` 声明配置类，它会自动按“**系统环境变量 > `.env` 文件 > 代码默认值**”的优先级加载并做类型校验；缺少必填密钥（如 `OPENAI_API_KEY`）时在服务启动瞬间立刻报错，避免带病上线：
 
-```python
+```py
 from functools import lru_cache
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -213,7 +210,7 @@ print(cfg.openai_api_key.get_secret_value().startswith('sk-'))  # True
 
 工程实践中通常按“**公共基类 → 创建入参 → 局部更新入参（全部可选） → 公开响应**”拆分 Schema，职责清晰且能用 `exclude_unset=True` 精准实现 `PATCH` 局部更新：
 
-```python
+```py
 from pydantic import BaseModel, Field
 
 class DocumentBase(BaseModel):
@@ -237,7 +234,7 @@ print(patch_body.model_dump(exclude_unset=True))  # {'title': '新标题'}
 
 在 AI 应用中，我们可以直接把 `BaseModel` 传给 OpenAI / Gemini SDK 的 `response_format` 或工具定义，或者调用 `model_json_schema()` 生成标准 JSON Schema，并用 `model_validate_json()` 校验模型返回的 JSON 文本：
 
-```python
+```py
 from typing import Literal
 from pydantic import BaseModel, Field
 
@@ -292,7 +289,7 @@ print(ticket.intent, ticket.urgency)  # bug 4
 - 用 `exclude_none=True` 会把所有值为 `None` 的字段全删掉，导致“清空昵称”失效；
 - 用 `exclude_unset=True` 只剔除**请求体里压根没出现**的字段，前端显式传的 `{"nickname": null}` 会保留为 `{'nickname': None}`，语义完全正确。
 
-```python
+```py
 from pydantic import BaseModel
 
 class ProfilePatch(BaseModel):
@@ -313,7 +310,7 @@ print(p.model_dump(exclude_unset=True))  # {'nickname': None} -> 精准保留客
 
 不用为了包一层列表专门建个空壳类，直接用 `TypeAdapter` 包装 `list[Item]` 即可享受同样的高速 JSON 解析与序列化：
 
-```python
+```py
 from pydantic import BaseModel, TypeAdapter
 
 class Tag(BaseModel):

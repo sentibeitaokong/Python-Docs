@@ -76,7 +76,7 @@ print(add.__doc__)            # 返回两数之和。
 
 装饰器本身要接收参数时,需要多一层函数:最外层收配置，中间层收被装饰的函数，最内层是真正的包装函数。
 
-```python
+```py
 import functools
 import time
 
@@ -278,7 +278,7 @@ print(render({'a': 1}))   # a=1
 
 装饰 `async def` 函数时，包装函数也必须是 `async def` 并且 `await` 原函数。如果 wrapper 是普通函数，它返回的是协程对象，调用方拿到后还得再 await，语义就乱了。
 
-```python
+```py
 import asyncio
 import functools
 import time
@@ -313,7 +313,7 @@ print(asyncio.run(fetch('https://example.com')))
 
 等价于 `func = deco(func)`，在函数定义时立即执行一次，用返回的可调用对象替换原名字。之后每次调用执行的是 wrapper。
 
-```python
+```py
 @deco
 def func(): ...
 
@@ -369,7 +369,7 @@ hello()
 
 装饰器从下往上应用，调用时从上往下执行。`@a @b def f` 等价于 `f = a(b(f))`，调用 `f()` 先进入 `a` 的 wrapper。
 
-```python
+```py
 @a
 @b
 def func(): ...

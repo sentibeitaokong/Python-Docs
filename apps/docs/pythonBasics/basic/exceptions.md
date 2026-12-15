@@ -83,7 +83,7 @@ print(read_flag())  # 先打印 finally，再输出 try 的返回值
 
 资源清理优先用 `with`，它等价于精心写好的 `try/finally`，而且能正确处理多个资源：
 
-```python
+```py
 with open('data.txt', encoding='utf-8') as f:
     content = f.read()
 # 离开 with 时自动关闭文件，即使 read 抛异常
@@ -114,7 +114,7 @@ except OSError:  # 父类只做兜底
 
 裸 `except:` 会捕获包括 `KeyboardInterrupt` 在内的所有 `BaseException`，几乎总是错的。至少限定为 `except Exception:`；更好的做法是列出你真正能处理的类型。
 
-```python
+```py
 try:
     int('abc')
 except Exception as e:  # 兜底也要记录，不要静默 pass
@@ -155,7 +155,7 @@ def parse_port(text):
 
 `raise ... from e` 建立**显式因果链**，新异常的 `__cause__` 指向 `e`，traceback 会显示 “**The above exception was the direct cause...**”。不写 `from` 时，在 `except` 里抛出的新异常会自动把原异常放进 `__context__`，显示为 “**During handling of the above exception...**”。
 
-```python
+```py
 try:
     {}['missing']
 except KeyError:
@@ -248,7 +248,7 @@ warnings.warn('old_api 即将废弃，请改用 new_api', DeprecationWarning, st
 
 最外层兜底时，日志要带上 traceback，而不是 `print(str(e))` 把现场丢掉。`logger.exception()` 只能在 `except` 块里调用，会自动附上当前异常：
 
-```python
+```py
 import logging
 
 logger = logging.getLogger(__name__)
@@ -344,7 +344,7 @@ except Exception as e:  # 只捕获 Exception，Ctrl+C 等会继续向上抛
 
 包装底层异常、换上对调用方更有意义的类型时用 `raise NewError(...) from e`，保留原始因果链，traceback 会同时显示两层。只有确实需要对外隐藏内部实现时，才用 `from None` 切断链。
 
-```python
+```py
 try:
     int('x')
 except ValueError as e:
@@ -356,7 +356,7 @@ except ValueError as e:
 
 不能。`assert` 面向内部不变量和开发期检查，`python -O` 运行时会整体移除；用户输入、外部数据一律用显式 `if` 加 `raise ValueError` 校验。
 
-```python
+```py
 value = 'abc'
 # assert value.isdigit(), '必须是数字'  # python -O 时整行消失
 

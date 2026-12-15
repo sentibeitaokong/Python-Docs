@@ -60,7 +60,8 @@ print(ord('你'), chr(20320))  # 20320 你
 
 编码和解码必须使用同一套编码。用错编码会抛 `UnicodeDecodeError`（解码）或 `UnicodeEncodeError`（编码）；处理不可控数据时可以指定 `errors='replace'` 或 `'ignore'`，但要知道这会丢信息。
 
-```python
+```py
+# 用不兼容的编码解码字节串会抛出 UnicodeDecodeError
 try:
     raw.decode('ascii')
 except UnicodeDecodeError as e:
@@ -231,7 +232,7 @@ print('%(name)s: %(score).1f' % {'name': name, 'score': score})
 
 `str.format()` 用位置或名字占位，适合把格式串单独存放：
 
-```python
+```py
 print('{} 得了 {:.1f} 分'.format(name, score))       # Ada 得了 92.5 分
 print('{n} 得了 {s:.1f} 分'.format(n=name, s=score))
 print('{0!r}'.format(name))  # 'Ada'

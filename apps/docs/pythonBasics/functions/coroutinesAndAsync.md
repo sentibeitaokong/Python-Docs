@@ -30,7 +30,7 @@ outline: [2, 3]
 
 用 `async def` 定义的函数称为**协程函数**。直接调用 `fetch()` **不会执行函数体内的任何一行代码**，而是立即返回一个尚未启动的**协程对象（Coroutine）**；只有把它放到 `await` 后面（或交给事件循环调度），函数体才会真正推进：
 
-```python
+```py
 import asyncio
 
 async def fetch_greeting(name: str) -> str:
@@ -81,7 +81,7 @@ def bad_caller():
 | **协程函数**   | `async def` + `return` | 协程对象 `Coroutine`   | **`res = await fn()`**；异步查数据库、非流式单次调大模型接口。                 |
 | **异步生成器** | `async def` + `yield`  | 异步生成器 `AsyncGen`  | **`async for x in fn():`** 或 `await anext()`；**大模型 SSE 打字机流式输出**。 |
 
-```python
+```py
 import asyncio
 import inspect
 
@@ -127,7 +127,7 @@ asyncio.run(main())
 
 日常开发中几乎不需要手写这两个魔术方法，直接用 **`async def` + `yield`** 定义异步生成器即可自动实现该协议，配合 `async for`、内置 `aiter()` / `anext()` 以及**异步推导式**消费：
 
-```python
+```py
 import asyncio
 
 async def stream_pages(total_pages: int):
@@ -159,7 +159,7 @@ asyncio.run(main())
 
 `async with` 对应 **`__aenter__` / `__aexit__`** 两个协程魔术方法；同样可以用标准库 `@contextlib.asynccontextmanager` 配合 `yield` 快速编写（FastAPI 管理全局启动与关闭的 `lifespan` 函数正是这个写法）：
 
-```python
+```py
 import asyncio
 from contextlib import asynccontextmanager
 
@@ -187,7 +187,7 @@ asyncio.run(main())
 
 `await coro` 的语义是“**挂起当前协程，直到 `coro` 跑完拿到结果后再继续下一行**”。因此连续写两行 `await` 依然是**严格串行**的；只有把多个协程同时排入事件循环（如 `asyncio.gather` 或 `asyncio.TaskGroup`），它们的网络等待时间才会真正重叠：
 
-```python
+```py
 import asyncio
 import time
 
@@ -222,7 +222,7 @@ asyncio.run(main())
 
 Python 规定 `__init__` 必须同步返回 `None`。当构造客户端或加载远程模型配置必须 `await` 时，工程标准惯用法是保持 `__init__` 只做纯内存属性赋值，另外提供一个 `@classmethod async def create(cls, ...)` **异步工厂方法**（或者将该类设计为 `async with Client() as c:` 在 `__aenter__` 中建立连接）：
 
-```python
+```py
 import asyncio
 
 class AsyncSearchClient:
@@ -248,7 +248,7 @@ asyncio.run(main())
 
 因为 `coro = fetch()` 在语法上只是“**创建并拿到一个协程对象**”（就像调用生成器函数只拿到生成器对象一样合法），比如你可能稍后才把它传给 `asyncio.create_task(coro)`。但如果直到这个协程对象被垃圾回收时都没人驱动过它，解释器就会发出 `RuntimeWarning` 提醒你漏写了 `await`，此时函数体内的逻辑从未执行过。
 
-```python
+```py
 import asyncio
 
 async def fetch(log: list[str]) -> str:
@@ -279,7 +279,7 @@ asyncio.run(main())
 
 在 `async for` 循环中途 `break` 或抛异常跳出时，异步生成器的 `finally` 清理块（如关闭底层 HTTP 流式连接）可能会延迟到垃圾回收时才触发。在 Python 3.10+ 中，推荐使用 `contextlib.aclosing()` 包住异步生成器，保证离开代码块瞬间立即执行 `await agen.aclose()`：
 
-```python
+```py
 import asyncio
 from contextlib import aclosing
 

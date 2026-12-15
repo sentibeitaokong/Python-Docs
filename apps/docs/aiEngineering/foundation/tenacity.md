@@ -28,16 +28,13 @@ uv add tenacity
 | **可观测钩子** | `before_sleep_log`、自定义 `before_sleep`       | 每次触发重试前记录警告日志，避免服务静默卡顿无从排查。      |
 | **动态代码块** | `AsyncRetrying`、`Retrying`                     | 在函数内部按配置动态调整重试次数，无需写死在装饰器上。      |
 
-> [!NOTE]
-> 本站浏览器内置的 Pyodide 未预装 `tenacity`；本页示例请在本地虚拟环境中执行 `uv add tenacity` 后运行。
-
 ## 2. 基础使用
 
 ### 2.1 核心三要素：`stop`、`wait` 与 `reraise=True`
 
 最稳妥的起步模板必须同时声明停止条件 `stop`、退避等待 `wait` 以及 `reraise=True`（注意：**绝不要写光秃秃的 `@retry()`**，不加 `stop` 默认会无限重试到天荒地老！）：
 
-```python
+```py
 import asyncio
 from tenacity import retry, stop_after_attempt, wait_fixed
 
@@ -65,7 +62,7 @@ print(asyncio.run(unstable_ping()))  # pong
 
 当多个协程同时触发大模型厂商的 TPM / RPM 速率限制时，标准的 `1s -> 2s -> 4s` 确定性等待会让所有协程依然在同一时刻撞车。使用 **`wait_random_exponential`**（Full Jitter 算法）会在 `[0, min(max, multiplier * 2^n)]` 区间内随机取等待时长，把重试请求均匀摊平：
 
-```python
+```py
 from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 @retry(
@@ -82,7 +79,7 @@ async def call_embedding_api(texts: list[str]) -> list[list[float]]:
 
 默认情况下，`Tenacity` 遇到**任何异常**都会重试。生产环境必须用 `retry_if_exception_type` 或自定义谓词函数 `retry_if_exception` 收窄范围：
 
-```python
+```py
 import httpx
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
@@ -112,7 +109,7 @@ async def post_to_llm(client: httpx.AsyncClient, payload: dict) -> dict:
 
 如果接口在后台默默重试了 3 次、耗时多出 12 秒却没有任何日志，线上排查延迟毛刺时就会一头雾水。通过 `before_sleep` 可以在每次进入退避睡眠前打印当前尝试次数、异常原因和即将等待的秒数：
 
-```python
+```py
 import logging
 from tenacity import RetryCallState, retry, stop_after_attempt, wait_fixed
 
@@ -142,7 +139,7 @@ def flaky_job() -> None:
 
 装饰器参数在模块导入时就固定死了；如果最大重试次数来自数据库配置或 `Settings` 环境变量，可以在函数体内使用 `AsyncRetrying` 异步迭代上下文：
 
-```python
+```py
 import asyncio
 from tenacity import AsyncRetrying, stop_after_attempt, wait_fixed
 
@@ -169,7 +166,7 @@ print(asyncio.run(fetch_with_dynamic_retries(3)))  # 在第 3 次成功
 
 许多大模型网关在返回 `429 Too Many Requests` 时，会在响应头里附上 `Retry-After: 5` 明确告知冷却秒数。自定义一个等待函数，优先听从服务端的 `Retry-After`，没有时再回退到指数随机抖动，恢复速度最快且最礼貌：
 
-```python
+```py
 import httpx
 from tenacity import RetryCallState, wait_random_exponential
 
@@ -193,7 +190,7 @@ def wait_respecting_retry_after(state: RetryCallState) -> float:
 
 大模型偶尔会漏掉 JSON 右括号或输出超出枚举范围的值导致 `pydantic.ValidationError`。针对非确定性的模型生成，可以专门对 `ValidationError` 做有限次（如 2 次）快速重试：
 
-```python
+```py
 from pydantic import BaseModel, ValidationError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt
 
@@ -216,7 +213,7 @@ async def extract_sentiment(raw_llm_callable, text: str) -> SentimentResult:
 
 高可用 AI 服务不能把可用性押在单一厂商上：先用 `Tenacity` 对主力模型做短平快重试（例如最多 2 次），一旦耗尽仍抛异常，在外层捕获并立即切到备用模型（Fallback），保证用户侧不断服：
 
-```python
+```py
 import asyncio
 from tenacity import retry, stop_after_attempt, wait_fixed
 

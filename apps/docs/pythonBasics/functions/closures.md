@@ -43,10 +43,11 @@ outer()
 
 **赋值会让名字在编译期被判定为局部变量**,因此下面的代码在`print(count)`就抛`UnboundLocalError`,而不是先读全局再赋值：
 
-```python
+```py
 count = 0
 
 def bump():
+    # 函数体内存在对 count 的赋值，编译期即判定为局部变量，读早于写触发 UnboundLocalError
     print(count)  # UnboundLocalError
     count += 1
 

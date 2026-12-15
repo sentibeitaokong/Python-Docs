@@ -29,16 +29,13 @@ uv add --dev pytest pytest-asyncio pytest-cov
 | 异步协程测试         | `pytest-asyncio`            | 让 `async def test_*` 与异步夹具直接在事件循环中运行。    |
 | 异步替身             | `unittest.mock.AsyncMock`   | 模拟异步 SDK（如 LLM 调用），零网络开销且不消耗真 Token。 |
 
-> [!NOTE]
-> 本站浏览器内置的 Pyodide 未预装 `pytest` 插件生态；本页示例请在本地项目中安装开发依赖后，通过命令行 `uv run pytest` 执行。
-
 ## 2. 基础使用
 
 ### 2.1 原生 `assert`、`pytest.approx` 与 `pytest.raises`
 
 测试文件命名为 `test_*.py`，测试函数以 `test_` 开头。直接写 Python 原生 `assert` 即可（Pytest 会在字节码层重写断言，失败时详细打印左右两侧的具体值）：
 
-```python
+```py
 import pytest
 
 def calc_cost(tokens: int, price_per_1k: float) -> float:
@@ -60,7 +57,7 @@ def test_calc_cost_invalid() -> None:
 
 夹具取代了呆板的 `setUp` / `tearDown`：测试函数只要在参数列表里写上**同名参数**，Pytest 就会自动先运行夹具把返回值注入进来；用 `yield` 分隔“**准备阶段**”与“**清理阶段**”，无论测试通过还是失败，`yield` 之后的代码一定会执行：
 
-```python
+```py
 import pytest
 
 @pytest.fixture
@@ -83,7 +80,7 @@ def test_add_doc(sample_kb: dict[str, list[str]]) -> None:
 
 校验多种边界输入（空串、超长字符、特殊符号、正常值）时，不要在单个测试里写 `for` 循环，也不要复制粘贴多个函数。用 `@pytest.mark.parametrize` 会把每组数据展开成一条独立用例，某一组失败不影响其余组合：
 
-```python
+```py
 import pytest
 
 def is_valid_api_key(key: str) -> bool:
@@ -106,7 +103,7 @@ def test_api_key_validation(raw_key: str, expected: bool) -> None:
 
 测试 `async def` 协程函数或异步数据库查询时，只需安装 `pytest-asyncio` 并在 `pyproject.toml` 中设置 `asyncio_mode = "auto"`，所有 `async def test_*` 和异步夹具就会自动由事件循环调度，无需在每个函数上重复贴装饰器：
 
-```python
+```py
 import asyncio
 import pytest
 
@@ -128,7 +125,7 @@ async def test_async_embed() -> None:
 - 临时覆写环境变量、字典键值或对象属性用 Pytest 内置的 **`monkeypatch`** 夹具（用例结束自动还原）；
 - 替换 `async def` 异步外部方法用标准库的 **`unittest.mock.AsyncMock`**：
 
-```python
+```py
 from unittest.mock import AsyncMock
 import os
 
@@ -161,7 +158,7 @@ async def test_summarize_with_mock(monkeypatch) -> None:
 
 测试 FastAPI 应用时，通过异步夹具提供搭载 `ASGITransport` 的 `httpx.AsyncClient`，并用 FastAPI 的 `app.dependency_overrides` 把真实数据库或鉴权依赖替换成测试桩，测试跑完立即清空覆盖：
 
-```python
+```py
 # 典型 tests/conftest.py 组织方式（需环境中已安装 fastapi 与 httpx）
 import httpx
 import pytest

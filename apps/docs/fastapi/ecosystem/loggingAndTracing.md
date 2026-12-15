@@ -32,16 +32,13 @@ uv add structlog
 | `Structlog`          | 原生键值事件模型，管线极灵活 | 多服务日志采集、重度依赖按字段（`user_id`/`tokens`）聚合分析的系统。 |
 | 标准库 `contextvars` | 协程级隔离的上下文变量存储   | **异步链路追踪核心**：让同一请求的日志自动携带同一个 `request_id`。  |
 
-> [!NOTE]
-> 本站浏览器内置的 Pyodide 包含官方标准库 `contextvars` 与 `logging`（`2.4` 节可直接在线运行），第三方包 `loguru` 与 `structlog` 示例请在本地执行 `uv add` 后运行。
-
 ## 2. 基础使用
 
 ### 2.1 `Loguru`：一行配置轮转、压缩与异常现场诊断
 
 `Loguru` 全局只需直接 `from loguru import logger`，无需到处写 `getLogger(__name__)`。它使用 `{}` 风格延迟格式化，且 `logger.add()` 原生内置了文件切分、过期清理与多线程/异步安全队列 `enqueue=True`：
 
-```python
+```py
 import sys
 from loguru import logger
 
@@ -68,7 +65,7 @@ logger.info('知识库分块完成 doc_id={} chunks={}', 'doc_42', 18)
 
 通过 `logger.bind(**kwargs)` 可以派生出携带固定业务上下文字段的子 logger；线上容器采集时开启 `serialize=True` 即可输出包含 `extra` 字典的 JSON 行：
 
-```python
+```py
 import sys
 from loguru import logger
 
@@ -85,7 +82,7 @@ chat_log.info('收到对话请求')
 
 如果你常在监控后台搜“**过去 1 小时 `model='gpt-4o'` 且 `latency_ms > 5000` 的请求**”，拼在消息字符串里的文本很难被索引。`Structlog` 鼓励第一个参数写简短固定的**事件名**，其余业务指标全部作为**关键字参数**传入：
 
-```python
+```py
 import structlog
 
 # 配置处理器管线：合并上下文 -> 打上日志级别与 ISO 时间戳 -> 渲染为 JSON
@@ -109,7 +106,7 @@ log.info('llm_completed', model='gpt-4o', tokens=640, latency_ms=1280)
 
 在多线程模型里常用 `threading.local()` 存当前请求 ID；但在 `asyncio` 单线程事件循环中，所有请求共用**同一个操作系统线程**，`threading.local()` 会串台！Python 官方标准库 `contextvars.ContextVar` 专为协程设计：每个 `asyncio.create_task` 都会自动继承并隔离自己的上下文副本，互不干扰（此段仅用标准库，可直接点击运行）：
 
-```python
+```py
 import asyncio
 from contextvars import ContextVar
 
@@ -144,7 +141,7 @@ asyncio.run(main())
 
 在 FastAPI HTTP 中间件入口统一读取（或用 `uuid4` 生成）请求追踪号，存入上下文并写回响应头 `X-Request-ID`。前端一旦报错，拿着响应头里的 ID 去日志平台一搜，该次请求途经的路由、SQL 和大模型调用耗时一目了然：
 
-```python
+```py
 import uuid
 import structlog
 
@@ -169,7 +166,7 @@ async def request_id_middleware(request, call_next):
 
 FastAPI 底层的 Uvicorn、HTTPX、SQLAlchemy 内部全部使用官方标准库 `logging`。如果不做桥接，终端会出现两套格式完全不一致的日志。定义一个薄薄的 `InterceptHandler` 挂到标准库 `root` logger 上，即可把全栈所有第三方库日志统一收拢到 `Loguru`：
 
-```python
+```py
 import logging
 from loguru import logger
 

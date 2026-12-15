@@ -230,7 +230,7 @@ with timer('累加'):
 
 当每次产出下一个元素前需要 `await` 异步网络 I/O（例如逐块读取大模型 SSE 流式响应）时，把 `async def` 与 `yield` 结合就得到了**异步生成器**，消费时改用 `async for`。关于普通函数、生成器、协程函数与异步生成器的四象限完整对比及 `async/await` 语法边界，详见 [协程与异步语法](/pythonBasics/functions/coroutinesAndAsync)。
 
-```python
+```py
 import asyncio
 
 async def ticker(n):

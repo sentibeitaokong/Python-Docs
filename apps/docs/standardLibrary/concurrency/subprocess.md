@@ -26,14 +26,11 @@ outline: [2, 3]
 | `run()`   | 一次性命令       | 阻塞直到结束，返回退出码与输出           |
 | `Popen()` | 长任务、流式输出 | 手动读写管道、`wait()` / `communicate()` |
 
-> [!NOTE]
-> 本站的「运行」按钮使用浏览器内的 Pyodide，不提供启动真实子进程的能力。下面的示例请在本地 Python 环境中运行。
-
 ## 2. 基础使用
 
 ### 2.1 run 与退出码
 
-```python
+```py
 import subprocess
 
 # 参数用列表传，每个元素是一个独立的 argv
@@ -48,7 +45,7 @@ print(result.args)         # ['echo', 'hello']
 
 ### 2.2 捕获输出、检查退出码与超时
 
-```python
+```py
 import subprocess
 # run 阻塞到进程结束，返回 CompletedProcess
 result = subprocess.run(
@@ -67,7 +64,7 @@ print(result.stderr)           # 空字符串
 
 ### 2.3 Popen 与 communicate
 
-```python
+```py
 import subprocess
 # Popen 启动后立即返回，不阻塞等待进程结束
 proc = subprocess.Popen(
@@ -89,7 +86,7 @@ print(proc.returncode, out)   # 0 HELLO
 
 ### 3.1 调用 git 并解析输出
 
-```python
+```py
 import subprocess
 # 列表参数逐项传给 git，不需要经过 shell
 rev = subprocess.run(
@@ -105,7 +102,7 @@ print(rev.stdout.strip())
 
 ### 3.2 用管道连接两个进程
 
-```python
+```py
 import subprocess
 
 # 第一个进程把输出写进管道
@@ -127,7 +124,7 @@ print(out)
 
 ### 3.3 流式读取与环境变量
 
-```python
+```py
 import os, subprocess
 
 # {**a, **b} 合并字典，新键会覆盖旧键
@@ -180,7 +177,7 @@ with subprocess.Popen(
 
 shell 会把 `;`、`|`、`$()` 当成语法执行，用户输入可以注入任意命令。能用列表参数就不要用 shell。
 
-```python
+```py
 import subprocess; name = 'a; echo injected'   # 分号把两条语句写在一行
 # 列表参数不经 shell，分号只是文件名的一部分
 subprocess.run(['ls', name])              # 安全：整体是一个参数
@@ -192,7 +189,7 @@ subprocess.run(f'ls {name}', shell=True)  # 危险：又执行了 echo
 
 管道缓冲区有限，子进程写满后阻塞，父进程却在 `wait()`，双方永远等不到对方。用 `communicate()` 或持续读走输出。
 
-```python
+```py
 import subprocess
 # 子进程一次输出约 200 KB，远超管道缓冲区
 p = subprocess.Popen(['python', '-c', 'print("x" * 200_000)'], stdout=subprocess.PIPE)
@@ -206,7 +203,7 @@ p.communicate()   # 正确：一边读一边等
 
 `run()` 默认只返回 `CompletedProcess`，非零退出码不会抛异常，脚本会带着错误继续往下跑。
 
-```python
+```py
 import subprocess; r = subprocess.run(['false'])   # false 命令总是以 1 退出
 # 默认不检查退出码，所以脚本会继续往下执行
 print(r.returncode)                    # 1，但不报错

@@ -236,7 +236,7 @@ print(result)  # {'status': 'ok'}
 from unittest.mock import patch
 
 # 演示在当前模块命名空间内替换被测函数所调用的符号
-with patch(builtins.print') as mock_print:
+with patch('builtins.print') as mock_print:
     print('hello')
     mock_print.assert_called_once_with('hello')
 ```

@@ -33,7 +33,7 @@ outline: [2, 3]
 
 ### 2.1 async/await 与 asyncio.run
 
-```python
+```py
 import asyncio
 
 # async def 定义协程函数，name: str / -> str 是类型注解
@@ -58,7 +58,7 @@ asyncio.run(main())   # 创建事件循环、运行 main、关闭循环
 
 下面沿用 2.1 的 `fetch` 和 `asyncio` 导入：
 
-```python
+```py
 async def main() -> None:
     # 列表推导式：为每个字符创建一个任务，任务立即排入循环
     tasks = [asyncio.create_task(fetch(n, 1)) for n in 'ABC']
@@ -87,7 +87,7 @@ asyncio.run(main())   # 约 1 秒，而不是 3 秒
 
 ### 2.4 超时控制：`wait_for` 与 `timeout`
 
-```python
+```py
 import asyncio
 
 async def slow_job() -> str:
@@ -115,7 +115,7 @@ asyncio.run(main())
 
 ### 2.5 结构化并发：`TaskGroup`
 
-```python
+```py
 import asyncio
 
 async def worker(name: str, delay: float) -> str:
@@ -138,7 +138,7 @@ asyncio.run(main())
 
 ### 2.6 阻塞桥接 `to_thread` 与并发限流 `Semaphore`
 
-```python
+```py
 import asyncio
 import time
 
@@ -168,7 +168,7 @@ asyncio.run(main())
 
 ### 3.1 并发抓取多个 URL
 
-```python
+```py
 import asyncio
 from urllib.request import urlopen
 # 返回类型注解为 int，表示最终拿到 HTTP 状态码
@@ -193,7 +193,7 @@ asyncio.run(main())
 
 ### 3.2 异步生产者-消费者
 
-```python
+```py
 import asyncio
 # 注解声明队列元素是 int 或 None，None 用来通知结束
 async def producer(q: asyncio.Queue[int | None]) -> None:
@@ -219,7 +219,7 @@ asyncio.run(main())
 
 ### 3.3 后台任务与取消
 
-```python
+```py
 import asyncio
 async def ticker() -> None:
     # try/finally：无论正常退出还是取消，finally 都会执行
@@ -283,7 +283,7 @@ asyncio.run(main())
 
 它会阻塞整个线程，事件循环里的其他任务全部停摆。阻塞库用 `asyncio.to_thread()` 包一层，或者换异步客户端（示例需在脚本中调用 `asyncio.run(main())`）。
 
-```python
+```py
 import asyncio, time
 async def main():
     # time.sleep 是同步阻塞调用，期间循环无法切换任务
@@ -295,7 +295,7 @@ async def main():
 
 `async def` 调用只创建协程对象，不 `await` 就不会运行；忘记 `create_task` 或 `await` 时通常会看到 `RuntimeWarning: coroutine was never awaited`（`fetch` 定义见 2.1，示例需在脚本中调用 `asyncio.run(main())`）。
 
-```python
+```py
 # 协程对象只是“待执行计划”，必须被 await 或交给事件循环
 async def main():
     fetch('A', 1)         # 只是创建协程，没有执行
@@ -306,7 +306,7 @@ async def main():
 
 取消被吞掉后，任务不会被标记为已取消（`task.cancelled()` 为 `False`），外层 `asyncio.timeout()` 等机制会失效；如果协程在捕获后继续循环或等待，调用方的 `await task` 与关闭流程还会挂住。清理完成后要重新 `raise`（示例需在脚本中 `import asyncio` 并调用 `asyncio.run(job())`）。
 
-```python
+```py
 async def job():
     # 取消会在 await 处抛出 CancelledError，用 try 接住做清理
     try:

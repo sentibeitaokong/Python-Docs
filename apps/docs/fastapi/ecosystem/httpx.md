@@ -29,16 +29,13 @@ uv add httpx
 | `resp.raise_for_status`  | HTTP 状态码异常检查  | 4xx/5xx 不会自动抛错，调用此方法才抛出 `HTTPStatusError`。     |
 | `ASGITransport(app=...)` | 内存级 ASGI 测试传输 | 不开真实端口直接在内存中调用 FastAPI 应用，单测极快。          |
 
-> [!NOTE]
-> 本站浏览器内置的 Pyodide 仅包含官方标准库，未预装第三方包且受浏览器沙箱跨域限制；本页示例请在本地虚拟环境中执行 `uv add httpx` 后运行。
-
 ## 2. 基础使用
 
 ### 2.1 异步连接池复用：`AsyncClient`
 
 发异步请求时，**不要在循环或高频函数里直接调顶层 `httpx.get()`**（顶层函数每次都会新建并销毁连接池，无法复用 TCP/TLS 握手）。始终通过 `async with httpx.AsyncClient(...)` 复用客户端，统一配置 `base_url`、公共请求头和默认超时：
 
-```python
+```py
 import asyncio
 import httpx
 
@@ -66,7 +63,7 @@ asyncio.run(fetch_repo_info())
 1. **`httpx.RequestError`**（网络根本没通或超时，如 `ConnectTimeout`、`ReadTimeout`、`ConnectError`）：通常适合结合 `Tenacity` 自动重试；
 2. **`httpx.HTTPStatusError`**（服务端已返回响应，但状态码是 4xx/5xx，由 `raise_for_status()` 触发）：`429`（限流）和 `502/503/504` 适合重试，而 `400/401/403/404` 属于参数或凭证错误，重试也必败，应立即报错。
 
-```python
+```py
 import asyncio
 import httpx
 
@@ -95,7 +92,7 @@ asyncio.run(safe_request('https://httpbin.org/status/404'))
 
 `HTTPX` 默认全局超时只有 **5 秒**。常规微服务接口 5 秒足够，但调用大模型生成长文本或推理模型（Reasoning Model）时，首 Token 等待往往需要 10~60 秒！工程上应把**连接超时设短**（快速发现死节点），把**读取超时设长**：
 
-```python
+```py
 import httpx
 
 # connect=5s 连不上立刻报错；read=120s 允许大模型慢慢思考并流式吐字
@@ -113,7 +110,7 @@ print(client.timeout)  # Timeout(connect=5.0, read=120.0, write=30.0, pool=30.0)
 
 普通 `await client.post(...)` 会等服务端把整个响应体全部发完才返回；面对几百 MB 文件下载或 **大模型 SSE（Server-Sent Events）流式输出**，必须改用 `async with client.stream(...) as resp:` 按行或按字节块增量消费：
 
-```python
+```py
 import asyncio
 import json
 import httpx
@@ -158,7 +155,7 @@ async def stream_chat_completion(api_key: str) -> None:
 
 如果在每个 FastAPI 路由函数里都写 `async with httpx.AsyncClient()`，每次用户请求依然会新建连接池，高并发下极易耗尽本机端口并拖慢延迟。正确做法是在应用生命周期 `lifespan` 启动时创建一个全局客户端挂到 `app.state`，在应用退出时统一关闭：
 
-```python
+```py
 from contextlib import asynccontextmanager
 import httpx
 
@@ -181,7 +178,7 @@ async def lifespan(app):
 
 RAG 检索或批量调用外部 API 时，不能一次性无上限发几百个请求把对方打成 `429`。共享同一个 `AsyncClient`，配合 `asyncio.Semaphore` 限制在途请求数：
 
-```python
+```py
 import asyncio
 import httpx
 
@@ -212,7 +209,7 @@ print(asyncio.run(fetch_all([f'https://example.com/{i}' for i in range(8)])))
 
 测试自己的 FastAPI 接口时，不需要真的启动 Uvicorn 监听 `8000` 端口。`httpx.ASGITransport` 可以直接在进程内存里把请求发给 ASGI 应用对象，既支持完整异步链路，速度又比走真实网卡快一个数量级：
 
-```python
+```py
 import asyncio
 import httpx
 
@@ -262,7 +259,7 @@ asyncio.run(test_asgi())
 
 这是从 `requests` 迁移到 `HTTPX` 头号常见坑：出于安全考虑（防止重定向时把敏感 `Authorization` 头或 `POST` 请求体泄漏到第三方域名），**`HTTPX` 默认 `follow_redirects=False`**。确需跟随跳转时显式开启即可：
 
-```python
+```py
 import httpx
 
 # 显式开启 follow_redirects=True 后才会自动跟踪 301 / 302 跳转

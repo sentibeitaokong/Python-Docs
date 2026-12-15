@@ -22,7 +22,7 @@ CPython 先把 `.py` 源码编译成字节码，再由虚拟机逐条解释执�
 | **强类型**       | 不做隐式转换，`'1' + 1` 直接抛 `TypeError`，不会悄悄拼成 `'11'`。      |
 | **自动内存管理** | 引用计数加垃圾回收，不需要手动释放；名字只是对象的引用之一。           |
 
-```python
+```py
 value = 42
 print(type(value))  # <class 'int'>
 value = 'hello'    # 同一个名字换成 str，合法
@@ -192,7 +192,7 @@ print(int('257') is int('257'))  # 通常 False，不要依赖
 
 `input()` 永远返回 `str`，需要数字就自己转换；`print()` 默认用空格分隔、结尾换行。
 
-```python
+```py
 name = input('请输入名字：')
 age = int(input('请输入年龄：'))  # input 返回字符串，必须转换
 print('明年', age + 1, '岁')       # 逗号分隔，输出时自动加空格
@@ -291,7 +291,7 @@ print(gc.collect() >= 2)  # True
 
 只要函数体里出现过对某个名字的赋值，Python 就把它判定为局部变量，整个函数内都按局部名字处理，读取时还没绑定就报错。要改全局用 `global`，但更推荐把值作为参数传入、通过返回值传出。
 
-```python
+```py
 count = 0
 
 def increase():

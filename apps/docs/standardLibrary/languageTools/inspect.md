@@ -152,7 +152,7 @@ print(json.dumps(build_tool_schema(query_stock), ensure_ascii=False))
 
 工程工具库里的计时、鉴权、埋点装饰器往往既要能装饰同步函数，也要能装饰 `async def` 路由。用 `inspect.iscoroutinefunction` 在装饰阶段一次分流即可零开销兼容两者：
 
-```python
+```py
 import asyncio
 import functools
 import inspect

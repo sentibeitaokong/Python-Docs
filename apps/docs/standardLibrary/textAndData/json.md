@@ -66,7 +66,7 @@ with open('config.json', 'w', encoding='utf-8') as f:
 
 `load` 直接从文件对象解析 JSON，返回对应的 Python 对象。
 
-```python
+```py
 import json
 # 再次 with 打开，默认 'r' 读取，load 从文件对象解析 JSON
 with open('config.json', encoding='utf-8') as f:

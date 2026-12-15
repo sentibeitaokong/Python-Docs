@@ -28,7 +28,7 @@ outline: [2, 3]
 
 `sqlite3.connect` 返回连接对象；文件不存在时会自动创建。简单场景可以直接调用 `conn.execute(...)`（内部会自动创建临时游标），也可以显式用 `conn.cursor()` 操作。
 
-```python
+```py
 import sqlite3
 
 # 传入 ':memory:' 创建内存库；换成本地路径如 'app.db' 则持久化到文件
@@ -44,7 +44,7 @@ conn.close()   # 使用完毕关闭连接，释放文件句柄
 
 向 SQL 传参时必须使用占位符，由数据库驱动安全绑定参数，彻底杜绝 SQL 注入。位置参数用 `?`（传元组或列表），命名参数用 `:name`（传字典）；批量写入用 `executemany`。
 
-```python
+```py
 import sqlite3
 
 conn = sqlite3.connect(':memory:')
@@ -64,7 +64,7 @@ conn.close()
 
 连接对象支持 `with conn:`：代码块正常结束时自动 `commit`，抛出异常时自动 `rollback`。但要注意 **`with conn:` 不会关闭连接**，需要显式 `conn.close()`，或搭配 `contextlib.closing` 自动关闭。
 
-```python
+```py
 from contextlib import closing
 import sqlite3
 
@@ -81,7 +81,7 @@ with closing(sqlite3.connect(':memory:')) as conn:
 
 默认查询结果是普通元组，列顺序一变代码就容易出错。把 `conn.row_factory` 设为 `sqlite3.Row` 后，每行既能按列名取值，也能转成普通 `dict`。
 
-```python
+```py
 from contextlib import closing
 import sqlite3
 
@@ -101,7 +101,7 @@ with closing(sqlite3.connect(':memory:')) as conn:
 
 用 `INSERT INTO ... ON CONFLICT(key) DO UPDATE`（Upsert）可以在单条 SQL 里实现“**不存在就插入，存在就更新**”，非常适合做轻量本地缓存或持久化配置。
 
-```python
+```py
 from contextlib import closing
 import sqlite3
 
@@ -119,7 +119,7 @@ with closing(sqlite3.connect(':memory:')) as conn:
 
 面对几十万行的 CSV，把数据流式导入 SQLite 后再用 SQL 做过滤、分组和排序，既省内存又比手写循环更清晰。
 
-```python
+```py
 from contextlib import closing
 import csv
 import io
@@ -184,7 +184,7 @@ with closing(sqlite3.connect(':memory:')) as conn:
 
 用 f-string 把用户输入直接拼进 SQL，攻击者只需传入特殊字符（如 `' OR '1'='1`）就能改写语句语义，导致越权查询甚至删表（SQL 注入）。参数化查询会把输入严格当成“**数据**”而不是“**指令**”，同时还能让驱动自动处理引号转义和类型转换。
 
-```python
+```py
 import sqlite3
 
 conn = sqlite3.connect(':memory:')

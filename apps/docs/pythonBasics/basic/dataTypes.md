@@ -329,7 +329,8 @@ print(dict([('a', 1), ('b', 2)]))  # {'a': 1, 'b': 2}
 
 常见失败情况：
 
-```python
+```py
+# int() 只接受整数形式的字符串，不接受小数串或 None
 int('3.9')    # ValueError: invalid literal for int() with base 10: '3.9'
 int(None)     # TypeError: int() argument must be a string...
 float(10 ** 400)  # OverflowError: int too large to convert to float

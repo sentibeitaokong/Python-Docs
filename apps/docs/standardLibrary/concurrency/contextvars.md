@@ -53,7 +53,7 @@ print(trace_id_var.get())        # anonymous
 
 当多个协程在同一个事件循环里通过 `gather` 或 `TaskGroup` 并发交错运行时，各自 `.set()` 的值彼此完全独立：
 
-```python
+```py
 import asyncio
 from contextvars import ContextVar
 
@@ -89,7 +89,7 @@ asyncio.run(main())
 - **父传子自动生效**：父任务先 `set('trace-99')`，再创建的子任务直接 `.get()` 就能读到 `'trace-99'`；
 - **子改值不反向污染父任务**：子任务内部再调用 `.set('child-trace')`，只会修改子任务自己的上下文副本，父任务和其他兄弟任务的值保持 `'trace-99'` 不变！
 
-```python
+```py
 import asyncio
 from contextvars import ContextVar
 
@@ -118,7 +118,7 @@ asyncio.run(main())
 - **`asyncio.to_thread(fn, ...)`**：Python 标准库内部**已经自动调用了 `copy_context()`**，工作线程里的 `fn` 可以直接 `.get()` 读到当前协程的 `trace_id`！
 - **手动用 `ThreadPoolExecutor.submit(fn)`**：新线程默认是空白上下文，读不到协程里的值；必须先在协程里 `ctx = copy_context()`，再提交 `pool.submit(ctx.run, fn, ...)`：
 
-```python
+```py
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar, copy_context
 

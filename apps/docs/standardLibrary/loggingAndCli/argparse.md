@@ -28,7 +28,7 @@ outline: [2, 3]
 
 ### 2.1 位置参数与可选参数
 
-```python
+```py
 import argparse
 # 创建解析器，description 会显示在 --help 里
 parser = argparse.ArgumentParser(description='复制文件')
@@ -107,7 +107,7 @@ print(args.verbose, args.tag)   # 3 ['a', 'b']
 
 ### 2.6 子命令 subparsers
 
-```python
+```py
 import argparse
 # prog 指定帮助文本里显示的程序名
 parser = argparse.ArgumentParser(prog='tool')
@@ -145,7 +145,7 @@ CI 里通常通过环境变量注入密钥，命令行再覆盖。默认值可�
 
 ### 3.2 用 set_defaults 分发子命令
 
-```python
+```py
 import argparse
 # 处理函数统一接收解析结果 args，便于复用和测试
 def cmd_init(args):
@@ -230,7 +230,7 @@ mytool = "mypkg.cli:main"
 
 `store_true` 只在参数出现时存 `True`，不出现时用你给的默认值；默认值写成 `True`，开关就永远为真。要默认开启用 `store_false`，或直接用 `BooleanOptionalAction`（示例假设 `parser` 已创建）。
 
-```python
+```py
 # action 只在参数出现时写入，与 default=True 叠加后开关失效
 parser.add_argument('--cache', action='store_true', default=True)  # 永远 True
 # 改用：parser.add_argument('--cache', action='store_false')       # 默认 True，出现则 False
@@ -240,7 +240,7 @@ parser.add_argument('--cache', action='store_true', default=True)  # 永远 True
 
 `parse_args()` 遇到错误会打印用法并调用 `sys.exit(2)`，不会抛 `ValueError`。库代码或测试里应把 argv 作为参数传入，并捕获 `SystemExit`（示例假设 `import argparse` 且 `parser` 已创建）。
 
-```python
+```py
 try:
     # 显式传列表代替 sys.argv，便于在测试中构造参数
     args = parser.parse_args(['--port', 'abc'])
@@ -253,7 +253,7 @@ except SystemExit as e:
 
 `parse_args()` 在遇到选项 `--verbose` 时会打断前面的 `files` 位置参数收集，导致后面的 `b.txt` 无处安放而报 `unrecognized arguments: b.txt`。把选项放在位置参数前面，或用 `parse_intermixed_args()`（3.7+），或把列表改成 `--files` 可选参数（示例假设 `parser` 已创建）。
 
-```python
+```py
 # nargs='*' 表示零个或多个位置参数
 parser.add_argument('files', nargs='*')
 parser.add_argument('--verbose', action='store_true')

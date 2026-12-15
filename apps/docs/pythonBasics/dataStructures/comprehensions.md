@@ -49,7 +49,7 @@ print([x for x in nums if x > 0 if x % 2 == 0])  # [2]，多个 if 等价于逻�
 
 **表达式里的 if/else 是转换**，每个输入都产出一个结果：
 
-```python
+```py
 print(['正' if x > 0 else '非正' for x in nums]) # ['非正','非正','非正','正','正','正']
 print([x if x > 0 else 0 for x in nums]) # [0, 0, 0, 1, 2, 3]
 ```
@@ -151,7 +151,7 @@ print([x for row in matrix for x in row])  # [1, 2, 3, 4, 5, 6]
 
 **矩阵转置与生成**：
 
-```python
+```py
 transposed = [[row[i] for row in matrix] for i in range(len(matrix[0]))]
 print(transposed)  # [[1, 4], [2, 5], [3, 6]]
 print(list(zip(*matrix)))  # [(1, 4), (2, 5), (3, 6)]，更简洁
@@ -188,7 +188,8 @@ print(first_big)  # 2，找不到时返回 None
 
 **分组**：分组键事先已知时可以一行搞定，但每个组都要扫一遍全表：
 
-```python
+```py
+# 外层遍历已知分组键，内层按部门筛选用户名列表
 grouped = {dept: [u['name'] for u in users if u['dept'] == dept] for dept in {'dev', 'ops'}}
 ```
 
