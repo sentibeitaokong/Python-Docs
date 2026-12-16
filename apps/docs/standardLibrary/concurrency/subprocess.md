@@ -11,13 +11,9 @@ outline: [2, 3]
 
 ## 1. 模块概览
 
-很多任务已经有成熟的外部工具：`git`、`ffmpeg`、`docker`、系统监控命令。`subprocess` 负责启动它们、传参、收集输出和判断成败，替代了旧的 `os.system()` 和 `os.popen()`。
-
-核心接口只有两个：`subprocess.run()` 启动、等待、收集结果，适合一次性命令，返回 `CompletedProcess`；`subprocess.Popen()` 不阻塞，自己管理管道、输入和等待，适合长时间运行或需要流式读输出的程序。
+`subprocess.run()` 启动、等待、收集结果，适合一次性命令，返回 `CompletedProcess`；`subprocess.Popen()` 不阻塞，自己管理管道、输入和等待，适合长时间运行或需要流式读输出的程序。
 
 `check=True` 让非零退出码抛 `CalledProcessError`，`timeout` 到期抛 `TimeoutExpired`，两者都定义在本模块。`PIPE`、`DEVNULL`、`STDOUT` 是特殊的流常量。
-
-**该用**：调用外部工具、复用已有 CLI、隔离不稳定的原生程序。**别用**：纯 Python 能完成的工作（多一层进程更慢更难调试）、需要交互式终端（用 `pexpect` 等第三方库）、盲目 `shell=True` 拼字符串。
 
 [width(18,26,56)]
 
@@ -165,7 +161,7 @@ with subprocess.Popen(
 
 - 一次性命令用 `run()`，长任务或流式输出用 `Popen()`；纯 Python 能完成的不要起进程。
 - 参数一律用列表传递；`shell=True` 只用于固定命令字符串，绝不拼接用户输入。
-- 用了 `PIPE` 就要读取，`communicate()` 最省心；子进程必须 `wait()` / `communicate()`，否则可能留下僵尸。
+- 用了 `PIPE` 就要读取，`communicate()` 最省心；子进程必须 `wait()` / `communicate()`。
 - 退出码不会自动报错，需要失败即中断就加 `check=True`。
 
 > [!TIP] 选型建议

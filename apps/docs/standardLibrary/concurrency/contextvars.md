@@ -23,9 +23,6 @@ outline: [2, 3]
 | `var.reset(token)`          | 恢复到修改前的状态   | 配合 `try/finally` 确保请求结束或离开作用域时干净还原。      |
 | `copy_context()`            | 获取当前上下文浅拷贝 | 返回 `Context` 对象；`ctx.run(fn, *args)` 在该上下文中执行。 |
 
-> [!NOTE]
-> 本站浏览器代码编辑器本身已运行在事件循环中，在线点击「运行」测试下方异步示例时，请把末尾的 `asyncio.run(main())` 改为顶层 `await main()`；本地 Python 脚本请保持 `asyncio.run(main())`。
-
 ## 2. 基础使用
 
 ### 2.1 声明、读写与 `Token` 精确还原
@@ -208,7 +205,7 @@ trace_var.reset(token)
 
 ## 5. 总结
 
-- `contextvars` 解决的是**横切关注点（请求追踪 ID、多租户标识、语言区域、鉴权身份）**的隐式传递，避免“为了最后一层打日志，把 `trace_id` 加进中间 10 层所有函数的参数里”。
+- `contextvars` 解决的是 **横切关注点（请求追踪 ID、多租户标识、语言区域、鉴权身份)** 的隐式传递，避免“为了最后一层打日志，把 `trace_id` 加进中间 10 层所有函数的参数里”。
 - 不要滥用 `contextvars` 替代正常的业务函数入参！核心业务输入（如订单号、查询词）依然应显式通过函数参数传递，以保证代码可读、可单测。
 - 牢记父子单向隔离：**创建子任务时自动继承快照，子任务内部 `.set()` 不影响父任务**。
 
@@ -219,10 +216,8 @@ trace_var.reset(token)
 
 ### 6.1 为什么 `ContextVar('history', default=[])` 会导致不同用户看到彼此的聊天记录？
 
-这是 `contextvars` 最隐蔽的线上事故源头：
-
-1. 如果把可变列表 `default=[]` 传给 `ContextVar`，所有没调用过 `.set()` 的请求执行 `var.get().append(msg)` 时，操作的都是**同一个全局默认列表**；
-2. 即便父任务调用了 `var.set([])`，派生子任务时 `copy_context()` 做的是**浅拷贝**——父子任务拿到的仍是同一个列表引用，原地 `.append()` 依然会互相看见！
+- 如果把可变列表 `default=[]` 传给 `ContextVar`，所有没调用过 `.set()` 的请求执行 `var.get().append(msg)` 时，操作的都是**同一个全局默认列表**；
+- 即便父任务调用了 `var.set([])`，派生子任务时 `copy_context()` 做的是**浅拷贝**——父子任务拿到的仍是同一个列表引用，原地 `.append()` 依然会互相看见！
 
 **铁律**：`default` 只放 `None` 或不可变值；如果要存集合数据，每次进入新请求都显式 `var.set([])` 新建容器，或尽量存入不可变元组 `tuple` / `frozenset`。
 
@@ -242,8 +237,65 @@ print(init_request_items() is init_request_items())  # False，两次请求完�
 
 ### 6.2 在异步生成器（如 FastAPI SSE 流式响应）里用 `contextvars` 有什么要注意的？
 
-如果在请求中间件里写了 `try: return await call_next(request)` 并在 `finally: var.reset(token)`，要注意对于 `StreamingResponse`，`call_next` 返回响应头时中间件的 `finally` 可能已经提前执行完毕，而异步生成器函数体是在后续逐块发送响应体时才继续运行的。因此在 SSE 流式生成器内部需要用到的 `trace_id` 或 `user_id`，最稳妥的做法是在创建流生成器时**作为显式参数传入生成器函数**。
+如果在请求中间件里写了 `try: return await call_next(request)` 并在 `finally: var.reset(token)`，要注意对于 `StreamingResponse`，`call_next` 返回响应头时中间件的 `finally` 可能已经提前执行完毕，而异步生成器函数体是在后续逐块发送响应体时才继续运行的。因此在 SSE 流式生成器内部需要用到的 `trace_id` 或 `user_id`，最稳妥的做法是在创建流生成器时**作为显式参数传入生成器函数**：
+
+```py
+import asyncio
+from collections.abc import AsyncIterator
+from contextvars import ContextVar
+
+trace_var: ContextVar[str] = ContextVar('trace_id', default='none')
+
+async def bad_stream() -> AsyncIterator[str]:
+    # 误区：流式迭代发生在中间件 finally reset 之后，此时已读不到请求 trace_id
+    for i in range(2):
+        await asyncio.sleep(0.01)
+        yield f'[{trace_var.get()}] chunk-{i}'
+
+async def safe_stream(trace_id: str) -> AsyncIterator[str]:
+    # 推荐：在创建生成器时显式捕获并传入 trace_id，不依赖外层上下文生命周期
+    for i in range(2):
+        await asyncio.sleep(0.01)
+        yield f'[{trace_id}] chunk-{i}'
+
+async def middleware(use_safe: bool) -> AsyncIterator[str]:
+    token = trace_var.set('req-101')
+    try:
+        # 模拟 StreamingResponse：只返回异步生成器对象，尚未开始逐块消费
+        return safe_stream(trace_var.get()) if use_safe else bad_stream()
+    finally:
+        trace_var.reset(token)     # 返回响应对象时即刻重置，早于后续逐块迭代
+
+async def main() -> None:
+    bad_chunks = [c async for c in await middleware(use_safe=False)]
+    safe_chunks = [c async for c in await middleware(use_safe=True)]
+    print('错误写法:', bad_chunks)  # 错误写法: ['[none] chunk-0', '[none] chunk-1']
+    print('推荐写法:', safe_chunks) # 推荐写法: ['[req-101] chunk-0','[req-101] chunk-1']
+
+asyncio.run(main())
+```
 
 ### 6.3 `contextvars` 在普通同步多线程代码里能用吗？
 
-完全可以！`Context` 在底层本身就是线程局部（Thread-Local）且协程局部（Task-Local）的：不同操作系统线程天然拥有各自独立的顶层 `Context`。因此编写通用基础库时直接使用 `contextvars`，无需再维护一套 `threading.local` 和一套 `ContextVar`。
+完全可以！`Context` 在底层本身就是线程局部（Thread-Local）且协程局部（Task-Local）的：不同操作系统线程天然拥有各自独立的顶层 `Context`。因此编写通用基础库时直接使用 `contextvars`，无需再维护一套 `threading.local` 和一套 `ContextVar`：
+
+```py
+import threading, time
+from contextvars import ContextVar
+
+user_var: ContextVar[str] = ContextVar('user', default='main')
+results: dict[str, str] = {}
+
+def worker(name: str) -> None:
+    # 每个操作系统线程拥有独立的顶层 Context，set() 互不干扰
+    user_var.set(name)
+    time.sleep(0.05)               # 故意停顿，让多个线程的执行期重叠
+    results[name] = user_var.get()
+
+threads = [threading.Thread(target=worker, args=(u,)) for u in ('Alice', 'Bob')]
+for t in threads: t.start()
+for t in threads: t.join()
+
+print(results['Alice'], results['Bob'])  # Alice Bob
+print('主线程:', user_var.get())          # 主线程: main
+```
