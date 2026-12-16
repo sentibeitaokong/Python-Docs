@@ -44,16 +44,22 @@ logging.info('服务启动')   # 默认输出到 stderr
 
 ### 2.2 命名 Logger 与层级
 
+项目中通常不直接调用模块级的 `logging.info()`（它全部落到全局 `root`），而是按模块名创建命名 Logger（习惯传 `__name__`），通过点号自动形成树形层级：
+
 ```python
 import logging
 # 点分名字构成层级：app.db 的父级是 app，再到 root
 logger = logging.getLogger('app.db')   # 同名多次调用返回同一对象
-logger.setLevel(logging.INFO)          # 门槛设为 INFO，DEBUG 会被过滤
+logger.setLevel(logging.INFO)          # 门槛设为 INFO，DEBUG 级别低于 INFO 会被过滤
 # 级别不够时直接丢弃，不会进入格式化
 logger.debug('查询开始')
 ```
 
-Logger 按点分名字组成层级，`app.db` 的父级是 `app`，最终到 root；`getLogger()` 对同名多次调用返回同一对象。级别判断发生在记录产生时，`logger.debug()` 被过滤掉的开销远小于格式化字符串。
+命名 Logger 与层级机制主要解决三个实际问题：
+
+- **标识日志来源**：配合格式里的 `%(name)s`，每条日志都能直接定位到具体模块（例如 `app.db`、`app.auth`），排查多模块交错输出时一目了然。
+- **按模块/子树精细控噪**：`app.db` 属于 `app` 的子节点、最终归到 `root`。未单独设级别的子 Logger 会继承父级级别，也可以随时单独覆写——例如生产环境全局设为 `INFO`，排障时只把 `app.db` 调到 `DEBUG`，或把嘈杂的第三方库（如 `urllib3`）单独调高到 `WARNING`，无需改动业务代码。
+- **集中配置、随处复用**：`getLogger(name)` 是全局单例注册表，同名多次调用返回同一对象。入口文件统一给 `root` 或 `app` 配好 Handler 和格式后，子模块只需 `getLogger(__name__)` 直接写日志，记录会自动沿树向上传播（默认 `propagate=True`），不必在函数间层层传参。
 
 ### 2.3 Handler 与 Formatter
 
@@ -119,6 +125,8 @@ logging.getLogger(__name__).info('写入文件')
 
 ### 2.6 `RotatingFileHandler` 按大小轮转
 
+普通 `FileHandler` 会一直往同一个文件追加，服务长期运行后单个日志文件会越来越大甚至撑满磁盘。`RotatingFileHandler` 在文件达到指定大小时自动切分并清理最旧备份，从而把磁盘占用控制在可预测的上限内：
+
 ```python
 import logging
 from logging.handlers import RotatingFileHandler
@@ -133,11 +141,12 @@ logger.addHandler(handler); logger.setLevel(logging.INFO)
 logger.info('写入文件')
 ```
 
-按大小轮转用 `RotatingFileHandler`，按时间轮转用 `TimedRotatingFileHandler`。
+- **滚动规则**：每次写入前都会检查当前文件加上新记录是否超过 `maxBytes`。一旦超出，就将历史文件依次向后改名（`app.log.2` → `app.log.3`、`app.log.1` → `app.log.2`、`app.log` → `app.log.1`，原 `app.log.3` 被覆盖删除），再新建空的 `app.log` 继续写入。磁盘上最多保留 `1 + backupCount` 个文件（当前文件 + 3 份备份），总占用上限约为 `(1 + backupCount) × maxBytes`。
+- **常见注意点**：`maxBytes=0` 或 `backupCount=0` 时都不会触发轮转；切分发生在整条日志之间，不会把一条日志从中间截断；它只保证**多线程**安全，多进程同时写同一个轮转文件会在改名时冲突。按大小轮转用 `RotatingFileHandler`，按时间轮转用 `TimedRotatingFileHandler`。
 
 ### 2.7 五个日志级别与选用原则
 
-`logging` 内置了五个按严重程度递增的级别，每个级别对应一个整数值，用来决定哪些记录该放行、哪些该过滤：
+`logging`内置了五个按严重程度递增的级别,每个级别对应一个整数值,用来决定哪些记录该放行、哪些该过滤：
 
 [width(12,9,79)]
 
@@ -260,7 +269,8 @@ import logging
 # getLogger() 不传名字时返回 root，可分别调整各 logger
 logging.getLogger('urllib3').setLevel(logging.WARNING)   # 单独调高
 # 分号可把多条简单语句写在一行，可读性差，不推荐常用
-logging.getLogger().setLevel(logging.INFO); logging.getLogger('app').setLevel(logging.DEBUG)
+logging.getLogger().setLevel(logging.INFO)
+logging.getLogger('app').setLevel(logging.DEBUG)
 ```
 
 全局设 INFO，只对嘈杂的库单独调高；反过来把 root 设成 DEBUG 再逐个关闭，容易漏掉某个库。
@@ -300,25 +310,46 @@ logging.getLogger().setLevel(logging.INFO); logging.getLogger('app').setLevel(lo
 
 ### 6.1 为什么每条日志打印了两次？
 
-logger 自己挂了 handler，又把记录传播给 root，而 root 也有 handler，同一条记录被写了两遍。设置 `propagate=False`，或者只给 root 配 handler。
+- **向上传播导致父子重复输出（最常见）**：Logger 默认 `propagate=True`。如果你给子 Logger（如 `app`）挂了一个 `StreamHandler`，同时 `root` 也通过 `basicConfig()` 或 Web/测试框架挂了 `StreamHandler`，同一条记录会先被 `app` 自己的 Handler 输出一遍，再沿树向上传播到 `root` 再输出一遍。解决方法二选一：**把 Handler 统一只配在 `root`（推荐）**，子 Logger 不单独挂 Handler；若该 Logger 确实需要独立格式或独立文件，则设置 `logger.propagate = False` 阻断向上传播。
+- **对同一个 Logger 反复调用 `addHandler()`**：`getLogger('app')` 每次返回的都是同一个全局对象。把 `addHandler()` 写在会被重复调用的函数里，或在交互式环境/热重载中多次运行初始化代码，会给同一个 Logger 叠加多个 Handler，调一次就多打一遍。应在程序入口只初始化一次，或添加前先判断 `if not logger.handlers:`。
 
 ```python
-import logging; logger = logging.getLogger('app')
-# 自己挂 handler 后，记录默认还会向父级传播
-logger.addHandler(logging.StreamHandler())
-logger.propagate = False   # 不再交给 root
+import logging
+
+# 模拟宿主程序已经给 root 配好了一个 StreamHandler
+logging.basicConfig(level=logging.INFO, format='[root] %(message)s')
+
+logger = logging.getLogger('app.dup')
+logger.setLevel(logging.INFO)
+
+# 1. 避免在重复执行的函数里反复 addHandler（同名 logger 是全局单例）
+if not logger.handlers:
+    h = logging.StreamHandler()
+    h.setFormatter(logging.Formatter('[app] %(message)s'))
+    logger.addHandler(h)
+
+# 2. 若不关闭传播，下面这行会同时触发 [app] 和 [root] 各打一次
+logger.propagate = False       # 阻断向上传播，只由自己的 handler 输出一次
+logger.info('只输出一次')      # stderr 输出：[app] 只输出一次
 ```
 
 ### 6.2 库代码为什么不能调用 basicConfig？
 
-`basicConfig()` 改的是全局 root，库通常在宿主配置之前被 import，提前调用会抢先配置 root，导致宿主后续的 `basicConfig()` 不生效（传 `force=True` 更会直接覆盖宿主配置）。库只获取自己的 logger 并加 `NullHandler`，把配置权留给应用。
+`basicConfig()` 会修改全局 `root`，库在被 `import` 时调用会抢占或覆盖宿主应用的日志配置。库代码只应通过 `getLogger(__name__)` 记录日志，并在顶层包挂载 `NullHandler()`：宿主未配置时静默丢弃，宿主配置后仍会沿 `propagate=True` 正常输出。
 
 ```python
 import logging
-# __name__ 是当前模块名，库内 logger 与他人互不冲突
-logger = logging.getLogger(__name__)
-# NullHandler 兜底，避免宿主未配置日志时触发 lastResort 把 WARNING+ 输出到 stderr
-logger.addHandler(logging.NullHandler())  # 没有配置时静默丢弃
+
+# 库代码（通常写在顶层包的 __init__.py）：只声明命名 logger 并挂 NullHandler
+lib_logger = logging.getLogger('mylib')
+lib_logger.addHandler(logging.NullHandler())
+
+# 1. 宿主未配置日志时：NullHandler 静默吸收，不会触发 lastResort 刷屏 stderr
+lib_logger.warning('重试第 1 次')
+
+# 2. 宿主按需配置 root 后，库日志仍会沿树向上传播，按宿主格式正常输出
+logging.basicConfig(level=logging.WARNING, format='%(name)s-%(levelname)s: %(message)s')
+lib_logger.warning('重试第 2 次')   # stderr 输出：mylib - WARNING: 重试第 2 次
 ```
 
 ### 6.3 为什么设置了 level 还是看不到日志？

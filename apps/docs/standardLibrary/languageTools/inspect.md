@@ -138,7 +138,7 @@ def build_tool_schema(fn) -> dict:
     return {
         'name': fn.__name__,
         'description': inspect.getdoc(fn) or '',
-        'parameters': {'type': 'object', 'properties': properties, 'required': required},
+        'parameters':{'type': 'object', 'properties': properties, 'required': required},
     }
 
 def query_stock(symbol: str, days: int = 7) -> dict:
@@ -268,7 +268,35 @@ print(inspect.signature(f2))  # (user_id: int) -> None -> 完整保留
 
 ### 6.2 为什么读类型注解推荐用 `typing.get_type_hints(fn)` 而不是直接用 `param.annotation`？
 
-当模块顶部开启了 `from __future__ import annotations`（延迟求值）或写了字符串前向引用 `'User'` 时，`inspect.signature(fn)` 里的 `param.annotation` 拿到的只是**纯字符串 `'int'`** 而非真正的类型对象 `int`！把 `inspect.signature`（拿参数顺序与默认值）和 `typing.get_type_hints(fn)`（拿解析还原后的真实类型对象）配合使用最稳妥。
+当模块顶部开启了 `from __future__ import annotations`（延迟求值）或写了字符串前向引用 `'User'` 时，`inspect.signature(fn)` 里的 `param.annotation` 拿到的只是**纯字符串 `'int'`** 而非真正的类型对象 `int`！把 `inspect.signature`（拿参数顺序与默认值）和 `typing.get_type_hints(fn)`（拿解析还原后的真实类型对象）配合使用最稳妥：
+
+```python
+from __future__ import annotations  # 开启后，所有类型注解在运行时都以字符串保存
+import inspect
+import typing
+
+def load_user(uid: int, limit: int = 10) -> User:
+    return User()
+
+class User:
+    pass
+
+sig = inspect.signature(load_user)
+# 直接读 param.annotation 拿到的是纯字符串 'int'，而非真正的 int 类型对象
+raw_ann = sig.parameters['uid'].annotation
+print(repr(raw_ann), raw_ann is int)                  # 'int' False
+
+# get_type_hints() 会在命名空间中解析延迟注解与前向引用，还原真实类型对象
+hints = typing.get_type_hints(load_user)
+print(hints['uid'] is int, hints['return'] is User)   # True True
+
+# 推荐组合：signature 拿顺序与是否必填，get_type_hints 拿真实类型
+schema = {
+    name: (hints[name].__name__, p.default is inspect.Parameter.empty)
+    for name, p in sig.parameters.items()
+}
+print(schema)  # {'uid': ('int', True), 'limit': ('int', False)}
+```
 
 ### 6.3 `inspect.signature` 在高频循环里反复调用慢吗？
 

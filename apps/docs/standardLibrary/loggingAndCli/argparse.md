@@ -11,7 +11,7 @@ outline: [2, 3]
 
 ## 1. 模块概览
 
-命令行参数到手时全是字符串，还要处理可选值、默认值、类型转换和帮助文本。手写 `sys.argv` 解析很快会变成一堆 `if`，而 `argparse` 把这些声明集中到 `add_argument()`。核心对象是 `ArgumentParser`、`add_argument()` 返回的 `Action`、解析结果 `Namespace`，以及用于子命令的 `add_subparsers()`。参数分为位置参数（`src`）和可选参数（`--output` / `-o`）；`parse_args()` 负责校验并返回命名空间，`parse_known_args()` 则把不认识的参数留给你。
+手写 `sys.argv` 解析很快会变成一堆 `if`，`argparse` 用声明式的 `add_argument()` 统一处理类型转换、默认值、校验与 `--help`。
 
 [width(18,30,52)]
 
@@ -21,8 +21,6 @@ outline: [2, 3]
 | 参数声明 | `add_argument()`   | 定义位置参数、可选参数、类型、默认值与动作。    |
 | 子命令   | `add_subparsers()` | 把 `git commit` 这类多级命令拆成独立解析器。    |
 | 解析结果 | `Namespace`        | 用属性访问参数；`set_defaults` 可挂处理函数。   |
-
-它是标准库中功能最完整的 CLI 解析器，`getopt` 和 `optparse` 更老、能力更弱。**该用**：脚本、运维工具、需要稳定 `--help` 与退出码的入口。**别用**：需要复杂交互或自动补全的大型 CLI（用 `click` / `typer`）；参数已经完全由框架（如 pytest、uvicorn）接管时。
 
 ## 2. 基础使用
 
@@ -72,8 +70,6 @@ args = parser.parse_args(['--mode', 'prod'])
 # 传入值必须是列表中的一项，否则 argparse 报错并以状态码 2 退出
 print(args.mode)   # prod
 ```
-
-`choices` 做枚举校验。
 
 ### 2.4 `nargs`：参数个数
 
@@ -228,35 +224,99 @@ mytool = "mypkg.cli:main"
 
 ### 6.1 store_true 又写了 default=True 会怎样？
 
-`store_true` 只在参数出现时存 `True`，不出现时用你给的默认值；默认值写成 `True`，开关就永远为真。要默认开启用 `store_false`，或直接用 `BooleanOptionalAction`（示例假设 `parser` 已创建）。
+`store_true` 只在参数出现时存 `True`，不出现时用你给的默认值；默认值写成 `True`，开关就永远为真。要默认开启用 `store_false`，或直接用 `BooleanOptionalAction`。
 
-```py
-# action 只在参数出现时写入，与 default=True 叠加后开关失效
-parser.add_argument('--cache', action='store_true', default=True)  # 永远 True
-# 改用：parser.add_argument('--cache', action='store_false')       # 默认 True，出现则 False
+```python
+import argparse
+
+# 1. 错误写法：不传走 default=True，传了又触发 store_true，开关永远为 True
+bad = argparse.ArgumentParser()
+bad.add_argument('--cache', action='store_true', default=True)
+print('错误写法:', bad.parse_args([]).cache, bad.parse_args(['--cache']).cache)
+# 错误写法: True True
+
+# 2. 正确写法 A：用 --no-cache 配合 store_false，默认 True，出现时改为 False
+p1 = argparse.ArgumentParser()
+p1.add_argument('--no-cache', action='store_false', dest='cache')
+print('store_false:', p1.parse_args([]).cache, p1.parse_args(['--no-cache']).cache)
+# store_false: True False
+
+# 3. 正确写法 B（推荐，3.9+）：BooleanOptionalAction 同时支持 --cache 与 --no-cache
+p2 = argparse.ArgumentParser()
+p2.add_argument('--cache', action=argparse.BooleanOptionalAction, default=True)
+print(
+    'BooleanOptionalAction:',
+    p2.parse_args([]).cache,
+    p2.parse_args(['--no-cache']).cache,
+    p2.parse_args(['--cache']).cache,
+)
+# BooleanOptionalAction: True False True
 ```
 
 ### 6.2 为什么参数解析失败时程序直接退出了？
 
-`parse_args()` 遇到错误会打印用法并调用 `sys.exit(2)`，不会抛 `ValueError`。库代码或测试里应把 argv 作为参数传入，并捕获 `SystemExit`（示例假设 `import argparse` 且 `parser` 已创建）。
+`parse_args()` 遇到错误会打印用法并调用 `sys.exit(2)`，不会抛 `ValueError`。库代码或测试里应把 argv 作为参数传入，并捕获 `SystemExit`；Python 3.9+ 也可在创建解析器时传入 `exit_on_error=False` 改抛 `ArgumentError`。
 
-```py
+```python
+import argparse
+
+# 1. 默认行为：类型转换或校验失败时，打印用法到 stderr 并抛 SystemExit(2)
+parser = argparse.ArgumentParser(prog='app')
+parser.add_argument('--port', type=int, default=8000)
+
 try:
-    # 显式传列表代替 sys.argv，便于在测试中构造参数
-    args = parser.parse_args(['--port', 'abc'])
-# 解析失败时 argparse 抛 SystemExit，而不是 ValueError
+    # 显式传入列表代替 sys.argv，方便单元测试构造非法参数
+    parser.parse_args(['--port', 'abc'])
 except SystemExit as e:
-    print('退出码', e.code)   # 2
+    print('捕获 SystemExit，退出码:', e.code)
+# stderr 打印：usage: app [-h] [--port PORT] ... invalid int value: 'abc'
+# stdout 输出：捕获 SystemExit，退出码: 2
+
+# 2. Python 3.9+ 可设 exit_on_error=False，改抛 ArgumentError 而不直接退出进程
+safe_parser = argparse.ArgumentParser(prog='app', exit_on_error=False)
+safe_parser.add_argument('--port', type=int, default=8000)
+
+try:
+    safe_parser.parse_args(['--port', 'abc'])
+except argparse.ArgumentError as e:
+    print('捕获 ArgumentError:', e)
+# 捕获 ArgumentError: argument --port: invalid int value: 'abc'
 ```
 
 ### 6.3 nargs='*' 的位置参数和选项混排时为什么报 unrecognized arguments？
 
-`parse_args()` 在遇到选项 `--verbose` 时会打断前面的 `files` 位置参数收集，导致后面的 `b.txt` 无处安放而报 `unrecognized arguments: b.txt`。把选项放在位置参数前面，或用 `parse_intermixed_args()`（3.7+），或把列表改成 `--files` 可选参数（示例假设 `parser` 已创建）。
+`parse_args()` 在遇到选项 `--verbose` 时会打断前面的 `files` 位置参数收集，导致后面的 `b.txt` 无处安放而报 `unrecognized arguments: b.txt`。把选项放在位置参数前面，或用 `parse_intermixed_args()`，或把列表改成 `--files` 可选参数。
 
-```py
-# nargs='*' 表示零个或多个位置参数
-parser.add_argument('files', nargs='*')
+```python
+import argparse
+
+parser = argparse.ArgumentParser(prog='tool')
+parser.add_argument('files', nargs='*')        # 零个或多个位置参数
 parser.add_argument('--verbose', action='store_true')
-# --verbose 会截断 files，导致末尾的 b.txt 无法归属任何参数
-parser.parse_args(['a.txt', '--verbose', 'b.txt'])  # 报错：unrecognized arguments: b.txt
+
+# 1. 复现报错：--verbose 截断了 files 的收集，后面的 b.txt 变成未识别参数
+try:
+    parser.parse_args(['a.txt', '--verbose', 'b.txt'])
+except SystemExit as e:
+    print('混排触发退出，退出码:', e.code)
+# stderr 打印：tool: error: unrecognized arguments: b.txt
+# stdout 输出：混排触发退出，退出码: 2
+
+# 2. 解法 A：把可选参数放在位置参数前面
+args1 = parser.parse_args(['--verbose', 'a.txt', 'b.txt'])
+print('选项前置:', args1.files, args1.verbose)
+# 选项前置: ['a.txt', 'b.txt'] True
+
+# 3. 解法 B（3.7+）：改用 parse_intermixed_args()，允许选项与位置参数混排
+args2 = parser.parse_intermixed_args(['a.txt', '--verbose', 'b.txt'])
+print('混排解析:', args2.files, args2.verbose)
+# 混排解析: ['a.txt', 'b.txt'] True
+
+# 4. 解法 C：把变长输入改成可选参数 --files，彻底避免位置参数歧义
+p2 = argparse.ArgumentParser(prog='tool')
+p2.add_argument('--files', nargs='+', required=True)
+p2.add_argument('--verbose', action='store_true')
+args3 = p2.parse_args(['--files', 'a.txt', 'b.txt', '--verbose'])
+print('改可选参数:', args3.files, args3.verbose)
+# 改可选参数: ['a.txt', 'b.txt'] True
 ```
