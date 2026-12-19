@@ -52,8 +52,6 @@ print(sorted(from_str))       # ['e', 'h', 'l', 'o']
 
 `{}` 是空字典，不是空集合：`type({})` 是 `dict`，`type(set())` 是 `set`。
 
-### 2.1 frozenset
-
 `frozenset`是集合的不可变版本：不能 `add`,`remove`，因此可以计算哈希，能当字典键或放进另一个集合。
 
 ```python
