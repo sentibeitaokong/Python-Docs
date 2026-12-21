@@ -171,7 +171,9 @@ for k in list(d):  # 先复制一份键的快照
 
 ## 5. 常用模式
 
-**计数**：用 `get` 提供初值，或用 `Counter`。
+### 5.1 计数
+
+用 `get` 提供初值，或用 `Counter`。
 
 ```python
 words = ['apple', 'banana', 'apple']
@@ -183,7 +185,9 @@ from collections import Counter
 print(Counter(words).most_common(2))  # [('apple', 2), ('banana', 1)]
 ```
 
-**分组**：`setdefault` 或 `defaultdict(list)`。
+### 5.2 分组
+
+用 `setdefault` 或 `defaultdict(list)`。
 
 ```python
 from collections import defaultdict
@@ -197,7 +201,7 @@ print(dict(groups))  # {'dev': ['Amy'], 'ops': ['Bob']}
 
 `defaultdict` 读取不存在的键时会顺手插入默认值，`groups['missing']` 会改变字典；只想查询时用 `.get('missing', [])`。
 
-**反转与排序**：
+### 5.3 反转与排序
 
 ```python
 d = {'a': 1, 'b': 2, 'c': 3}

@@ -90,9 +90,9 @@ print(acc.send(5))   # 15
 acc.close()
 ```
 
-第一次启动必须用 `next()` 或 `send(None)`；直接 `send(非 None)` 会抛 `TypeError`，因为生成器还没停在任何 `yield` 上。
+第一次启动必须用`next()`或`send(None)`；直接 `send(非 None)`会抛`TypeError`，因为生成器还没停在任何 `yield` 上。
 
-`throw()` 在暂停点抛入一个异常，生成器可以捕获它并继续产出；`close()` 在暂停点抛入 `GeneratorExit`，用于触发 `finally` 清理。生成器不应在收到 `GeneratorExit` 后继续 `yield`，否则会抛 `RuntimeError`。
+`throw()` 在暂停点抛入一个异常，生成器可以捕获它并继续产出;`close()` 在暂停点抛入 `GeneratorExit`，用于触发 `finally` 清理。生成器不应在收到 `GeneratorExit` 后继续 `yield`，否则会抛 `RuntimeError`。
 
 ```python
 def guarded():
@@ -208,7 +208,7 @@ print(list(pipeline))  # [2, 6, 12]
 
 ### 6.1 划分资源进入与清理：`@contextmanager`
 
-`contextlib.contextmanager` 利用单次 `yield` 把函数一分为二：`yield` 之前对应 `with` 的进入逻辑，`yield` 之后（放在 `finally` 中）对应离开清理逻辑。完整的 `with` 协议与异常传播规则见下一篇 [上下文管理器](/pythonBasics/functions/contextManagers)。
+`contextlib.contextmanager` 利用单次 `yield` 把函数一分为二：`yield` 之前对应 `with` 的进入逻辑，`yield` 之后（放在 `finally` 中）对应离开清理逻辑。
 
 ```python
 from contextlib import contextmanager

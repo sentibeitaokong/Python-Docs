@@ -139,6 +139,69 @@ print(append_item(2))    # [2]，不会共享
 
 可变默认值只在函数定义时创建一次，所有调用共享；用 `None` 占位并在函数内部新建，是更稳妥的写法。
 
+### 3.3 自定义浅复制：`__copy__()`
+
+```python
+import copy
+
+class Document:
+    def __init__(self, title, tags, cache=None):
+        self.title = title
+        self.tags = tags
+        self.cache = cache if cache is not None else {}
+
+    # copy.copy(obj) 会优先调用类的 __copy__ 方法，覆盖默认浅复制逻辑
+    def __copy__(self):
+        # 保留对 tags 的共享引用，但按自定义逻辑重置临时缓存
+        return Document(self.title, self.tags)
+
+doc = Document('指南', ['python'], cache={'rendered': True})
+# 触发自定义 __copy__，得到新的 Document 实例
+shallow = copy.copy(doc)
+
+print(shallow is doc)            # False，外层是新实例
+print(shallow.tags is doc.tags)  # True，内层列表仍共享
+print(shallow.cache)             # {}，临时缓存已重置
+```
+
+类实现 `__copy__()` 后，`copy.copy(obj)` 会调用它覆盖默认逻辑，常用于在浅复制时重置缓存、连接或句柄等不应复用的状态。
+
+### 3.4 自定义深复制：`__deepcopy__(memo)`
+
+```python
+import copy
+
+class Node:
+    def __init__(self, name, children=None):
+        self.name = name
+        self.children = children if children is not None else []
+
+    # copy.deepcopy(obj) 会调用 __deepcopy__，并传入记录已复制对象的 memo 字典
+    def __deepcopy__(self, memo):
+        # 已复制过的对象直接从 memo 取回，避免重复复制
+        if id(self) in memo:
+            return memo[id(self)]
+        # 先创建空壳实例并登记到 memo，再递归复制属性，防止循环引用死循环
+        cls = self.__class__
+        result = cls.__new__(cls)
+        memo[id(self)] = result
+        # 递归调用 copy.deepcopy 时必须透传同一个 memo
+        result.name = copy.deepcopy(self.name, memo)
+        result.children = copy.deepcopy(self.children, memo)
+        return result
+
+root = Node('root')
+# 构造自引用循环，验证 memo 能阻止无限递归
+root.children.append(root)
+
+cloned = copy.deepcopy(root)
+print(cloned is root)                # False，副本是独立的新对象
+print(cloned.children[0] is cloned)  # True，循环引用指向新副本自身
+print(cloned.name)                   # root
+```
+
+自定义 `__deepcopy__(memo)` 时，必须先把新对象以 `id(self)` 为键登记到 `memo`，再把 `memo` 透传给内部属性的 `copy.deepcopy(..., memo)`，否则遇到循环引用会触发递归溢出。
+
 ## 4. 高频属性与函数
 
 [width(30,22,48)]
