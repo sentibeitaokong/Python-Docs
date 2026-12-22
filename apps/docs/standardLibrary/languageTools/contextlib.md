@@ -52,7 +52,44 @@ with timer():
 
 `yield` 之前是进入逻辑，之后是退出逻辑。必须把 `yield` 放进 `try/finally`，否则 `with` 块里抛异常时清理代码不会执行。生成器只能进入一次，同一个上下文管理器对象不能重复 `with`。
 
-### 2.2 `suppress` 忽略指定异常
+### 2.2 `@asynccontextmanager`
+
+```python
+import asyncio
+from contextlib import asynccontextmanager
+
+# 装饰器把异步生成器（async def + yield）转换成异步上下文管理器
+@asynccontextmanager
+async def open_connection(name: str):
+    await asyncio.sleep(0.05)            # 模拟异步建连（__aenter__）
+    print(f'连接 {name} 已建立')
+    conn = {'name': name, 'open': True}
+    try:
+        # yield 把资源对象交给 async with ... as conn
+        yield conn                       # async with 块在这里执行
+    finally:
+        # 无论块内是否抛异常，退出时都会 await 异步释放资源（__aexit__）
+        await asyncio.sleep(0.05)
+        conn['open'] = False
+        print(f'连接 {name} 已关闭')
+
+async def main() -> None:
+    # 必须配合 async with 使用，不能用普通的 with
+    async with open_connection('db') as conn:
+        print('使用中:', conn['open'])
+    print('退出后:', conn['open'])
+
+asyncio.run(main())
+# 输出：
+# 连接 db 已建立
+# 使用中: True
+# 连接 db 已关闭
+# 退出后: False
+```
+
+`@asynccontextmanager` 是 `@contextmanager` 的异步版本，用来替代手写 `__aenter__` / `__aexit__`。适合“**进入和退出本身都需要 `await`**”的场景（例如异步数据库连接、异步客户端会话、FastAPI 的 `lifespan` 生命周期管理）。与同步版本一样，被装饰的函数必须恰好 `yield` 一次、清理逻辑放进 `try/finally`，且同一个管理器实例只能使用一次；使用时必须配合 `async with`，不能用普通的 `with`。
+
+### 2.3 `suppress` 忽略指定异常
 
 ```py
 import os
@@ -65,7 +102,7 @@ with suppress(FileNotFoundError):
 
 `suppress` 只吞掉列出的异常类型，其他异常照常抛出。
 
-### 2.3 `closing` 退出时关闭对象
+### 2.4 `closing` 退出时关闭对象
 
 ```py
 from contextlib import closing
@@ -77,7 +114,7 @@ with closing(open('a.txt', 'w', encoding='utf-8')) as f:
 
 `closing` 适合只有 `close()` 没有 `with` 的对象。
 
-### 2.4 `nullcontext` 空上下文
+### 2.5 `nullcontext` 空上下文
 
 ```python
 from contextlib import nullcontext
@@ -89,7 +126,7 @@ with nullcontext('fallback') as value:
 
 `nullcontext` 让可选资源的分支写法保持一致。
 
-### 2.5 `ExitStack` 动态管理资源
+### 2.6 `ExitStack` 动态管理资源
 
 ```python
 from contextlib import ExitStack

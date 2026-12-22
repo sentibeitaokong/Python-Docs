@@ -87,6 +87,13 @@ asyncio.run(main())
 
 `create_task()` 立即把协程排入循环，`gather()` 等待全部完成并按传入顺序返回结果；`return_exceptions=True` 会把异常当作结果收集，否则第一个异常就向外抛。任务对象要保留引用，否则可能被垃圾回收，出现“**任务凭空消失**”。需要结构化并发、整体超时或失败级联取消时，用 `TaskGroup` 配合 `asyncio.timeout()` 或指定绝对时间的 `timeout_at()`。
 
+> [!TIP] gather 与 TaskGroup 的区别
+> 两者都用于并发等待多个任务，但异常处理与任务生命周期管理差异很大：
+>
+> - **失败与级联取消**：`gather()` 默认在首个异常出现时直接向外抛，**不会自动取消**同组其余仍在运行的任务（容易遗留后台孤儿任务）；`TaskGroup`（Python 3.11+）只要有一个子任务失败，就会**自动取消**同组其他任务并等它们清理完毕，再把异常打包成 `ExceptionGroup` 抛出（用 `except*` 捕获）。
+> - **任务编排与返回值**：`gather(*tasks)` 需一次性传入全部任务，按传入顺序直接返回结果列表；`TaskGroup` 允许在 `async with` 块内动态调用 `tg.create_task()` 新增任务，退出块时保证全部完成，再通过各任务的 `t.result()` 取结果。
+> - **选型建议**：Python 3.11+ 的新代码优先用 `TaskGroup`；需要兼容 3.10 及更早版本，或希望“**部分任务失败时其余继续跑完，并把异常作为结果一起收集**”（`return_exceptions=True`）时，用 `gather()`。
+
 ### 2.3 事件循环、协程、Task 与 Future
 
 [width(19,15,66)]
@@ -231,6 +238,13 @@ asyncio.run(main())
 ```
 
 `asyncio.to_thread()` 用于在不改写旧同步库的前提下保持事件循环畅通；`asyncio.Semaphore(n)` 则常用来控制对外部接口、数据库或线程池的最大并发数，防止瞬时发起过多请求。
+
+> [!TIP] to_thread 与 wait_for 的区别
+> 两者虽然都返回可等待对象，但职责完全不同，不是二选一的替代关系，而是**可以组合使用**：
+>
+> - **解决的问题与入参不同**：`asyncio.to_thread(func, *args, **kwargs)` 接收**普通同步阻塞函数**，把它放到默认线程池中运行，解决“**同步阻塞代码卡住事件循环**”的问题；`asyncio.wait_for(aw, timeout)` 接收**可等待对象**（协程、`Task`、`Future`），为异步等待加上时间上限，解决“**操作等太久不返回**”的问题。
+> - **组合用法**：给同步阻塞调用加超时，可以把两者套起来写，例如 `await asyncio.wait_for(asyncio.to_thread(blocking_io, 1), timeout=0.5)`（Python 3.11+ 也可用 `async with asyncio.timeout(0.5):` 包住 `await asyncio.to_thread(...)`）。
+> - **注意超时边界**：`wait_for` 超时会取消外层的等待并立即抛出 `TimeoutError`，但 **Python 线程无法被强制终止**——已在线程池里跑起来的同步函数仍会继续执行到返回，持续占用工作线程。因此调用同步网络或 I/O 库时，除了外层设超时，最好同时把超时参数传给底层同步函数本身（如 `urlopen(url, timeout=10)`）。
 
 ### 2.7 协程同步：`Lock` 与 `Event`
 

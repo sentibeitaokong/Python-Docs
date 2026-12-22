@@ -67,7 +67,7 @@ with Tracer('区块') as t:
 ```
 
 > [!TIP]
-> `__exit__` 里的 `exc` 是异常实例，`tb` 是 traceback；可以在这里记录日志、回滚事务，但记录完通常应返回 `False`，让上层知道出过错。
+> `__exit__` 里的 `exc_type` 是异常类（如 `ValueError`），`exc` 是异常实例，`tb` 是 traceback；可以在这里记录日志、回滚事务，但记录完通常应返回 `False`，让上层知道出过错。
 
 ## 3. 用类实现上下文管理器
 
