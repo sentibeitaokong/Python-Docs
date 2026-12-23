@@ -40,12 +40,18 @@
   --vp-code-copy-code-hover-border-color: #8b5cf6;
   --vp-code-copy-code-hover-bg: #21262d;
   --vp-code-copy-code-active-text: rgba(255, 255, 255, 0.72);
+
+  /* 与 CoreFront-EndConcepts 保持同一套无衬线字体栈，保证首页与正文视觉字号一致 */
+  --vp-font-family-base:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
 }
 
-/* 正文字号与 CoreFront-EndConcepts 保持一致：VitePress 默认 16px，
-   该站通过自身的 body 覆盖为 14px。行内代码与代码块使用 0.875em，
+/* 字体与正文字号与 CoreFront-EndConcepts 保持一致：VitePress 默认 16px，
+   该站通过自身的 body 覆盖为 14px 与上述字体栈。行内代码与代码块使用 0.875em，
    会随之变成 12.25px，与参考站一致。 */
 body {
+  font-family: var(--vp-font-family-base);
   font-size: 14px;
 }
 

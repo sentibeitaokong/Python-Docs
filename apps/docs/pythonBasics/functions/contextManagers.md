@@ -263,7 +263,8 @@ with closing(conn):
 print(conn.opened)  # False
 ```
 
-`nullcontext` 适合“**有时需要锁、有时不需要**”这类可选场景，避免写两套代码：`cm = lock if lock else nullcontext()`，之后统一 `with cm:` 即可。
+> [!TIP]
+> `nullcontext` 适合“**有时需要锁、有时不需要**”这类可选场景，避免写两套代码：`cm = lock if lock else nullcontext()`，之后统一 `with cm:` 即可。
 
 ## 7. 异常语义与异步
 
@@ -284,6 +285,32 @@ print('继续')
 ```
 
 只在你**明确要抑制**某类异常时返回 `True`，并且尽量收窄条件，例如 `return exc_type is FileNotFoundError`。清理逻辑本身抛出的异常会替换原异常，原异常挂在 `__context__` 上。
+
+```python
+class IgnoreNotFound:
+    def __enter__(self):
+        return self
+    def __exit__(self, exc_type, exc, tb):
+        # 只抑制指定异常，其他类型返回 False 照常向外传播
+        return exc_type is FileNotFoundError
+
+with IgnoreNotFound():
+    raise FileNotFoundError('文件不存在')
+print('已抑制，继续执行')  # 已抑制，继续执行
+
+# 清理逻辑自身抛异常会替换原异常，原异常挂在 __context__ 上
+class BrokenCleanup:
+    def __enter__(self):
+        return self
+    def __exit__(self, exc_type, exc, tb):
+        raise RuntimeError('清理失败')
+
+try:
+    with BrokenCleanup():
+        raise ValueError('业务出错')
+except RuntimeError as err:
+    print(err, '| 原异常:', repr(err.__context__))# 清理失败 | 原异常: ValueError('业务出错')
+```
 
 ### 7.2 异步上下文管理器
 
@@ -341,20 +368,34 @@ print('继续执行')  # 会打印
 
 `yield` 处会抛出 `with` 块内的异常，用 `try/except/finally` 包裹 `yield`：要清理放 `finally`，要吞异常就在 `except` 后不重新抛出，要转换异常就 `raise` 新异常。
 
-```py
+```python
 from contextlib import contextmanager
 
-
-# 用 try/finally 包裹 yield，保证 with 块内抛异常时仍能执行清理逻辑
+# 用 try/except/finally 包裹 yield，分别处理吞异常、转换异常与资源清理
 @contextmanager
-def resource():
+def guard():
     try:
         yield
+    except KeyError:
+        print('已吞掉 KeyError')                    # 捕获后不重新抛出 -> 吞掉异常
+    except ValueError as err:
+        raise RuntimeError('转换后的异常') from err  # 捕获后 raise 新异常 -> 异常转换
     finally:
-        print('清理')
+        print('释放资源')                           # 无论成功或异常都会执行清理
 
-with resource():
-    raise ValueError
+# 场景 1：KeyError 被抑制，清理后继续执行
+with guard():
+    raise KeyError('missing')
+# 依次打印：已吞掉 KeyError、释放资源
+
+# 场景 2：ValueError 被转为 RuntimeError，仍会先执行 finally 清理
+try:
+    with guard():
+        raise ValueError('bad value')
+except RuntimeError as err:
+    print(err, '| 原因:', repr(err.__cause__))
+# 先打印：释放资源
+# 再打印：转换后的异常 | 原因: ValueError('bad value')
 ```
 
 ### 8.4 资源应该放在 `__init__` 还是 `__enter__`？

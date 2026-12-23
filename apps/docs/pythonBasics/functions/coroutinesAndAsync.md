@@ -28,7 +28,7 @@ outline: [2, 3]
 
 ### 2.1 协程函数与可等待对象（Awaitable）
 
-用 `async def` 定义的函数称为**协程函数**。直接调用 `fetch()` **不会执行函数体内的任何一行代码**，而是立即返回一个尚未启动的**协程对象（Coroutine）**；只有把它放到 `await` 后面（或交给事件循环调度），函数体才会真正推进：
+用 `async def` 定义的函数称为**协程函数**。直接调用 `fetch()` **不会执行函数体内的任何一行代码**，而是立即返回一个尚未启动的**协程对象（Coroutine）**；只有把它放到 `await` 后面（或交给事件循环调度），函数体才会真正推进，能放在 `await` 后面的对象统称为**可等待对象（Awaitable）**。
 
 ```py
 import asyncio
@@ -50,25 +50,25 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-能放在 `await` 后面的对象统称为**可等待对象（Awaitable）**，日常开发主要遇到三类：
-
-- **协程对象（Coroutine）**：调用 `async def` 函数得到的返回值；
-- **任务（`asyncio.Task`）**：已被排入事件循环后台并发运行的协程包装器；
-- **期物（`asyncio.Future`）**：代表“将来某个时刻会填上结果”的底层占位对象（任何实现了 `__await__` 魔术方法的自定义对象也都属于 Awaitable）。
+> [!IMPORTANT] 日常开发的三类可等待对象
+>
+> - **协程对象（Coroutine）**：调用 `async def` 函数得到的返回值；
+> - **任务（`asyncio.Task`）**：已被排入事件循环后台并发运行的协程包装器；
+> - **期物（`asyncio.Future`）**：代表“将来某个时刻会填上结果”的底层占位对象（任何实现了 `__await__` 魔术方法的自定义对象也都属于 Awaitable）。
 
 ### 2.2 异步的“函数染色”边界
 
-`await` 关键字**只能写在 `async def` 函数体内部**；在普通同步 `def` 函数里直接写 `await` 会当场触发 `SyntaxError`：
+`await` 只能写在 `async def` 内部，在普通 `def` 中使用会直接报 `SyntaxError`：
 
 ```py
 def bad_caller():
-    # 普通 def 函数没有挂起状态机，直接写 await 会触发编译期语法错误
+    # 普通函数不支持挂起，编译期直接报错
     return await fetch_greeting('Ada')  # SyntaxError: 'await' outside async function
 ```
 
-这在工程上被称为**函数染色（Function Coloring）**：一旦最底层的数据库驱动或 HTTP 客户端是异步的，调用它的 Service 层、路由层就必须一路声明为 `async def` 并用 `await` 衔接。从同步世界跨入异步世界的唯一标准入口，是在程序最顶层调用一次 `asyncio.run(main())` 启动事件循环（FastAPI / Uvicorn 则由服务器替你启动了顶层事件循环，所以路由函数可以直接写 `async def`）。
+这就是**函数染色（Function Coloring）**：底层一旦异步，上层调用链需一路改为 `async def` 并用 `await` 衔接；同步跨入异步的标准入口是在最顶层调用 `asyncio.run(main())`（FastAPI 等框架由服务器自动启动）。
 
-## 3. 四种函数形态全景辨析（同步/异步 × 返回/生成）
+## 3. 函数形态全景辨析(同步/异步 × 返回/生成)
 
 进入 FastAPI 后端与大模型流式开发后，代码库里会同时出现普通函数、生成器、协程和异步生成器。按“**是否支持异步挂起（`async`） × 一次返回还是流式多次产出（`yield`）**”划分为四个象限，调用方式便一目了然：
 
@@ -120,12 +120,9 @@ asyncio.run(main())
 
 ## 4. 异步迭代与异步生成器：`async for`
 
-当“**每取下一条数据都需要等待一次网络 I/O**”(例如按页异步拉取远程接口、消费 Redis 异步消息流、逐 Token 读取大模型流式响应)时，同步的`__iter__`/`__next__`无法在内部`await`，于是有了**异步迭代协议**：
+当每次获取下一条数据都需要异步等待（如分页拉取接口、大模型流式响应）时，需使用**异步迭代协议**（`__aiter__` 返回异步迭代器，`async def __anext__` 产出下一项并在耗尽时抛 `StopAsyncIteration`）。
 
-- **`__aiter__(self)`**：返回异步迭代器对象；
-- **`async def __anext__(self)`**：返回一个可等待的协程，产出下一个值，耗尽时抛出 **`StopAsyncIteration`**。
-
-日常开发中几乎不需要手写这两个魔术方法，直接用 **`async def` + `yield`** 定义异步生成器即可自动实现该协议，配合 `async for`、内置 `aiter()` / `anext()` 以及**异步推导式**消费：
+日常无需手写魔术方法，直接用 **`async def` + `yield`** 定义异步生成器，再通过 `async for`、`aiter()` / `anext()` 或异步推导式消费即可：
 
 ```py
 import asyncio
@@ -155,9 +152,7 @@ asyncio.run(main())
 
 ## 5. 异步上下文管理器：`async with`
 
-当资源的“**建立**”与“**释放**”本身就是异步网络操作（例如从连接池异步获取并归还数据库连接 `AsyncSession`、提交或回滚异步事务、优雅关闭 `httpx.AsyncClient`）时，普通的 `with` 无法在 `__enter__` / `__exit__` 里 `await`。
-
-`async with` 对应 **`__aenter__` / `__aexit__`** 两个协程魔术方法；同样可以用标准库 `@contextlib.asynccontextmanager` 配合 `yield` 快速编写（FastAPI 管理全局启动与关闭的 `lifespan` 函数正是这个写法）：
+当资源的建立与释放需要异步等待（如异步数据库连接、关闭 `httpx.AsyncClient`）时，用 `async with` 替代 `with`，底层对应 **`__aenter__` / `__aexit__`** 协程方法；日常可直接用 `@contextlib.asynccontextmanager` 配合 `yield` 编写（FastAPI 的 `lifespan` 即采用此写法）：
 
 ```py
 import asyncio
@@ -264,13 +259,13 @@ async def main() -> None:
     fetch(log)  # RuntimeWarning: coroutine 'fetch' was never awaited
     print(log)  # []（函数体从未执行）
 
-    # 正确写法 1：直接 await 驱动协程执行并获取结果
+    # 正确写法 1（原地串行等待）：立即驱动并暂停当前协程，直到 fetch 跑完才执行下一行
     print(await fetch(log), log)  # ok ['executed']
 
-    # 正确写法 2：先拿到协程对象，稍后交给 create_task 调度执行
+    # 正确写法 2（后台并发调度）：create_task 立刻排入事件循环并返回 Task，不阻塞当前行
     coro = fetch(log)
-    task = asyncio.create_task(coro)
-    print(await task, log)  # ok ['executed', 'executed']
+    task = asyncio.create_task(coro)  # 中间可继续发起其他任务，实现并发重叠
+    print(await task, log)  # 需要结果时再 await 汇总：ok ['executed', 'executed']
 
 asyncio.run(main())
 ```

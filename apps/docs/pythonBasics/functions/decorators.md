@@ -35,7 +35,8 @@ print(hello())  # 先打印“调用 hello”，再打印 hello
 | `@a` 在 `@b` 上方               | `f = a(b(f))`，`b` 先应用 |
 | `@deco(args)` 加在 `def f` 上方 | `f = deco(args)(f)`       |
 
-关键点：装饰器在**函数定义时**执行（模块级函数就是导入时）；包装函数 `wrapper` 才是每次调用时执行的部分。这个区别决定了副作用该放在哪一层。
+> [!IMPORTANT] 关键点
+> 装饰器在**函数定义时**执行（模块级函数就是导入时）；包装函数 `wrapper` 才是每次调用时执行的部分。这个区别决定了副作用该放在哪一层。
 
 ## 2. 最简装饰器与 functools.wraps
 
@@ -266,13 +267,45 @@ print(render({'a': 1}))   # a=1
 
 `functools.wraps` 保留了 `__wrapped__`，所以 `inspect.signature(add)` 仍然显示 `(a, b)`，而不是 `(*args, **kwargs)`。这对自动生成文档、依赖注入、参数校验都至关重要；如果确实要修改签名，可以用 `functools.wraps` 之后再显式设置 `__signature__`。
 
-[width(21,43,36)]
+```python
+import functools
+import inspect
+
+def plain(func):
+    def wrapper(*args, **kwargs):
+        return func(*args, **kwargs)
+    return wrapper
+
+def keep_meta(func):
+    # functools.wraps 会设置 __wrapped__，让 inspect.signature 穿透到原函数
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        return func(*args, **kwargs)
+    return wrapper
+
+@plain
+def add_raw(a, b):
+    return a + b
+
+@keep_meta
+def add(a, b):
+    return a + b
+
+print(inspect.signature(add_raw))  # (*args, **kwargs)，原签名已丢失
+print(inspect.signature(add))      # (a, b)，通过 __wrapped__ 保留了原签名
+```
+
+:::details 常用的内置装饰器
+
+[width(22,46,32)]
 
 | 装饰器          | 作用                                   | 说明                                                              |
 | :-------------- | :------------------------------------- | :---------------------------------------------------------------- |
 | `@staticmethod` | 定义静态方法，不接收 `self` 或 `cls`。 | 逻辑上属于类，但不访问实例状态。                                  |
 | `@classmethod`  | 第一个参数是 `cls`，常用于替代构造器。 | `cls(...)` 可让子类返回自己的实例。                               |
 | `@property`     | 把方法变成属性访问。                   | 详见 [属性与描述符](/pythonBasics/oop/propertiesAndDescriptors)。 |
+
+:::
 
 ## 7. 异步装饰器
 

@@ -98,13 +98,18 @@ acc.close()
 def guarded():
     try:
         while True:
-            yield '工作中'
-    except ValueError:
-        yield '已捕获 ValueError'
+            try:
+                yield '工作中'
+            except ValueError as err:
+                yield f'已捕获: {err}'  # 捕获 throw() 的异常并继续产出
+    finally:
+        print('清理资源')  # close() 抛入 GeneratorExit 触发清理，此处不可再 yield
 
 g = guarded()
-print(next(g))              # 工作中
-print(g.throw(ValueError))  # 已捕获 ValueError
+print(next(g))                        # 工作中
+print(g.throw(ValueError('坏数据')))  # 已捕获: 坏数据
+print(next(g))                        # 工作中，捕获异常后仍可继续
+g.close()                             # 清理资源
 ```
 
 生成器在生命周期中有四种状态，可以用 `inspect.getgeneratorstate()` 观察：

@@ -155,8 +155,6 @@ report('销售', '一月', '二月', bold=True, align='center')
 
 一旦某个参数用关键字传了，它后面的参数也必须用关键字传；`move(10, y=20, 3)` 是语法错误。`*args` / `**kwargs` 适合包装器和参数转发，业务函数里能写明确参数就写明确参数。
 
-完整签名的顺序是：仅限位置参数 → 普通参数 → `*args` → 仅限关键字参数 → `**kwargs`。普通参数中带默认值的必须排在没有默认值的后面；仅限关键字参数不受此限制，因为调用时总能按名字跳过。
-
 ```python
 def configure(host, port=8000, /, *flags, debug=False, retries=3, **options):
     print(host, port, flags, debug, retries, options)
@@ -164,6 +162,9 @@ def configure(host, port=8000, /, *flags, debug=False, retries=3, **options):
 configure('localhost', 9000, '--reload', debug=True, retries=1)
 # localhost 9000 ('--reload',) True 1 {}
 ```
+
+> [!TIP] 完整签名的顺序
+> 仅限位置参数 → 普通参数 → `*args` → 仅限关键字参数 → `**kwargs`。普通参数中带默认值的必须排在没有默认值的后面；仅限关键字参数不受此限制，因为调用时总能按名字跳过。
 
 ### 3.4 仅限位置、仅限关键字与解包
 
@@ -299,8 +300,6 @@ print(all(x > 0 for x in nums))                # True
 print(max(nums), min(nums))                    # 5 1
 ```
 
-`map`、`filter` 与迭代器的关系集中在 [迭代器与可迭代对象](/pythonBasics/functions/iterators) 里讲。
-
 ### 4.4 `functools`：`partial` 与 `reduce`
 
 `functools.partial` 预先绑定部分参数，`functools.reduce` 把序列折叠成单个值；`reduce` 对空序列且没有初始值会抛 `TypeError`：
@@ -434,7 +433,7 @@ print(no_return())  # None
 
 ### 6.5 `lambda` 和 `def` 怎么选？
 
-`lambda` 只能写单个表达式，适合作为 `key`、回调等临时函数；需要语句、文档字符串、类型注解或调试时用 `def`，`lambda` 在 traceback 里名字不友好。
+`lambda` 只能写单个表达式，适合作为 `key`、回调等临时函数；需要语句、文档字符串、类型注解或调试时用 `def`，`lambda` 在 traceback(调用栈追踪信息)里名字不友好。
 
 ```python
 nums = ['10', '2', '1']

@@ -334,10 +334,31 @@ print(message)  # division by zero
 裸 `except:` 捕获 `BaseException`，包括 `KeyboardInterrupt`、`SystemExit`、`GeneratorExit`，会让 Ctrl+C 和退出流程失效；业务代码只该捕获 `Exception` 及其子类，确实需要兜底时也应捕获 `Exception` 并把错误记录下来。
 
 ```python
+# KeyboardInterrupt / SystemExit 直接继承 BaseException，不属于 Exception
+print(issubclass(KeyboardInterrupt, Exception))  # False
+print(issubclass(ZeroDivisionError, Exception))  # True
+
+# 反例：裸 except: 等价于 except BaseException:，连 Ctrl+C 和退出信号都会吞掉
+try:
+    raise KeyboardInterrupt('模拟 Ctrl+C')
+except:
+    print('裸 except 把中断信号吞掉了')  # 裸 except 把中断信号吞掉了
+
+# 正例：except Exception 只兜底业务异常，不会拦截中断/退出信号
+try:
+    try:
+        raise KeyboardInterrupt('模拟 Ctrl+C')
+    except Exception as e:
+        print('不会进入这里:', e)
+except KeyboardInterrupt:
+    # except Exception 放行了 KeyboardInterrupt
+    print('except Exception 放行了 KeyboardInterrupt')
+
+# 业务异常属于 Exception 子类，会被 except Exception 正常捕获
 try:
     1 / 0
-except Exception as e:  # 只捕获 Exception，Ctrl+C 等会继续向上抛
-    print(type(e).__name__)  # ZeroDivisionError
+except Exception as e:
+    print(f'捕获业务异常: {type(e).__name__}')  # 捕获业务异常: ZeroDivisionError
 ```
 
 ### 8.4 什么时候该用 `raise ... from e`？
@@ -354,7 +375,7 @@ except ValueError as e:
 
 ### 8.5 `assert` 能用来校验用户输入吗？
 
-不能。`assert` 面向内部不变量和开发期检查，`python -O` 运行时会整体移除；用户输入、外部数据一律用显式 `if` 加 `raise ValueError` 校验。
+不能。`assert` 面向**单元测试**和**开发期调试自检**，`python -O` 运行时会整体移除`assert`；用户输入、外部数据一律用显式 `if` 加 `raise ValueError` 校验。
 
 ```py
 value = 'abc'

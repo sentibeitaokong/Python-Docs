@@ -392,82 +392,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               link: '/standardLibrary/',
             },
             {
-              text: '文件与系统',
-              collapsed: false,
-              items: [
-                {
-                  text: '操作系统接口 (os)',
-                  link: '/standardLibrary/filesAndSystem/os',
-                },
-                {
-                  text: '解释器与运行时 (sys)',
-                  link: '/standardLibrary/filesAndSystem/sys',
-                },
-                {
-                  text: '路径处理 (pathlib)',
-                  link: '/standardLibrary/filesAndSystem/pathlib',
-                },
-                {
-                  text: '文件操作 (shutil)',
-                  link: '/standardLibrary/filesAndSystem/shutil',
-                },
-                {
-                  text: '临时文件 (tempfile)',
-                  link: '/standardLibrary/filesAndSystem/tempfile',
-                },
-                {
-                  text: '文件流与内存流 (io)',
-                  link: '/standardLibrary/filesAndSystem/io',
-                },
-                {
-                  text: '文件名匹配 (glob)',
-                  link: '/standardLibrary/filesAndSystem/glob',
-                },
-                {
-                  text: '归档与流式压缩 (zipfile & gzip)',
-                  link: '/standardLibrary/filesAndSystem/archiveAndCompression',
-                },
-              ],
-            },
-            {
-              text: '文本与数据',
-              collapsed: false,
-              items: [
-                {
-                  text: 'JSON 序列化 (json)',
-                  link: '/standardLibrary/textAndData/json',
-                },
-                {
-                  text: 'CSV 读写 (csv)',
-                  link: '/standardLibrary/textAndData/csv',
-                },
-                {
-                  text: '对象序列化 (pickle)',
-                  link: '/standardLibrary/textAndData/pickle',
-                },
-                {
-                  text: 'Base64 编码 (base64)',
-                  link: '/standardLibrary/textAndData/base64',
-                },
-                {
-                  text: '正则表达式 (re)',
-                  link: '/standardLibrary/textAndData/re',
-                },
-                {
-                  text: 'URL 解析与请求 (urllib)',
-                  link: '/standardLibrary/textAndData/urllib',
-                },
-                {
-                  text: '嵌入式数据库 (sqlite3)',
-                  link: '/standardLibrary/textAndData/sqlite3',
-                },
-                {
-                  text: '配置文件 (tomllib & configparser)',
-                  link: '/standardLibrary/textAndData/tomllibAndConfigparser',
-                },
-              ],
-            },
-            {
               text: '容器与函数工具',
               collapsed: false,
               items: [
@@ -486,32 +410,66 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               ],
             },
             {
+              text: '语言工具',
+              collapsed: false,
+              items: [
+                {
+                  text: '类型注解 (typing)',
+                  link: '/standardLibrary/languageTools/typing',
+                },
+                {
+                  text: '数据类 (dataclasses)',
+                  link: '/standardLibrary/languageTools/dataclasses',
+                },
+                {
+                  text: '枚举 (enum)',
+                  link: '/standardLibrary/languageTools/enum',
+                },
+                {
+                  text: '复制对象 (copy)',
+                  link: '/standardLibrary/languageTools/copy',
+                },
+                {
+                  text: '上下文管理 (contextlib)',
+                  link: '/standardLibrary/languageTools/contextlib',
+                },
+                {
+                  text: '运行时自省 (inspect)',
+                  link: '/standardLibrary/languageTools/inspect',
+                },
+                {
+                  text: '单元测试 (unittest)',
+                  link: '/standardLibrary/languageTools/unittest',
+                },
+              ],
+            },
+            {
               text: '时间与数学',
               collapsed: false,
               items: [
                 {
-                  text: '日期与时间 (datetime)',
-                  link: '/standardLibrary/timeAndMath/datetime',
-                },
-                {
-                  text: '时间与计时 (time)',
-                  link: '/standardLibrary/timeAndMath/time',
-                },
-                {
                   text: '数学函数 (math)',
                   link: '/standardLibrary/timeAndMath/math',
+                },
+                {
+                  text: '十进制精确计算 (decimal)',
+                  link: '/standardLibrary/timeAndMath/decimal',
                 },
                 {
                   text: '随机数 (random)',
                   link: '/standardLibrary/timeAndMath/random',
                 },
                 {
-                  text: '哈希摘要 (hashlib)',
-                  link: '/standardLibrary/timeAndMath/hashlib',
+                  text: '时间与计时 (time)',
+                  link: '/standardLibrary/timeAndMath/time',
                 },
                 {
-                  text: '十进制精确计算 (decimal)',
-                  link: '/standardLibrary/timeAndMath/decimal',
+                  text: '日期与时间 (datetime)',
+                  link: '/standardLibrary/timeAndMath/datetime',
+                },
+                {
+                  text: '哈希摘要 (hashlib)',
+                  link: '/standardLibrary/timeAndMath/hashlib',
                 },
                 {
                   text: '唯一标识与安全随机 (uuid & secrets)',
@@ -520,9 +478,103 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
               ],
             },
             {
+              text: '文件与系统',
+              collapsed: false,
+              items: [
+                {
+                  text: '操作系统接口 (os)',
+                  link: '/standardLibrary/filesAndSystem/os',
+                },
+                {
+                  text: '解释器与运行时 (sys)',
+                  link: '/standardLibrary/filesAndSystem/sys',
+                },
+                {
+                  text: '路径处理 (pathlib)',
+                  link: '/standardLibrary/filesAndSystem/pathlib',
+                },
+                {
+                  text: '文件流与内存流 (io)',
+                  link: '/standardLibrary/filesAndSystem/io',
+                },
+                {
+                  text: '文件名匹配 (glob)',
+                  link: '/standardLibrary/filesAndSystem/glob',
+                },
+                {
+                  text: '文件操作 (shutil)',
+                  link: '/standardLibrary/filesAndSystem/shutil',
+                },
+                {
+                  text: '临时文件 (tempfile)',
+                  link: '/standardLibrary/filesAndSystem/tempfile',
+                },
+                {
+                  text: '归档与流式压缩 (zipfile & gzip)',
+                  link: '/standardLibrary/filesAndSystem/archiveAndCompression',
+                },
+              ],
+            },
+            {
+              text: '文本与数据',
+              collapsed: false,
+              items: [
+                {
+                  text: '正则表达式 (re)',
+                  link: '/standardLibrary/textAndData/re',
+                },
+                {
+                  text: 'Base64 编码 (base64)',
+                  link: '/standardLibrary/textAndData/base64',
+                },
+                {
+                  text: 'JSON 序列化 (json)',
+                  link: '/standardLibrary/textAndData/json',
+                },
+                {
+                  text: 'CSV 读写 (csv)',
+                  link: '/standardLibrary/textAndData/csv',
+                },
+                {
+                  text: '配置文件 (tomllib & configparser)',
+                  link: '/standardLibrary/textAndData/tomllibAndConfigparser',
+                },
+                {
+                  text: '对象序列化 (pickle)',
+                  link: '/standardLibrary/textAndData/pickle',
+                },
+                {
+                  text: 'URL 解析与请求 (urllib)',
+                  link: '/standardLibrary/textAndData/urllib',
+                },
+                {
+                  text: '嵌入式数据库 (sqlite3)',
+                  link: '/standardLibrary/textAndData/sqlite3',
+                },
+              ],
+            },
+            {
+              text: '日志与命令行',
+              collapsed: false,
+              items: [
+                {
+                  text: '命令行参数 (argparse)',
+                  link: '/standardLibrary/loggingAndCli/argparse',
+                },
+                {
+                  text: '日志 (logging)',
+                  link: '/standardLibrary/loggingAndCli/logging',
+                },
+              ],
+            },
+            {
               text: '并发与进程',
               collapsed: false,
               items: [
+                {
+                  text: '子进程 (subprocess)',
+                  link: '/standardLibrary/concurrency/subprocess',
+                },
                 {
                   text: '线程 (threading)',
                   link: '/standardLibrary/concurrency/threading',
@@ -538,58 +590,6 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                 {
                   text: '异步上下文变量 (contextvars)',
                   link: '/standardLibrary/concurrency/contextvars',
-                },
-                {
-                  text: '子进程 (subprocess)',
-                  link: '/standardLibrary/concurrency/subprocess',
-                },
-              ],
-            },
-            {
-              text: '日志与命令行',
-              collapsed: false,
-              items: [
-                {
-                  text: '日志 (logging)',
-                  link: '/standardLibrary/loggingAndCli/logging',
-                },
-                {
-                  text: '命令行参数 (argparse)',
-                  link: '/standardLibrary/loggingAndCli/argparse',
-                },
-              ],
-            },
-            {
-              text: '语言工具',
-              collapsed: false,
-              items: [
-                {
-                  text: '上下文管理 (contextlib)',
-                  link: '/standardLibrary/languageTools/contextlib',
-                },
-                {
-                  text: '数据类 (dataclasses)',
-                  link: '/standardLibrary/languageTools/dataclasses',
-                },
-                {
-                  text: '枚举 (enum)',
-                  link: '/standardLibrary/languageTools/enum',
-                },
-                {
-                  text: '类型注解 (typing)',
-                  link: '/standardLibrary/languageTools/typing',
-                },
-                {
-                  text: '运行时自省 (inspect)',
-                  link: '/standardLibrary/languageTools/inspect',
-                },
-                {
-                  text: '复制对象 (copy)',
-                  link: '/standardLibrary/languageTools/copy',
-                },
-                {
-                  text: '单元测试 (unittest)',
-                  link: '/standardLibrary/languageTools/unittest',
                 },
               ],
             },
@@ -619,12 +619,12 @@ const config: UserConfigFn<DefaultTheme.Config> = async () => {
                   link: '/fastapi/ecosystem/httpx',
                 },
                 {
-                  text: '现代测试与异步单测 (Pytest)',
-                  link: '/fastapi/ecosystem/pytest',
-                },
-                {
                   text: '结构化日志与链路追踪 (Loguru & Structlog)',
                   link: '/fastapi/ecosystem/loggingAndTracing',
+                },
+                {
+                  text: '现代测试与异步单测 (Pytest)',
+                  link: '/fastapi/ecosystem/pytest',
                 },
               ],
             },

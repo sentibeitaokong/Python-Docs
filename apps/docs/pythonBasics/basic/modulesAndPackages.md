@@ -61,6 +61,46 @@ shop/
     └── money.py
 ```
 
+### 2.1 `__init__.py` 的作用与常见内容
+
+[width(20,30,50)]
+
+| 作用           | 常见写法                                | 说明                                                    |
+| :------------- | :-------------------------------------- | :------------------------------------------------------ |
+| 标识普通包     | 留空文件即可                            | 让目录成为标准包，避免隐式退化为命名空间包。            |
+| 收拢公开 API   | `from .models import Order` + `__all__` | 隐藏内部文件拆分，让外部直接 `from shop import Order`。 |
+| 声明包级元数据 | `__version__ = '1.0.0'`                 | 统一暴露版本号等包级常量。                              |
+| 轻量初始化     | 如挂载 `logging.NullHandler()`          | 仅在包首次导入时执行一次（缓存于 `sys.modules`）。      |
+
+:::code-group
+
+```py [shop/__init__.py]
+# 1. 包级元数据
+__version__ = '1.0.0'
+
+# 2. 从子模块提升常用对象到包顶层，屏蔽内部目录结构
+from .models import Order
+from .utils.money import format_price
+
+# 3. 明确声明对外公开的 API 列表
+__all__ = ['Order', 'format_price', '__version__']
+```
+
+```py [main.py]
+# 调用方直接从包顶层导入，不必关心 Order 和 format_price 位于哪个子文件
+from shop import Order, format_price, __version__
+
+print(__version__)       # 1.0.0
+print(format_price(99))  # ¥99
+```
+
+:::
+
+> [!TIP]
+> `__init__.py` 应保持**极简、无重型副作用**（空文件完全合法）。不要在里面建数据库连接、发网络请求或写启动入口（入口放 `__main__.py`），否则只要 `import shop` 就会触发执行，还容易引发循环导入。
+
+### 2.2 搜索路径与 `__pycache__`
+
 导入时，Python 按 `sys.path` 的顺序查找模块。列表通常包括：脚本所在目录（`python script.py`）或当前目录（`python -m`）、`PYTHONPATH` 中的目录、标准库、`site-packages`。
 
 ```python
@@ -234,7 +274,13 @@ def _round(amount: int) -> int:  # 单下划线：内部使用
 
 :::
 
-单下划线前缀是“**别在外部依赖我**”的约定，星号导入会跳过它；但它仍然可以被显式导入。双下划线在**类**里触发名称改写（name mangling）：`self.__x` 实际存为 `self._ClassName__x`，目的是避免子类意外覆盖，不是访问控制，包的 `__init__.py` 里也常写 `__all__`，把子模块的公开名字收拢成稳定入口，这样调用方不必知道内部文件结构。
+[width(22,46,32)]
+
+| 写法 / 位置                | 作用                                     | 说明                               |
+| :------------------------- | :--------------------------------------- | :--------------------------------- |
+| 单下划线 `_name`           | 约定内部使用，`import *` 会跳过。        | 非访问控制，仍可显式导入。         |
+| 双下划线 `__name`          | 类内触发名称改写（`_ClassName__name`）。 | 用于防子类覆盖，并非访问控制。     |
+| `__init__.py` 写 `__all__` | 收拢子模块的公开 API。                   | 提供稳定包入口，屏蔽内部目录结构。 |
 
 ## 6. 常见问题 (FAQ) 与 避坑指南
 
@@ -279,15 +325,26 @@ if __name__ == '__main__':
 :::code-group
 
 ```py [utils.py]
-__all__ = ['format_price']
+__all__ = ['format_price']  # 仅约束 from utils import * 的导出范围
 
 def format_price(amount):
     return f'¥{amount:.2f}'
 
-def _round(amount):
+def _round(amount):  # 单下划线仅表示内部约定，并非私有访问限制
     return round(amount)
+```
 
-# from utils import * 只导入 format_price，但 _round 仍可显式导入
+```py [main.py]
+# 1. 星号导入受 __all__ 限制：只导入 format_price，_round 不会被导入
+from utils import *
+print(format_price(9.9))  # ¥9.90
+# _round(9.9)             # NameError: name '_round' is not defined
+
+# 2. 显式导入或模块属性访问不受 __all__ 阻止：_round 依然可以直接访问
+from utils import _round
+import utils
+print(_round(9.9))        # 10
+print(utils._round(9.9))  # 10
 ```
 
 :::
