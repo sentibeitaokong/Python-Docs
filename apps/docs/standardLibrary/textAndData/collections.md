@@ -89,6 +89,21 @@ p = Point(1, 2)
 print(p.x, p._replace(x=10))  # 1 Point(x=10, y=2)
 ```
 
+> [!TIP] 与 typing.NamedTuple 对比
+> 两者运行时都是 `tuple` 子类，开销基本一致。日常更推荐 `typing.NamedTuple`：用类语法写更清晰，还支持类型注解、默认值和方法；只有在字段名需要运行时动态生成，或用 `rename=True` 自动处理非法字段名时，再用 `collections.namedtuple`。
+>
+> ```py
+> from typing import NamedTuple
+>
+> # 继承 NamedTuple，用类属性声明字段类型和默认值
+> class Point(NamedTuple):
+>     x: int
+>     y: int = 0
+>
+> p = Point(1)                      # 未传 y 时使用默认值 0
+> print(p.x, p._replace(x=10))      # 1 Point(x=10, y=0)
+> ```
+
 ### 2.5 映射查找链：`ChainMap`
 
 `ChainMap` 按顺序在多个映射里查找，写入只落到第一个映射。
@@ -113,6 +128,39 @@ od = OrderedDict([('a', 1), ('b', 2)])
 od.move_to_end('a')
 # list(od) 迭代字典得到的是键
 print(list(od))  # ['b', 'a']
+```
+
+### 2.7 可继承的容器包装：`UserDict` 与 `UserList`
+
+需要继承定制字典或列表时，优先用 `UserDict` 和 `UserList`（字符串同理用 `UserString`）。它们把真实容器包装在 `self.data` 中，避免直接继承内置类型的常见坑：
+
+- **`UserDict`**：内置 `dict` 的 `__init__`、`update` 等由 C 实现，会绕过重写的 `__setitem__`；`UserDict` 用纯 Python 转发，重写后各入口都能生效。
+- **`UserList`**：内置 `list` 切片、拼接后会退回普通 `list`；`UserList` 会保留子类类型，也方便围绕 `self.data` 扩展方法。
+- **访问 `.data`**：它们不是原生 `dict`/`list` 的子类，传给 `json.dumps` 等只认原生类型的接口时直接传 `.data` 即可。
+
+```python
+from collections import UserDict, UserList
+
+class LowerKeyDict(UserDict):
+    # 写入时把键统一转小写存入 self.data；__init__ 和 update 都会走这里
+    def __setitem__(self, key, value):
+        self.data[key.lower()] = value
+
+d = LowerKeyDict({'Host': 'localhost'})
+d.update({'PORT': 8000})
+print(d)                                           # {'host': 'localhost', 'port': 8000}
+print(isinstance(d, dict), type(d.data).__name__)  # False dict
+
+class TagList(UserList):
+    # 底层列表存在 self.data，扩展方法方便且切片后仍保留子类类型
+    def add(self, tag):
+        if tag not in self.data:
+            self.data.append(tag)
+
+tags = TagList(['py'])
+tags.add('py')
+tags.add('cli')
+print(tags, type(tags[:1]).__name__)               # ['py', 'cli'] TagList
 ```
 
 ## 3. 高频应用场景

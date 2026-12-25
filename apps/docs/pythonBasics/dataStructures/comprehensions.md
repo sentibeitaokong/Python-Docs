@@ -22,16 +22,6 @@ outline: [2, 3]
 | 集合推导式   | `{expr for x in it if cond}`       | 集合，自动去重，顺序不保证     |
 | 生成器表达式 | `(expr for x in it if cond)`       | 生成器，惰性求值，只能消费一次 |
 
-```python
-nums = [1, 2, 3]
-
-print([x * x for x in nums])       # [1, 4, 9]
-print({x: x * x for x in nums})    # {1: 1, 2: 4, 3: 9}
-print(sorted({x * x for x in nums}))  # [1, 4, 9]
-gen = (x * x for x in nums)        # 还没开始算
-print(list(gen))                   # [1, 4, 9]
-```
-
 > [!NOTE]
 > 生成器表达式作为函数的唯一参数时，可以省掉一层括号：`sum(x * x for x in nums)`。写成 `sum((x * x for x in nums))` 也对，只是多余。
 

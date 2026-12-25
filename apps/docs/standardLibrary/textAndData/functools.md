@@ -86,7 +86,30 @@ print(parse_bin('1010'))    # 10
 
 `partial` 返回一个新的可调用对象，通过 `.func`、`.args` 和 `.keywords` 可以查看原函数与已固化的参数。预设的位置参数会拼在调用时传入参数的最前面，预设的关键字参数则可在调用时被同名参数覆盖。
 
-### 2.4 用 `reduce` 把序列归约为单值
+### 2.4 用 `partialmethod` 在类里固化方法参数
+
+在类定义里复用已有方法、固化部分参数生成快捷方法时，不能直接用 `partial`，而要使用 `partialmethod`：
+
+```python
+from functools import partialmethod
+
+class HttpClient:
+    def request(self, method, path, timeout=5):
+        return f'{method} {path} (timeout={timeout})'
+
+    # partialmethod 实现了描述符协议，通过实例调用时会自动绑定 self，再传入固化参数
+    get = partialmethod(request, 'GET')
+    post = partialmethod(request, 'POST', timeout=10)
+
+client = HttpClient()
+print(client.get('/users'))                # GET /users (timeout=5)
+# 调用时传入同名关键字参数，同样可以覆盖预设值
+print(client.post('/orders', timeout=30))  # POST /orders (timeout=30)
+```
+
+普通 `partial` 不是描述符，放在类里访问时不会自动把实例绑定为 `self`，调用时会参数错位并报 `TypeError`。`partialmethod` 通过描述符协议正确绑定 `self`，必须定义在类属性位置，不能像 `partial` 那样当作普通函数直接调用。
+
+### 2.5 用 `reduce` 把序列归约为单值
 
 `reduce` 把二元函数从左到右依次作用到累积值和下一个元素上，把整个序列折叠成一个结果：
 
@@ -105,7 +128,7 @@ print(empty_product)  # 1
 
 省略第三个参数（初始值）时，`reduce` 会把第一个元素当作初始累积值；如果此时序列为空，会直接抛出 `TypeError`。传入初始值既能指定累积起点，也能安全处理空序列。简单的求和或极值优先用内置的 `sum`、`min`、`max`，`reduce` 更适合自定义的累积逻辑。
 
-### 2.5 用 `cached_property` 惰性缓存实例属性
+### 2.6 用 `cached_property` 惰性缓存实例属性
 
 当某个实例属性的计算成本较高、且在对象生命周期内结果不会频繁变化时，可以用 `cached_property`（Python 3.8+）把方法变成“**首次访问才计算、随后直接缓存**”的属性：
 
@@ -130,7 +153,7 @@ del ds.stats     # 删除属性即可清空缓存，下次访问会重新计算
 
 与 `@property` 每次访问都重新执行不同，`cached_property` 在首次求值后会直接把结果存为同名的实例属性；它依赖实例的 `__dict__`，因此不能直接用在未包含 `__dict__` 的 `__slots__` 类上。
 
-### 2.6 用 `cmp_to_key` 把比较函数转为排序键
+### 2.7 用 `cmp_to_key` 把比较函数转为排序键
 
 Python 3 的 `sorted()` 和 `list.sort()` 只接受单参数的 `key` 函数。遇到旧代码迁移，或排序规则必须“**两两比较**”才能决定先后时，可以用 `cmp_to_key` 把二元比较函数包装成 `key`：
 
@@ -216,7 +239,7 @@ print(Version(1, 2) <= Version(1, 2))  # True
 
 ## 4. 高频属性与函数
 
-[width(25,26,49)]
+[width(25,27,48)]
 
 | API                                   | 用途                                   | 返回值与常见坑                                                                                   |
 | :------------------------------------ | :------------------------------------- | :----------------------------------------------------------------------------------------------- |

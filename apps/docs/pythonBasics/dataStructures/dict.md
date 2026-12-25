@@ -23,14 +23,8 @@ outline: [2, 3]
 | **插入有序** | 遍历顺序就是插入顺序；覆盖已有键不改变它原来的位置。                            |
 | **值任意**   | 值可以是任何对象，包括列表、字典、函数，不要求可哈希。                          |
 
-```python
-user = {'name': 'Amy', 'age': 30, 'tags': ['python', 'backend']}
-
-print(user['name'])   # Amy
-print('age' in user)  # True，in 只检查键
-```
-
-“**插入有序**”不等于“**自动排序**”，按键或值排序要显式调用 `sorted()`。
+> [!TIP]
+> “**插入有序**”不等于“**自动排序**”，按键或值排序要显式调用 `sorted()`。
 
 ## 2. 创建字典
 
@@ -182,6 +176,7 @@ for word in words:
     counts[word] = counts.get(word, 0) + 1
 
 from collections import Counter
+# 统计 words 里每个元素出现的次数，并打印出现频率最高的前 2 名
 print(Counter(words).most_common(2))  # [('apple', 2), ('banana', 1)]
 ```
 
@@ -207,7 +202,7 @@ print(dict(groups))  # {'dev': ['Amy'], 'ops': ['Bob']}
 d = {'a': 1, 'b': 2, 'c': 3}
 
 reverse = {v: k for k, v in d.items()}  # 值重复时后者覆盖
-by_value = dict(sorted(d.items(), key=lambda kv: kv[1], reverse=True))
+by_value = dict(sorted(d.items(), key=lambda p: p[1], reverse=True))
 print(by_value)  # {'c': 3, 'b': 2, 'a': 1}
 ```
 
@@ -263,7 +258,7 @@ defaults = {'host': 'localhost', 'port': 5432}
 cli_args = {'port': 8000}
 config = ChainMap(cli_args, defaults)
 
-print(config['port'], config['host'])  # 8000 localhost
+print(config, config['port'], config['host'])  # 8000 localhost
 config['host'] = 'example.com'         # 写入第一层
 ```
 

@@ -88,7 +88,7 @@ print(json.dumps({'at': datetime.now()}, default=str))
 
 ### 2.6 解码后构造对象：`object_hook`
 
-`object_hook` 负责在每个 JSON 对象解码成 `dict` 后构造自定义对象；对不需要转换的普通字典必须原样返回。
+`object_hook`负责在每个JSON对象解码成`dict`后构造自定义对象;对不需要转换的普通字典必须原样返回。
 
 ```python
 import json
